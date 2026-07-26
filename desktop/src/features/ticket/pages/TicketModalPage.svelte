@@ -1,0 +1,127 @@
+<script lang="ts">
+    import Modal from "$lib/components/atoms/Modal.svelte";
+    import Button from "$lib/components/atoms/Button.svelte";
+    import Alert from "$lib/components/atoms/Alert.svelte";
+    import Select from "$lib/components/atoms/Select.svelte";
+    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { FormStatus } from "../../../shared/type/response.type";
+
+    interface Props {
+        ticketStore: ReturnType<
+            typeof import("../stores/ticket.store").createTicketStore
+        >;
+        ticketFormStore: ReturnType<
+            typeof import("../stores/ticket-form.store").createTicketFormStore
+        >;
+    }
+
+    let { ticketStore, ticketFormStore }: Props = $props();
+
+    let showModal = $derived(ticketStore.showModal);
+    let editingTicket = $derived(ticketFormStore.editingTicket);
+    let formLoading = $derived(ticketFormStore.isLoading);
+    let status = $derived(ticketFormStore.status);
+    let message = $derived(ticketFormStore.message);
+    let data = $derived(ticketFormStore.data);
+
+    async function handleSubmit(e: SubmitEvent) {
+        e.preventDefault();
+        const success = await ticketFormStore.submitForm();
+        if (success) {
+            setTimeout(() => {
+                ticketStore.closeModal();
+            }, 400);
+        }
+    }
+</script>
+
+<Modal
+    open={$showModal}
+    title={$editingTicket ? `Edit Ticket - ${$editingTicket.id}` : "Buat Ticket Support Baru"}
+    onClose={() => ticketStore.closeModal()}
+    maxWidth="640px"
+    panelPadding="24px"
+>
+    {#snippet children()}
+        <form onsubmit={handleSubmit} class="flex flex-col gap-4 text-left">
+            <p class="text-xs text-[var(--text-dim)] font-medium m-0 -mt-1">
+                Silakan isi detail laporan kendala operasional serta fasilitas kantor Anda.
+            </p>
+
+            {#if $status === FormStatus.error && $message}
+                <Alert type="error" message={$message} visible={true} />
+            {:else if $status === FormStatus.success && $message}
+                <Alert type="success" message={$message} visible={true} />
+            {/if}
+
+            <div class="flex flex-col gap-4">
+                <!-- Judul Laporan -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="ticket-title" class="text-xs font-bold text-[var(--text-main)] flex items-center gap-1">
+                        Judul Laporan <span class="text-red-500">*</span>
+                    </label>
+                    <input
+                        id="ticket-title"
+                        type="text"
+                        placeholder="Contoh: AC Mati, Kursi Patah, Wifi Lambat..."
+                        value={$data.title}
+                        oninput={(e: Event) => ($data.title = (e.target as HTMLInputElement).value)}
+                        disabled={$formLoading}
+                        class="w-full h-[38px] bg-[var(--bg-card)] border-[1.5px] border-[var(--glass-border)] rounded-xl px-3.5 text-[13px] font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60"
+                    />
+                </div>
+
+                <!-- Deskripsi Kendala -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="ticket-desc" class="text-xs font-bold text-[var(--text-main)]">
+                        Deskripsi Kendala
+                    </label>
+                    <textarea
+                        id="ticket-desc"
+                        rows="4"
+                        placeholder="Deskripsikan detail kendala operasional yang Anda temukan..."
+                        value={$data.description}
+                        oninput={(e: Event) => ($data.description = (e.target as HTMLTextAreaElement).value)}
+                        disabled={$formLoading}
+                        class="w-full rounded-xl border-[1.5px] border-[var(--glass-border)] bg-[var(--bg-card)] p-3 text-xs font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60 resize-none font-sans"
+                    ></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Prioritas -->
+                    <Select id="priority" label="Prioritas (Kosongkan untuk Otomatis)" bind:value={$data.priority}>
+                        <option value={undefined}>Otomatis (Cluster Analysis)</option>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Critical</option>
+                    </Select>
+
+                    <!-- Status -->
+                    <Select id="status" label="Status" bind:value={$data.status}>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="CLOSED">Closed</option>
+                    </Select>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-[var(--glass-border)] mt-2">
+                <Button variant="ghost" size="md" onclick={() => ticketStore.closeModal()} disabled={$formLoading}>
+                    Batal
+                </Button>
+                <Button variant="primary" size="md" type="submit" disabled={!$data.title.trim() || $formLoading} class="min-w-[120px]">
+                    {#if $formLoading}
+                        <span class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+                            Menyimpan...
+                        </span>
+                    {:else}
+                        Simpan Laporan
+                    {/if}
+                </Button>
+            </div>
+        </form>
+    {/snippet}
+</Modal>

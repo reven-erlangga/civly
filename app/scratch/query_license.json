@@ -1,0 +1,1 @@
+{"query":"query{licenseDetail(id:\"cb07640c-c6a0-4327-9750-8d991da8bf03\"){id code status deviceFingerprint firstSeenAt lastSeenAt lastIp lastAppVersion issuedAt}}"}

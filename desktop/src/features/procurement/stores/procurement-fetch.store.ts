@@ -1,0 +1,185 @@
+import { derived, writable } from "svelte/store";
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  Procurement,
+  ProcurementListState,
+} from "../types/procurement.type";
+import {
+  fetchProcurements,
+  fetchProcurementById,
+} from "../services/procurement-repository.service";
+import { uiState } from "$lib/stores/ui.svelte";
+import { FormStatus } from "../../../shared/type/response.type";
+
+const initialState: ProcurementListState = {
+  data: [],
+  selected: null,
+  meta: { loading: false, message: "", status: FormStatus.idle },
+  error: null,
+};
+
+let instance: ReturnType<typeof createProcurementFetchStoreInternal> | null =
+  null;
+
+function createProcurementFetchStoreInternal() {
+  const state = writable<ProcurementListState>({ ...initialState });
+
+  const _data = derived(state, ($s) => $s.data);
+  const _selected = derived(state, ($s) => $s.selected);
+  const meta = derived(state, ($s) => $s.meta);
+  const error = derived(state, ($s) => $s.error);
+  const isLoading = derived(
+    state,
+    ($s) => $s.meta.status === FormStatus.loading,
+  );
+
+  // Expose a getter so Svelte 5 templates can use $storeName pattern
+  function getData() {
+    return _data;
+  }
+  function getSelected() {
+    return _selected;
+  }
+
+  async function loadAll() {
+    state.update((s) => ({
+      ...s,
+      meta: {
+        loading: true,
+        message: "Memuat data...",
+        status: FormStatus.loading,
+      },
+      error: null,
+    }));
+    try {
+      // 1. Fetch from internal SQLite DB first for immediate display
+      const localData = await invoke<Procurement[]>("list_procurements");
+      state.update((s) => ({
+        ...s,
+        data: localData || [],
+        meta: { loading: false, message: "", status: FormStatus.success },
+      }));
+
+      // 2. If online, sync from backend GraphQL in background
+      if (typeof navigator !== "undefined" && navigator.onLine) {
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const remoteData = await fetchProcurements(serverUrl);
+        
+        // Save to SQLite
+        for (const p of remoteData) {
+          await invoke("save_procurement_sync", { procurement: p });
+        }
+
+        // Reload from SQLite to update state
+        const updatedLocalData = await invoke<Procurement[]>("list_procurements");
+        state.update((s) => ({
+          ...s,
+          data: updatedLocalData || [],
+        }));
+      }
+    } catch (err: any) {
+      state.update((s) => ({
+        ...s,
+        meta: {
+          loading: false,
+          message: err.message || "Gagal memuat data.",
+          status: FormStatus.error,
+        },
+        error: err.message || "Gagal memuat data.",
+      }));
+    }
+  }
+
+  async function loadById(id: string) {
+    state.update((s) => ({
+      ...s,
+      meta: {
+        loading: true,
+        message: "Memuat detail...",
+        status: FormStatus.loading,
+      },
+      error: null,
+    }));
+    try {
+      let currentResult: Procurement | null = null;
+
+      // 1. Fetch from internal SQLite DB first
+      const localDetail = await invoke<Procurement | null>("get_procurement", { id });
+      if (localDetail) {
+        currentResult = localDetail;
+        state.update((s) => ({
+          ...s,
+          selected: localDetail,
+          meta: { loading: false, message: "", status: FormStatus.success },
+        }));
+      }
+
+      // 2. If online, sync detail from backend in background
+      if (typeof navigator !== "undefined" && navigator.onLine) {
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const remoteDetail = await fetchProcurementById(serverUrl, id);
+        
+        // Save to SQLite
+        await invoke("save_procurement_sync", { procurement: remoteDetail });
+
+        // Reload from SQLite
+        const updatedDetail = await invoke<Procurement | null>("get_procurement", { id });
+        currentResult = updatedDetail || remoteDetail;
+        
+        state.update((s) => ({
+          ...s,
+          selected: currentResult,
+          meta: { loading: false, message: "", status: FormStatus.success },
+        }));
+      }
+
+      return currentResult;
+    } catch (err: any) {
+      state.update((s) => ({
+        ...s,
+        meta: {
+          loading: false,
+          message: err.message || "Gagal memuat detail.",
+          status: FormStatus.error,
+        },
+        error: err.message || "Gagal memuat detail.",
+      }));
+      return null;
+    }
+  }
+
+  function addToList(procurement: Procurement) {
+    state.update((s) => ({ ...s, data: [procurement, ...s.data] }));
+  }
+
+  function updateInList(procurement: Procurement) {
+    state.update((s) => ({
+      ...s,
+      data: s.data.map((p) => (p.id === procurement.id ? procurement : p)),
+    }));
+  }
+
+  function setSelected(procurement: Procurement | null) {
+    state.update((s) => ({ ...s, selected: procurement }));
+  }
+
+  return {
+    state,
+    data: _data,
+    selected: _selected,
+    meta,
+    error,
+    isLoading,
+    getData: () => _data,
+    getSelected: () => _selected,
+    loadAll,
+    loadById,
+    addToList,
+    updateInList,
+    setSelected,
+  };
+}
+
+export function createProcurementFetchStore() {
+  return (instance ??= createProcurementFetchStoreInternal());
+}

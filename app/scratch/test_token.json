@@ -1,0 +1,1 @@
+{"query":"mutation { generateLicenseKey(input: { pcName: \"Token-PC\", licenseeName: \"Token User\", notes: \"test\" }) { id code status } }","variables":null}

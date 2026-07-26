@@ -1,0 +1,71 @@
+<script lang="ts">
+    type SelectorOption = {
+        label: string;
+        value: string;
+    };
+
+    let {
+        value = $bindable(""),
+        options = [],
+        onChange = () => {}
+    } = $props<{
+        value?: string;
+        options?: SelectorOption[];
+        onChange?: (value: string) => void;
+    }>();
+
+    function selectOption(nextValue: string) {
+        value = nextValue;
+        onChange(nextValue);
+    }
+</script>
+
+<div class="segmented-selector" role="tablist" aria-label="Selector">
+    {#each options as option (option.value)}
+        <button
+            class="selector-item"
+            class:is-active={value === option.value}
+            type="button"
+            role="tab"
+            aria-selected={value === option.value}
+            onclick={() => selectOption(option.value)}
+        >
+            {option.label}
+        </button>
+    {/each}
+</div>
+
+<style>
+    .segmented-selector {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--bg-card);
+        border: 1px solid var(--glass-border);
+    }
+
+    .selector-item {
+        height: 32px;
+        padding: 0 16px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-dim);
+        background: transparent;
+        transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .selector-item:hover {
+        color: var(--text-main);
+        background: rgba(0, 0, 0, 0.04);
+    }
+
+    .selector-item.is-active {
+        background: var(--bg-window);
+        color: var(--accent);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+</style>

@@ -1,0 +1,1 @@
+{"query":"mutation{activateLicense(code:\"E2452A7E01254F3A\"){status errorCode license{id code status deviceFingerprint}}}"}

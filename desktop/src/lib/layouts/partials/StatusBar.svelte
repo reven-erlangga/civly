@@ -1,0 +1,51 @@
+<script lang="ts">
+    import { onMount } from "svelte";
+    import { uiState } from "$lib/stores/ui.svelte";
+
+    let { isOnline, isSyncing, lastSynced } = $props<{
+        isOnline: boolean;
+        isSyncing: boolean;
+        lastSynced: string;
+    }>();
+
+    let BannerFeature = $state<any>(null);
+    onMount(async () => {
+        const b = await import("../../../features/banner/pages/BannerFooter.svelte");
+        BannerFeature = b.default;
+    });
+</script>
+
+<footer
+    class="h-12 flex items-center justify-between px-3 relative z-10 gap-3 text-[10px] text-[var(--text-dim)]"
+    class:z-[999999]={uiState.blockingOverlayActive}
+>
+    <!-- Left: online status + sync time -->
+    <div class="flex flex-col items-start justify-center gap-0.5 h-full min-w-fit leading-[1.1]">
+        <div class="flex items-center gap-1.5">
+            <span
+                class="w-1.5 h-1.5 rounded-full"
+                class:bg-[#32d74b]={isOnline && !isSyncing}
+                class:shadow-[0_0_8px_rgba(50,215,75,0.6)]={isOnline && !isSyncing}
+                class:bg-[#ff453a]={!isOnline}
+                class:shadow-[0_0_8px_rgba(255,69,58,0.6)]={!isOnline}
+                class:bg-[#ff9f0a]={isSyncing}
+                class:shadow-[0_0_8px_rgba(255,159,10,0.6)]={isSyncing}
+                class:animate-pulse={isSyncing}
+            ></span>
+            <span>{isOnline ? (isSyncing ? "Syncing..." : "Online") : "Offline"}</span>
+        </div>
+        <span class="text-[var(--text-dim)]">Last Synced: {lastSynced}</span>
+    </div>
+
+    <!-- Center: banner -->
+    <div class="flex items-center justify-center flex-1 min-w-0 h-full gap-3">
+        {#if BannerFeature}
+            <BannerFeature />
+        {/if}
+    </div>
+
+    <!-- Right: version -->
+    <div class="flex items-center justify-end min-w-fit">
+        <span>v0.1.0-alpha</span>
+    </div>
+</footer>

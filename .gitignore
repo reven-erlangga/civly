@@ -1,0 +1,57 @@
+# ==========================================
+# Civly Project Root GitIgnore
+# ==========================================
+
+# IDEs, Editors & OS Files
+# ------------------------------------------
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+.trae/
+.agents/
+
+# Package manager / Local Tooling
+# ------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.npm/
+
+# ==========================================
+# 1. Back-end Rust App (/app)
+# ==========================================
+app/target/
+app/target_host/
+app/.env
+app/.env.*
+!app/.env.example
+
+# ==========================================
+# 2. Frontend Desktop Client (/desktop)
+# ==========================================
+desktop/node_modules/
+desktop/build/
+desktop/.svelte-kit/
+desktop/package/
+desktop/.env
+desktop/.env.*
+!desktop/.env.example
+desktop/vite.config.js.timestamp-*
+desktop/vite.config.ts.timestamp-*
+desktop/src-tauri/target/
+
+# ==========================================
+# 3. Documentation Site (/docs)
+# ==========================================
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

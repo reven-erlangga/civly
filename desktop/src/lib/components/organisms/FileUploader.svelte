@@ -1,0 +1,83 @@
+<script lang="ts">
+    import Card from "$lib/components/atoms/Card.svelte";
+    import Button from "$lib/components/atoms/Button.svelte";
+    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import Badge from "$lib/components/atoms/Badge.svelte";
+
+    export interface FileItem {
+        id?: string;
+        name: string;
+        size?: string;
+        type: string;
+        uploadedAt?: string;
+        isPinned?: boolean;
+    }
+
+    let {
+        files = [] as FileItem[],
+        isUploading = false,
+        uploadStatus = "",
+        uploadProgress = 0,
+        onUpload = (_files: File[]) => {},
+        onOpenFile = (_file: FileItem) => {},
+        onTogglePin = (_file: FileItem) => {},
+        title = "Dokumen & Berkas",
+        class: className = "",
+    }: {
+        files?: FileItem[];
+        isUploading?: boolean;
+        uploadStatus?: string;
+        uploadProgress?: number;
+        onUpload?: (files: File[]) => void;
+        onOpenFile?: (file: FileItem) => void;
+        onTogglePin?: (file: FileItem) => void;
+        title?: string;
+        class?: string;
+    } = $props();
+</script>
+
+<Card class="flex flex-col gap-4 {className}">
+    <div class="flex items-center justify-between">
+        <h3 class="text-[15px] font-extrabold text-(--text-main) m-0">{title} ({files.length})</h3>
+    </div>
+
+    <!-- Upload Zone -->
+    <div
+        class="border-2 border-dashed border-(--glass-border) hover:border-(--accent) rounded-[14px] p-6 text-center transition-all cursor-pointer bg-(--bg-card)/50 hover:bg-(--accent)/5 flex flex-col items-center justify-center gap-2"
+        role="button"
+        tabindex="0"
+    >
+        <DynamicIcon name="m-cloud" size={28} />
+        {#if isUploading}
+            <span class="text-[13px] font-bold text-(--accent)">{uploadStatus || `Mengunggah... ${uploadProgress}%`}</span>
+        {:else}
+            <span class="text-[13px] font-bold text-(--text-main)">Seret & lepas file ke sini, atau klik untuk unggah</span>
+            <span class="text-[11px] font-bold text-(--text-dim)">Mendukung PDF, XLSX, PNG, JPG, WEBP</span>
+        {/if}
+    </div>
+
+    <!-- File List Container -->
+    <div class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1">
+        {#each files as file (file.id || file.name)}
+            <div class="flex items-center gap-3 p-3 rounded-[12px] bg-(--bg-card) hover:bg-white/5 transition-colors border border-(--glass-border)">
+                <span class="text-[11px] font-extrabold px-2 py-1 rounded-[6px] bg-(--accent)/10 text-(--accent)">{file.type}</span>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-bold text-(--text-main) truncate">{file.name}</div>
+                    {#if file.size || file.uploadedAt}
+                        <div class="text-[11px] text-(--text-dim)">{file.size || ''} {file.uploadedAt ? `• ${file.uploadedAt}` : ''}</div>
+                    {/if}
+                </div>
+                <div class="flex items-center gap-1">
+                    <Button variant="secondary" size="sm" onclick={() => onTogglePin(file)} title={file.isPinned ? "Unpin File" : "Pin File"}>
+                        <DynamicIcon name={file.isPinned ? "m-lock" : "m-unlock"} size={14} />
+                    </Button>
+                    <Button variant="primary" size="sm" onclick={() => onOpenFile(file)} title="Buka Berkas">
+                        <DynamicIcon name="m-file-pdf" size={14} />
+                    </Button>
+                </div>
+            </div>
+        {:else}
+            <div class="text-center py-6 text-(--text-dim) font-bold text-[13px]">Belum ada dokumen yang diunggah.</div>
+        {/each}
+    </div>
+</Card>

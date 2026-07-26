@@ -1,0 +1,270 @@
+use std::sync::Mutex;
+
+use rusqlite::Connection;
+
+use crate::error::CommandError;
+use crate::models::sync::SyncItem;
+
+pub struct LocalDb {
+    pub conn: Mutex<Connection>,
+}
+
+impl LocalDb {
+    pub fn open(path: &str) -> Self {
+        let conn = Connection::open(path).expect("Failed to open SQLite DB");
+        let db = Self {
+            conn: Mutex::new(conn),
+        };
+        db.run_migrations();
+        db
+    }
+
+    fn run_migrations(&self) {
+        let conn = self.conn.lock().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS sync_queue (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                entity_type TEXT NOT NULL,
+                action TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                created_at TEXT DEFAULT (datetime('now'))
+            );
+
+            CREATE TABLE IF NOT EXISTS companies (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                pic TEXT DEFAULT '',
+                status TEXT DEFAULT 'active',
+                logo TEXT DEFAULT '',
+                is_store INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now')),
+                updated_at TEXT DEFAULT (datetime('now'))
+            );
+
+            CREATE TABLE IF NOT EXISTS company_locations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+                country_code TEXT DEFAULT '',
+                state_province TEXT DEFAULT '',
+                city TEXT DEFAULT '',
+                postal_code TEXT DEFAULT '',
+                address_line1 TEXT DEFAULT '',
+                address_line2 TEXT DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS contacts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                type TEXT NOT NULL,
+                value TEXT NOT NULL,
+                encrypt INTEGER DEFAULT 0,
+                censored INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now'))
+            );
+
+            CREATE TABLE IF NOT EXISTS company_contacts (
+                company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+                contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+                PRIMARY KEY (company_id, contact_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS preferences (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TEXT DEFAULT (datetime('now'))
+            );
+
+            CREATE TABLE IF NOT EXISTS procurements (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                code TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                budget REAL DEFAULT 0.0,
+                deadline TEXT DEFAULT '',
+                notes TEXT DEFAULT '',
+                status TEXT DEFAULT 'Draft',
+                priority TEXT DEFAULT 'Medium',
+                client_name TEXT DEFAULT '',
+                officer_name TEXT DEFAULT '',
+                officer_title TEXT DEFAULT '',
+                officer_phone TEXT DEFAULT '',
+                officer_email TEXT DEFAULT '',
+                is_store INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now')),
+                updated_at TEXT DEFAULT (datetime('now'))
+            );
+            
+            CREATE TABLE IF NOT EXISTS sync_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                entity_type TEXT NOT NULL,
+                action TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                status TEXT NOT NULL,
+                error_message TEXT DEFAULT NULL,
+                created_at TEXT DEFAULT (datetime('now'))
+            );",
+        )
+                .expect("Migration failed");
+        // ponytail: add is_store column for existing databases, ignore if already exists
+        let _ = conn.execute_batch("ALTER TABLE companies ADD COLUMN is_store INTEGER DEFAULT 0;");
+    }
+
+    pub fn enqueue_sync(
+        &self,
+        entity_type: &str,
+        action: &str,
+        payload: &str,
+    ) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "INSERT INTO sync_queue (entity_type, action, payload) VALUES (?1, ?2, ?3)",
+            rusqlite::params![entity_type, action, payload],
+        )?;
+        Ok(())
+    }
+
+    pub fn drain_sync_queue(&self) -> Result<Vec<SyncItem>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, entity_type, action, payload FROM sync_queue ORDER BY id",
+        )?;
+        let items: Vec<SyncItem> = stmt
+            .query_map([], |row| {
+                Ok(SyncItem {
+                    id: row.get(0)?,
+                    entity_type: row.get(1)?,
+                    action: row.get(2)?,
+                    payload: row.get(3)?,
+                })
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        conn.execute("DELETE FROM sync_queue", [])?;
+        Ok(items)
+    }
+
+    pub fn pop_sync_queue(&self) -> Result<Option<SyncItem>, CommandError> {
+        let conn = self.conn.lock()?;
+        let tx = conn.unchecked_transaction()?;
+        let item = {
+            let mut stmt = tx.prepare(
+                "SELECT id, entity_type, action, payload FROM sync_queue ORDER BY id LIMIT 1"
+            )?;
+            let item = stmt.query_row([], |row| {
+                Ok(SyncItem {
+                    id: row.get(0)?,
+                    entity_type: row.get(1)?,
+                    action: row.get(2)?,
+                    payload: row.get(3)?,
+                })
+            }).ok();
+            if let Some(ref item) = item {
+                tx.execute("DELETE FROM sync_queue WHERE id = ?1", [item.id])?;
+            }
+            item
+        };
+        tx.commit()?;
+        Ok(item)
+    }
+
+    pub fn set_preference(&self, key: &str, value: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "INSERT INTO preferences (key, value, updated_at) VALUES (?1, ?2, datetime('now'))
+             ON CONFLICT(key) DO UPDATE SET value = ?2, updated_at = datetime('now')",
+            rusqlite::params![key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_preference(&self, key: &str) -> Result<Option<String>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare("SELECT value FROM preferences WHERE key = ?1")?;
+        let mut rows = stmt.query_map(rusqlite::params![key], |row| row.get(0))?;
+        Ok(rows.next().transpose()?)
+    }
+
+    pub fn get_all_preferences(&self) -> Result<std::collections::HashMap<String, String>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare("SELECT key, value FROM preferences")?;
+        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        let mut map = std::collections::HashMap::new();
+        for row in rows {
+            let (k, v) = row?;
+            map.insert(k, v);
+        }
+        Ok(map)
+    }
+
+    pub fn add_sync_history(
+        &self,
+        entity_type: &str,
+        action: &str,
+        payload: &str,
+        status: &str,
+        error_message: Option<&str>,
+    ) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "INSERT INTO sync_history (entity_type, action, payload, status, error_message) VALUES (?1, ?2, ?3, ?4, ?5)",
+            rusqlite::params![entity_type, action, payload, status, error_message],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_sync_history(
+        &self,
+        page: u32,
+        limit: u32,
+    ) -> Result<SyncHistoryResponse, CommandError> {
+        let conn = self.conn.lock()?;
+        let offset = (page.saturating_sub(1)) * limit;
+
+        let total: u32 = conn.query_row(
+            "SELECT COUNT(*) FROM sync_history",
+            [],
+            |row| row.get(0),
+        )?;
+
+        let mut stmt = conn.prepare(
+            "SELECT id, entity_type, action, payload, status, error_message, created_at 
+             FROM sync_history 
+             ORDER BY id DESC 
+             LIMIT ?1 OFFSET ?2"
+        )?;
+
+        let items: Vec<SyncHistoryItem> = stmt
+            .query_map(rusqlite::params![limit, offset], |row| {
+                Ok(SyncHistoryItem {
+                    id: row.get(0)?,
+                    entity_type: row.get(1)?,
+                    action: row.get(2)?,
+                    payload: row.get(3)?,
+                    status: row.get(4)?,
+                    error_message: row.get(5)?,
+                    created_at: row.get(6)?,
+                })
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        Ok(SyncHistoryResponse { items, total })
+    }
+}
+
+#[derive(serde::Serialize)]
+pub struct SyncHistoryItem {
+    pub id: i64,
+    pub entity_type: String,
+    pub action: String,
+    pub payload: String,
+    pub status: String,
+    pub error_message: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(serde::Serialize)]
+pub struct SyncHistoryResponse {
+    pub items: Vec<SyncHistoryItem>,
+    pub total: u32,
+}

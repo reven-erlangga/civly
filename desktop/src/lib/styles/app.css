@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+:root {
+    --font-main:
+        "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
+
+    /* Global Accents */
+    --accent: #007aff;
+    --accent-dim: rgba(0, 122, 255, 0.12);
+
+    /* Default (Dark) */
+    --bg-app: #000000;
+    --bg-window: rgba(28, 28, 30, 0.85);
+    --bg-card: rgba(255, 255, 255, 0.05);
+    --text-main: #ffffff;
+    --text-muted: #ebebf5;
+    --text-dim: #8e8e93;
+    --glass-border: rgba(255, 255, 255, 0.15);
+    --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+
+    --radius-floating: 20px;
+    --radius-md: 14px;
+    --radius-sm: 8px;
+    --radius-pill: 9999px;
+
+    --transition:
+        opacity 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+        transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background-color 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme="light"] {
+    --bg-app: #f2f2f7;
+    --bg-window: #ffffff;
+    --bg-card: rgba(0, 0, 0, 0.04);
+    --text-main: #000000;
+    --text-muted: #1d1d1f;
+    --text-dim: #86868b;
+    --glass-border: rgba(0, 0, 0, 0.08);
+    /* SHADOW REMOVED for minimalist content as requested */
+    --glass-shadow: none;
+}
+
+body {
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    font-family: var(--font-main);
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    transition: background-color 0.4s ease;
+}
+
+/* Background Gradients */
+[data-theme="dark"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+        radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+        radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%),
+        radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
+    z-index: -1;
+}
+
+.floating-glass {
+    background: var(--bg-window);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    border-radius: var(--radius-floating);
+}
+
+/* Minimalist Scrollbars */
+::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.2);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+}
+
+/* Hide scrollbars utility */
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+
+button {
+    cursor: pointer;
+    border: none;
+    outline: none;
+}
+
+.glass-card {
+    background: var(--bg-window);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-floating);
+}
+
+/* Low-performance mode - strip heavy visuals */
+.perf-low * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    transition: none !important;
+    background: transparent !important;
+}
+
+.perf-low .floating-glass,
+.perf-low .glass-card {
+    background: var(--bg-app) !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* View Transitions for Dark Mode Ripple */
+::view-transition-image-pair(root) {
+    isolation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* The old theme stays underneath */
+::view-transition-old(root) {
+    z-index: 1;
+}
+
+/* The new theme is animated on top */
+::view-transition-new(root) {
+    z-index: 9999;
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+    animation: theme-reveal 0.9s cubic-bezier(0.5, 0.01, 0.9, 0.2) forwards;
+}
+
+@keyframes theme-reveal {
+    to {
+        clip-path: circle(150% at var(--theme-x, 50%) var(--theme-y, 50%));
+    }
+}
+
+/* PDF Document Highlights */
+.doc-highlight {
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.doc-highlight:hover {
+    opacity: 0.7;
+}
+.hl-yellow {
+    background: rgba(251, 192, 45, 0.35);
+    border-bottom: 2px solid #fbc02d;
+}
+.hl-green {
+    background: rgba(56, 142, 60, 0.35);
+    border-bottom: 2px solid #388e3c;
+}
+.hl-blue {
+    background: rgba(25, 118, 210, 0.35);
+    border-bottom: 2px solid #1976d2;
+}
+.hl-pink {
+    background: rgba(216, 27, 96, 0.35);
+    border-bottom: 2px solid #d81b60;
+}
+
+.pulse-highlight {
+    animation: pulse-glow 1.5s ease-in-out;
+}
+@keyframes pulse-glow {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+    50% {
+        box-shadow:
+            0 0 0 4px var(--accent),
+            0 0 12px var(--accent);
+    }
+}

@@ -1,0 +1,30 @@
+import { gql } from "@apollo/client/core";
+
+export const LIST_COMPANIES_QUERY = gql`
+    query Companies {
+        companies {
+            id
+            name
+            code
+            email {
+                id
+                censored
+                type
+            }
+            phone {
+                id
+                censored
+                type
+            }
+            fax {
+                id
+                censored
+                type
+            }
+            website
+            fullAddress
+            createdAt
+            updatedAt
+        }
+    }
+`;

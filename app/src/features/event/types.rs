@@ -1,0 +1,21 @@
+use rocket::serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Debug, async_graphql::SimpleObject)]
+#[serde(crate = "rocket::serde")]
+pub struct Event {
+    pub id: uuid::Uuid,
+    pub title: String,
+    pub description: Option<String>,
+    pub event_date: chrono::DateTime<chrono::Utc>,
+    pub project_id: Option<uuid::Uuid>,
+    pub created_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Deserialize, Debug, async_graphql::InputObject)]
+#[serde(crate = "rocket::serde")]
+pub struct CreateEventInput {
+    pub title: String,
+    pub description: Option<String>,
+    pub event_date: chrono::DateTime<chrono::Utc>,
+    pub project_id: Option<uuid::Uuid>,
+}
