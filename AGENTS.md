@@ -1,4 +1,9 @@
-# Civly — Agent Rules
+# Civly — Agent Rules & Project Knowledge
+
+> Project **Asset Management** ("Civly"): multi-tenant desktop app + backend.
+> Repo = monorepo: `app/` (Rust backend) + `desktop/` (Tauri 2 + Svelte 5) + `docs/` (VitePress).
+
+---
 
 ## 🚨 Golden Rules (DO NOT BREAK)
 
@@ -19,7 +24,7 @@
 - Files to change
 - Flow (mermaid if needed)
 - Risks
-- User confirmation before coding starts
+- **User confirmation before coding starts**
 
 ## Communication
 
@@ -34,32 +39,236 @@
 - Code in backticks
 - File paths in backticks
 
-## Coding Guidelines
+---
+
+# Project Architecture
+
+## Tech Stack
+
+### Backend (`app/`) — Rust
+- **Framework:** Rocket 0.5.1 (`app/src/main.rs`)
+- **GraphQL:** async-graphql 7.0.17 (QueryRoot / MutationRoot / SubscriptionRoot di `app/src/graphql.rs`)
+- **DB:** PostgreSQL via **sqlx** (pool) + **SeaORM** (`db`), embedded sqlx migrations
+- **Cache:** Redis (`redis` + `services::redis::CacheClient`)
+- **NoSQL:** MongoDB (`mongo_client`) — dipakai Chatbot AI (dokumen knowledge base)
+- **Auth:** JWT (`jsonwebtoken`), refresh token (hash di DB), device fingerprint headers
+- **Storage:** ImageKit (upload/transform), REST `/api/upload`
+- **Preview/stub:** `app/scratch/` berisi source async-graphql. `app/vendor/`, `bootstrap/`, `public/`, `storage/`, `node_modules/` adalah sisa Laravel — **bukan** bagian aktif.
+
+### Desktop (`desktop/`) — Tauri 2 + Svelte 5
+- **UI:** Svelte 5 runes (`$state`, `$derived`, `$effect`, `$props`, `$bindable`)
+- **Bundler:** Vite 6 (port 1420, strictPort), **CSS:** Tailwind CSS v4 (`@tailwindcss/vite`)
+- **GraphQL client:** Apollo Client (`@apollo/client`) — in-memory cache
+- **Desktop shell:** Tauri 2 (`desktop/src-tauri/`), SQLite lokal via `rusqlite`
+- **Plugins:** notification, opener, deep-link (`civly://`), single-instance
+- **Validation:** Zod; **Icons:** Lucide Svelte
+- **Utils:** tesseract.js (OCR), xlsx (Excel), @tauri-apps/plugin-updater
+
+---
+
+## Folder Map
+
+### Backend (`app/src/`)
+```
+main.rs          — AppState, build_rocket, mount routes, create_app_state
+graphql.rs       — QueryRoot/MutationRoot/SubscriptionRoot (merged), /graphql handler + WS + playground
+cors.rs          — CORS fairing + cors_preflight
+idempotency.rs   — IdempotencyKey header extractor (sync)
+pagination.rs    — paginate_query helper (Paginable trait)
+entity/          — SeaORM entities (company, procurement, asset, event, ticket, ...)
+features/<name>/ — per-feature:
+    mod.rs       — GraphQL Query/Mutation resolvers
+    service.rs   — business logic + DB
+    types.rs     — structs/enums/GraphQL objects
+    controller.rs|rest.rs — REST routes (activation, ticket, chatbot, upload)
+    auth.rs|middleware.rs — guards / header extractors
+    tests.rs     — unit + feature tests
+repository/      — repo layer (company, banner, contact, event, officer, procurement, ticket)
+services/        — shared: redis, query/sort, repository/sort, sanitize, upload_validator, imagekit
+```
+
+### Desktop (`desktop/src/`)
+```
+routes/                  — SvelteKit page routes (/assets, /companies, /projects, /events, ...)
+features/<domain>/<feature>/   — feature slices (see below)
+lib/                     — shared components (atoms/molecules/organisms), stores, layouts, hooks, utils, styles
+shared/                  — graphql/apollo-client, utils/sync (offline-first engine)
+```
+
+### Desktop feature slices (domain → features)
+```
+ai/assistant          — AI chat
+analytics/            — activity-log, backup-restore, computer-spec, report
+auth/activation       — license activation & heartbeat
+content/              — banner, doc-viewer, sticky-note
+core/                 — activity-indicator, context-menu, quick-create, splash-screen, theme
+management/           — company, procurement, project
+operations/           — event, ticket
+search/               — global search
+settings/             — preferences, trash
+```
+
+### Per-feature pattern (frontend)
+```
+types/*.type.ts       — TypeScript interfaces
+graphql/*.graphql.ts  — GraphQL queries & mutations
+services/*.service.ts — API calls (Apollo + REST + local)
+stores/*.store.ts     — state management
+schemas/*.schema.ts   — Zod validation
+components/*.svelte   — UI components
+pages/*.svelte        — page/modal views
+Index.svelte          — feature entry
+```
+
+---
+
+# Backend Features
+
+Queries/mutations didaftarkan (merged) di `app/src/graphql.rs`.
+
+| Feature | Module | Notes |
+|---|---|---|
+| **Activation & License** | `features/activation/` | License key per project, 1 key = 1 PC binding, activate/heartbeat, revoke/unbind, tier (Basic/Subscription). REST + GraphQL |
+| **Auth** | `features/auth/` | JWT access + refresh token, license token flow, `TokenGuard` |
+| **Company** | `features/company/` | Company CRUD (basic feature) |
+| **Contact** | `features/contact/` | Contact CRUD + data censoring (`censor.rs`) |
+| **Metrics** | `features/metrics/` | System metrics query |
+| **Logs** | `features/logs/` | Audit/action logs (Redis-backed) |
+| **Upload** | `features/upload/` | File upload to ImageKit, PDF compress |
+| **Chatbot** | `features/chatbot/` | AI chat, knowledge base (Mongo), rule/regex intent. REST + GraphQL |
+| **Procurement** | `features/procurement/` | Procurement + documents/milestones/assets/officers, client_types, forms |
+| **Ticket** | `features/ticket/` | Ticket CRUD, ticket_number `TKT-YYYYMMDD-XXXX`, REST + GraphQL |
+| **Identifier** | `features/identifier/` | National/employee identity field censoring |
+| **Activity** | `features/activity/` | Activity log query |
+| **Event** | `features/event/` | Event/calendar CRUD |
+| **Document** | `features/document/` | Procurement documents |
+| **Backup** | `features/backup/` | Backup trigger/restore + background worker (12h) |
+| **Banner** | `features/banner/` | Banner CRUD, schedule, showOnce, subscription |
+| **Sticky Note** | `features/sticky_note/` | Sticky note CRUD |
+| **Search** | `features/search/` | Global smart search (companies/tickets/events) |
+| **Project** | `features/project/` | Project & client management (multi-tenant) |
+| **Sync** | `graphql.rs::SyncMutation` | `sync_online` — gated by Subscription tier |
+
+### Header contract (activation)
+Extracted per request (`features/activation/middleware.rs`):
+`X-Machine-UUID`, `X-Motherboard-UUID`, `X-CPU-ID`, `X-System-UUID`, `X-Disk-Serial`, `X-MAC-Address` (joined `:` = fingerprint), `X-App-Version`, `X-IP`.
+
+---
+
+# Desktop Features (routes)
+
+| Route | Feature |
+|---|---|
+| `/` | Dashboard |
+| `/assets`, `/companies` | Company/asset management |
+| `/maintenance` | Maintenance |
+| `/events` | Event calendar |
+| `/notes` | Sticky notes |
+| `/files` | Files/doc-viewer |
+| `/projects` | Project & client management |
+| `/backup` | Backup & restore |
+| `/trash` | Trash |
+| `/settings` | Settings / preferences |
+| `/reports` | Reports / system stats |
+| `/logs` | Audit logs |
+
+---
+
+# Core Patterns
+
+## Offline-first Sync
+```mermaid
+flowchart LR
+    A[User Action] --> B[Save to Tauri SQLite (local queue)]
+    B --> C{Online?}
+    C -->|Yes| D[Sync to Backend via GraphQL]
+    C -->|No| E[Queue in Sync Queue]
+    E --> F{Back online?}
+    F -->|Yes| D
+```
+**Key file:** `desktop/src/shared/utils/sync/queue.util.ts`
+- `syncMutation()` — save local + sync backend + handle TOKEN_EXPIRED refresh
+- `enqueueAndSync()` — queue offline + process when online
+- `processSyncQueue()` — drain local queue, use idempotency keys
+- `registerSyncMutation()` / `lookupSyncMutation()` (`registry.util.ts`) — map `entity:action` → mutation
+- `getDeviceHeaders()` (`fingerprint.util.ts`) — device fingerprint + auth
+- `startSyncListener()` — auto-process on `online` event
+
+Sync uses an **idempotency key** header (`Idempotency-Key`) so retries don't duplicate. `app/src/idempotency.rs` extracts it.
+
+## License Gating
+```mermaid
+flowchart TD
+    A[User Action] --> B{isLicensed?}
+    B -->|No| C[Save to Local DB]
+    B -->|Yes| D[Save to Local DB]
+    D --> E[Sync to Backend]
+    C --> F{Locked Feature?}
+    F -->|Yes| G[Show LockOverlay]
+    F -->|No| H[Proceed Normally]
+```
+- **Basic tier:** local-only, premium features locked with `LockOverlay`
+- **Subscription tier:** local + sync, full access
+
+| Feature | UNLICENSED | LICENSED |
+|---|---|---|
+| Company/Project CRUD | ✅ local only | ✅ local + sync |
+| Documents, Events | ✅ local only | ✅ local + sync |
+| AI Chatbot | 🔒 lock overlay | ✅ full |
+| Backup & Restore | 🔒 lock overlay | ✅ full |
+| Online sync | 🔒 blocked | ✅ full |
+
+`LockOverlay` component: `desktop/src/lib/components/atoms/LockOverlay.svelte`.
+UI state (isActivated, serverUrl, tier): `desktop/src/lib/stores/ui.svelte.ts`.
+
+## Wizard Form → Modal
+Create/update MUST use `Modal` + `WizardStep` components, **never** a separate page. Follow the Company feature (`desktop/src/features/management/company/`) as reference.
+
+---
+
+# Coding Guidelines
 
 ### Backend (Rust)
-- License/guard check ONLY in service layer for premium features (AI, Event, Backup)
-- **DO NOT** add `TokenGuard` / `AdminUser` guard to Company, Project, or basic feature queries/mutations
-- Enums MUST have `#[graphql(name = "PascalCase")]`
-- REST endpoint `/api/upload` — NO auth guard
-- CORS: `.attach(cors::CORS)` + `cors_preflight` route + `pub mod cors;`
+- License/guard check ONLY in service layer for premium features (AI, Event, Backup).
+- **DO NOT** add `TokenGuard`/`AdminUser` guard to Company, Project, or basic feature queries/mutations.
+- Enums MUST have `#[graphql(name = "PascalCase")]`.
+- REST endpoint `/api/upload` — NO auth guard.
+- CORS: `.attach(cors::CORS)` + `cors_preflight` route + `pub mod cors;`.
+- GraphQL resolvers in `features/<name>/mod.rs`, logic in `service.rs`, types in `types.rs`.
+- Register new query/mutation in `app/src/graphql.rs` (MergedObject).
 
 ### Frontend (Svelte 5)
-- Create/update via `Modal` + `WizardStep`, NOT a separate page
-- All CRUD is offline-first: save locally first, sync via `syncMutation`/`enqueueAndSync`
-- Zod validation in `schemas/*.schema.ts`
-- GraphQL queries in `graphql/*.graphql.ts`
-- Service layer in `services/*.service.ts`
-- Store in `stores/*.store.ts`
-- Follow the Company feature pattern
+- Create/update via `Modal` + `WizardStep`, NOT a separate page.
+- All CRUD is offline-first: save locally first, sync via `syncMutation`/`enqueueAndSync`.
+- Zod validation in `schemas/*.schema.ts`.
+- GraphQL queries in `graphql/*.graphql.ts`.
+- Service layer in `services/*.service.ts`.
+- Store in `stores/*.store.ts`.
+- Follow the Company feature pattern.
 
 ### Upload File
-- UNLICENSED: save locally only
-- LICENSED: upload via REST `/api/upload` + save metadata
-- Delete via GraphQL `deleteProcurementDocument` mutation
+- UNLICENSED: save locally only.
+- LICENSED: upload via REST `/api/upload` + save metadata.
+- Delete via GraphQL `deleteProcurementDocument` mutation.
+
+### Testing
+- Backend: unit tests in `features/<name>/tests.rs` (run with `cargo test` in `app/`).
+- Frontend: Vitest colocated `*.test.ts` / `__tests__/` (run `pnpm test` in `desktop/`).
+- Tests are co-located next to code; match existing test style.
+
+---
 
 ## Read These Files First
-- `civly/CLAUDE.md` — project knowledge
-- `civly/AGENTS.md` — rules (this file)
+- `AGENTS.md` — rules & project knowledge (this file)
+- `CLAUDE.md` — tech-stack overview
 - `app/src/graphql.rs` — registered queries/mutations
-- `app/src/main.rs` — mount & attach
-- `desktop/src/features/company/` — correct implementation reference
+- `app/src/main.rs` — route mounting & attachment
+- `app/src/features/mod.rs` — feature modules
+- `desktop/src/shared/utils/sync/queue.util.ts` — sync engine
+- `desktop/src/features/management/company/` — correct frontend implementation reference
+- `desktop/src/lib/stores/ui.svelte.ts` — UI state (isActivated, serverUrl, tier)
+
+## Docs
+- `docs/` — VitePress site (guide/, reference/, developer/, id/ Indonesian mirror).
+- `desktop/features/*.md` — feature requirement docs (Bahasa Indonesia).
+- `app/planning.md` — phased implementation notes (activation, banner, ticket, procurement, chatbot, backup).
