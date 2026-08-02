@@ -498,5 +498,16 @@
   "backup.deleteBackup": "Delete backup",
   "backup.deleteTitle": "Delete Snapshot?",
   "backup.confirmDeleteDesc": "You are about to delete <strong>{{filename}}</strong>. This cannot be undone.",
-  "backup.confirmDelete": "Confirm Delete"
+  "backup.confirmDelete": "Confirm Delete",
+  "updater.title": "Software Update",
+  "updater.checking": "Checking for updates...",
+  "updater.upToDate": "You are up to date.",
+  "updater.availableTitle": "A new version is available",
+  "updater.updateAvailable": "Update available",
+  "updater.checkFailed": "Update check failed",
+  "updater.newVersion": "Version {{version}} is ready to install.",
+  "updater.downloadInstall": "Download & Install",
+  "updater.downloading": "Downloading update...",
+  "updater.downloaded": "Download complete. Installing...",
+  "updater.installing": "Installing update... The app will restart."
 }

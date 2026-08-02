@@ -1,7 +1,7 @@
 # Fitur Backup
 
 
-Fitur Backup & Restore menyediakan kemampuan backup dan restore database lengkap via GraphQL. Meng-ekspor semua tabel PostgreSQL ke file JSON di disk dan mendukung restore atomik dengan keamanan transaksional.
+Fitur Backup & Restore menyediakan kemampuan backup dan restore database lengkap via GraphQL. Meng-ekspor semua tabel PostgreSQL ke file JSON di disk, mengunggahnya ke **ImageKit** untuk penyimpanan remote (opsional), dan mendukung restore atomik dengan keamanan transaksional. Restore dapat mengambil backup dari ImageKit meski file lokal sudah hilang.
 
 ## Arsitektur
 

@@ -18,6 +18,7 @@
     import SearchInput from "../../../features/search/components/SearchInput.svelte";
     import SearchToggle from "../../../features/search/components/SearchToggle.svelte";
     import ActivityIndicator from "../../../features/core/activity-indicator/components/ActivityIndicator.svelte";
+    import UpdateChecker from "../../../features/core/updater/components/UpdateChecker.svelte";
     import { t } from "$lib/utils/i18n";
 
     let { isSidebarCollapsed } = $props();
@@ -157,6 +158,11 @@
         <!-- Activity indicator (md+) -->
         <div class="hidden md:flex">
             <ActivityIndicator />
+        </div>
+
+        <!-- Auto-update checker -->
+        <div class="hidden md:flex">
+            <UpdateChecker />
         </div>
 
         <!-- Notifications — always visible -->

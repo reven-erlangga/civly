@@ -23,7 +23,8 @@ The main backup record type stored in PostgreSQL.
 | `filePath` | `String` | Full path on disk (e.g. `./backups/backup_20260614_120000.json`) |
 | `fileSize` | `BigInt` | File size in bytes |
 | `status` | `BackupStatus` | Current status |
-| `meta` | `JSON` | Metadata (error details for failed backups) |
+| `meta` | `JSON` | Metadata (`fileId` for remote backups, error details for failed backups) |
+| `remoteUrl` | `String` | ImageKit remote URL when uploaded (nullable) |
 | `createdAt` | `DateTime` | When the backup was created |
 | `restoredAt` | `DateTime` | When the backup was used for restore (nullable) |
 
@@ -32,11 +33,12 @@ The main backup record type stored in PostgreSQL.
 ```json
 {
   "id": "b0000000-0000-0000-0000-000000000001",
-  "filename": "backup_20260614_120000.json",
-  "filePath": "./backups/backup_20260614_120000.json",
+  "filename": "backup_b0000000-0000-0000-0000-000000000001_20260614_120000.json",
+  "filePath": "./backups/backup_b0000000-0000-0000-0000-000000000001_20260614_120000.json",
   "fileSize": 245760,
   "status": "SUCCESS",
-  "meta": {},
+  "meta": { "fileId": "64f2...", "remote": true },
+  "remoteUrl": "https://ik.imagekit.io/your_id/backups/backup_...json",
   "createdAt": "2026-06-14T12:00:00Z",
   "restoredAt": null
 }
@@ -78,6 +80,9 @@ Internal struct used for serialization during backup/restore. Not exposed via Gr
 | `activities` | `Vec<JSON>` | All rows from activities table |
 | `procurements` | `Vec<JSON>` | All rows from procurements table |
 | `tickets` | `Vec<JSON>` | All rows from tickets table |
+| `license_keys` | `Vec<JSON>` | All rows from license_keys table |
+| `banners` | `Vec<JSON>` | All rows from banners table |
+| `banner_views` | `Vec<JSON>` | All rows from banner_views table |
 
 
 # Backup & Restore Queries
@@ -95,6 +100,7 @@ query ListBackups {
     fileSize
     status
     meta
+    remoteUrl
     createdAt
     restoredAt
   }
@@ -238,6 +244,32 @@ mutation RestoreBackup {
 | `Invalid backup file schema` | JSON file corrupted or wrong format |
 
 > **Warning**: This operation is **irreversible**. Always create a fresh backup before restoring.
+
+---
+
+## `deleteBackup`
+Deletes a backup record, its local JSON file, and its remote ImageKit file (via the `fileId` in `meta`). The remote and local deletions are best-effort.
+
+### Request
+```graphql
+mutation DeleteBackup {
+  deleteBackup(id: "b0000000-0000-0000-0000-000000000001")
+}
+```
+
+### Response (Success)
+```json
+{
+  "data": {
+    "deleteBackup": true
+  }
+}
+```
+
+### Error Cases
+| Error | Cause |
+|-------|-------|
+| `Backup not found` | No backup record with the given id |
 
 ---
 

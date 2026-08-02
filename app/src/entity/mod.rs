@@ -17,5 +17,6 @@ pub mod procurement_form;
 pub mod procurement_milestone;
 pub mod procurement_type;
 pub mod refresh_token;
+pub mod release;
 pub mod sticky_note;
 pub mod ticket;

@@ -75,6 +75,7 @@ pub fn build_rocket(state: AppState) -> rocket::Rocket<rocket::Build> {
         .mount("/", features::activation::rest::routes())
         .mount("/", features::chatbot::rest::routes())
         .mount("/", features::upload::rest::routes())
+        .mount("/", features::updater::rest::routes())
 }
 
 /// Create AppState by connecting to all services.

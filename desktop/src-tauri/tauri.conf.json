@@ -32,6 +32,12 @@
       "desktop": {
         "schemes": ["civly"]
       }
+    },
+    "updater": {
+      "pubkey": "YOUR_MINISIGN_PUBKEY_HERE",
+      "endpoints": [
+        "https://your-backend-host/api/update/{{target}}/{{current_version}}"
+      ]
     }
   },
   "bundle": {

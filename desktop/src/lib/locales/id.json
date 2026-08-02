@@ -498,5 +498,16 @@
   "backup.deleteBackup": "Hapus backup",
   "backup.deleteTitle": "Hapus Snapshot?",
   "backup.confirmDeleteDesc": "Anda akan menghapus <strong>{{filename}}</strong>. Tindakan ini tidak dapat dibatalkan.",
-  "backup.confirmDelete": "Konfirmasi Hapus"
+  "backup.confirmDelete": "Konfirmasi Hapus",
+  "updater.title": "Pembaruan Perangkat Lunak",
+  "updater.checking": "Memeriksa pembaruan...",
+  "updater.upToDate": "Aplikasi sudah versi terbaru.",
+  "updater.availableTitle": "Versi baru tersedia",
+  "updater.updateAvailable": "Pembaruan tersedia",
+  "updater.checkFailed": "Gagal memeriksa pembaruan",
+  "updater.newVersion": "Versi {{version}} siap dipasang.",
+  "updater.downloadInstall": "Unduh & Pasang",
+  "updater.downloading": "Mengunduh pembaruan...",
+  "updater.downloaded": "Unduhan selesai. Memasang...",
+  "updater.installing": "Memasang pembaruan... Aplikasi akan dimulai ulang."
 }

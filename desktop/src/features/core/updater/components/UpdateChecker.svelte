@@ -1,0 +1,155 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { fade, scale } from "svelte/transition";
+  import { Download, RefreshCw, CheckCircle2, X, AlertCircle } from "@lucide/svelte";
+  import { updaterStore } from "../stores/updater.stores";
+  import { t } from "$lib/utils/i18n";
+
+  const { current, checkForUpdates, downloadAndInstall, reset } = updaterStore;
+
+  let show = false;
+
+  onMount(() => {
+    // Auto-check for updates shortly after app launch.
+    const timer = setTimeout(() => {
+      checkForUpdates();
+    }, 4000);
+    return () => clearTimeout(timer);
+  });
+
+  const version = $derived($current.status === "available" ? $current.update.version : "");
+  const progress = $derived(
+    $current.status === "downloading"
+      ? Math.round(($current.progress / Math.max($current.total, 1)) * 100)
+      : 0,
+  );
+
+  function open() {
+    show = true;
+    if ($current.status === "idle") checkForUpdates();
+  }
+
+  function close() {
+    show = false;
+    reset();
+  }
+</script>
+
+{#if $current.status === "available" && !show}
+  <button
+    class="update-badge"
+    onclick={open}
+    title={t('updater.availableTitle')}
+  >
+    <Download size="16" />
+    <span>{t('updater.updateAvailable')}</span>
+  </button>
+{:else if $current.status === "error" && !show}
+  <button class="update-error" onclick={open} title={$current.message}>
+    <AlertCircle size="16" />
+    <span>{t('updater.checkFailed')}</span>
+  </button>
+{/if}
+
+{#if show}
+  <div class="overlay" transition:fade onclick={close}>
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div class="modal glass-card" transition:scale={{ start: 0.95 }} onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="0">
+      <div class="header">
+        <div class="title">
+          <span class="spin-wrap {($current.status === 'checking') ? 'spin' : ''}">
+            <RefreshCw size="18" />
+          </span>
+          <h3>{t('updater.title')}</h3>
+        </div>
+        <button class="close" onclick={close} aria-label="Close"><X size="16" /></button>
+      </div>
+
+      <div class="body">
+        {#if $current.status === "checking"}
+          <p>{t('updater.checking')}</p>
+        {:else if $current.status === "up-to-date"}
+          <div class="result success">
+            <CheckCircle2 size="24" />
+            <p>{t('updater.upToDate')}</p>
+          </div>
+        {:else if $current.status === "available"}
+          <div class="result">
+            <p class="lead">{t('updater.availableTitle')}</p>
+            <p class="version">{t('updater.newVersion', { version })}</p>
+            <button class="btn-download" onclick={downloadAndInstall}>
+              <Download size="16" />
+              {t('updater.downloadInstall')}
+            </button>
+          </div>
+        {:else if $current.status === "downloading"}
+          <div class="result">
+            <p>{t('updater.downloading')} {progress}%</p>
+            <div class="progress"><div class="bar" style="width: {progress}%"></div></div>
+          </div>
+        {:else if $current.status === "downloaded"}
+          <div class="result"><p>{t('updater.downloaded')}</p></div>
+        {:else if $current.status === "installing"}
+          <div class="result"><p>{t('updater.installing')}</p></div>
+        {:else if $current.status === "error"}
+          <div class="result error">
+            <AlertCircle size="24" />
+            <p>{$current.message}</p>
+          </div>
+        {/if}
+      </div>
+
+      {#if $current.status === "error" || $current.status === "up-to-date"}
+        <div class="footer">
+          <button class="btn-close" onclick={close}>{t('common.close')}</button>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .update-badge, .update-error {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .update-badge { background: rgba(10, 132, 255, 0.1); color: var(--accent); }
+  .update-badge:hover { background: rgba(10, 132, 255, 0.18); }
+  .update-error { background: rgba(255, 59, 48, 0.1); color: #ff3b30; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(10px); z-index: 1100;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal { width: 400px; padding: 28px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .title { display: flex; align-items: center; gap: 8px; }
+  .title h3 { font-size: 18px; font-weight: 800; margin: 0; }
+  .spin { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .close { background: none; border: none; cursor: pointer; color: var(--text-dim); }
+  .body { min-height: 80px; display: flex; align-items: center; justify-content: center; }
+  .result { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .result.success { color: #32d74b; }
+  .result.error { color: #ff3b30; }
+  .lead { font-weight: 700; color: var(--text-main); }
+  .version { color: var(--text-dim); font-size: 13px; }
+  .btn-download {
+    margin-top: 8px; display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 10px; border: none;
+    background: var(--accent); color: #fff; font-weight: 700; cursor: pointer;
+  }
+  .progress { width: 100%; height: 8px; background: rgba(0,0,0,0.08); border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  .bar { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .footer { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .btn-close { padding: 8px 16px; border-radius: 8px; border: none; background: rgba(0,0,0,0.05); font-weight: 700; cursor: pointer; color: var(--text-main); }
+</style>

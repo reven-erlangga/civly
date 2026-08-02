@@ -1,7 +1,6 @@
 # Backup Feature
 
-
-The Backup & Restore feature provides full database backup and restore capabilities via GraphQL. It exports all PostgreSQL tables to JSON files on disk and supports atomic restore with transactional safety.
+The Backup & Restore feature provides full database backup and restore capabilities via GraphQL. It exports all PostgreSQL tables to JSON files on disk, optionally uploads them to **ImageKit** for remote storage, and supports atomic restore with transactional safety. Restore can pull the backup from ImageKit even when the local file is gone.
 
 ## Architecture
 
@@ -14,9 +13,10 @@ graph LR
     subgraph Service
         B --> D[(PostgreSQL)]
         B --> E[JSON File on Disk]
+        B --> F[ImageKit Remote]
     end
     subgraph Background
-        F[Auto Worker 12h] --> B
+        G[Auto Worker 12h] --> B
     end
 ```
 
@@ -25,7 +25,7 @@ graph LR
 | File | Role | Description |
 |------|------|-------------|
 | `src/features/backup/types.rs` | Types | BackupStatus enum, Backup model, DbDump struct |
-| `src/features/backup/service.rs` | Business Logic | Export, serialize, write, restore, background worker |
+| `src/features/backup/service.rs` | Business Logic | Export, serialize, write, upload/download ImageKit, restore, delete, background worker |
 | `src/features/backup/mod.rs` | GraphQL Resolvers | Query and Mutation resolvers delegating to BackupService |
 
 ## Data Flow
@@ -39,16 +39,19 @@ sequenceDiagram
     participant SVC as BackupService
     participant DB as PostgreSQL
     participant FS as File System
+    participant IK as ImageKit
 
     Client->>GQL: mutation { triggerBackup }
-    GQL->>SVC: run_backup(pool)
+    GQL->>SVC: run_backup(state)
     SVC->>DB: SELECT to_jsonb FROM contacts, companies, tickets, ...
     DB-->>SVC: All table rows as JSON
     SVC->>SVC: Serialize DbDump struct
-    SVC->>FS: Write ./backups/backup_YYYYMMDD_HHMMSS.json
-    SVC->>DB: INSERT INTO backups (status = success)
+    SVC->>FS: Write backups/backup_{uuid}_{timestamp}.json
+    SVC->>IK: upload(bytes, folder="backups")  (if configured)
+    IK-->>SVC: URL remote
+    SVC->>DB: INSERT backups (status=success, remote_url)
     DB-->>SVC: Backup record
-    SVC-->>GQL: Backup { id, filename, fileSize, status }
+    SVC-->>GQL: Backup { id, filename, fileSize, status, remoteUrl }
     GQL-->>Client: Backup response
 ```
 
@@ -60,13 +63,18 @@ sequenceDiagram
     participant GQL as GraphQL API
     participant SVC as BackupService
     participant FS as File System
+    participant IK as ImageKit
     participant DB as PostgreSQL
 
     Client->>GQL: mutation { restoreBackup(id: uuid) }
-    GQL->>SVC: run_restore(pool, id)
+    GQL->>SVC: run_restore(state, id)
     SVC->>DB: SELECT backup record
-    SVC->>FS: Read backup JSON file
-    FS-->>SVC: JSON content
+    alt Local file exists
+        SVC->>FS: Read backup JSON file
+    else Local file missing & remote_url present
+        SVC->>IK: download(remote_url)
+        IK-->>SVC: Backup bytes
+    end
     SVC->>SVC: Deserialize to DbDump
     SVC->>DB: BEGIN TRANSACTION
     SVC->>DB: TRUNCATE all tables CASCADE
@@ -78,6 +86,10 @@ sequenceDiagram
     DB-->>SVC: Success
     SVC-->>Client: true
 ```
+
+### Delete Flow
+
+`deleteBackup(id)` removes the record, the local JSON file, and the remote ImageKit file (via the stored `fileId` in `meta`) — all best-effort so a partial remote deletion still completes.
 
 ## Tables Backed Up
 
@@ -93,6 +105,13 @@ sequenceDiagram
 | `activities` | Activity logs |
 | `procurements` | Procurement records |
 | `tickets` | Support tickets |
+| `license_keys` | License/activation keys |
+| `banners` | Banner announcements |
+| `banner_views` | Banner view tracking |
+
+## Remote Storage (ImageKit)
+
+When `IMAGEKIT_PUBLIC_KEY` and `IMAGEKIT_PRIVATE_KEY` are configured, each backup is uploaded to ImageKit under the `backups` folder. The returned URL is stored in `remote_url` and the `fileId` in `meta`. If ImageKit is **not** configured, backups still succeed as local-only (`remote_url = null`).
 
 ## Auto Backup
 

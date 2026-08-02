@@ -57,7 +57,8 @@ export default withMermaid(
                   { text: 'Backup & Restore', link: '/guide/features/backup' },
                   { text: 'Activation & Licensing', link: '/guide/features/activation' },
                   { text: 'Sticky Notes', link: '/guide/features/sticky_note' },
-                  { text: 'Banner', link: '/guide/features/banner' }
+                  { text: 'Banner', link: '/guide/features/banner' },
+                  { text: 'Auto-Updater', link: '/guide/features/auto_updater' }
                 ]
               }
             ],
@@ -101,7 +102,8 @@ export default withMermaid(
                   { text: 'Backup API', link: '/reference/features/backup' },
                   { text: 'Activation API', link: '/reference/features/activation' },
                   { text: 'Sticky Notes API', link: '/reference/features/sticky_note' },
-                  { text: 'Banner API', link: '/reference/features/banner' }
+                  { text: 'Banner API', link: '/reference/features/banner' },
+                  { text: 'Auto-Updater API', link: '/reference/features/auto_updater' }
                 ]
               }
             ]
@@ -145,7 +147,8 @@ export default withMermaid(
                   { text: 'Backup & Restore', link: '/id/guide/features/backup' },
                   { text: 'Aktivasi & Lisensi', link: '/id/guide/features/activation' },
                   { text: 'Sticky Notes', link: '/id/guide/features/sticky_note' },
-                  { text: 'Banner', link: '/id/guide/features/banner' }
+                  { text: 'Banner', link: '/id/guide/features/banner' },
+                  { text: 'Auto-Updater', link: '/id/guide/features/auto_updater' }
                 ]
               }
             ],
@@ -189,7 +192,8 @@ export default withMermaid(
                   { text: 'Backup API', link: '/id/reference/features/backup' },
                   { text: 'Activation API', link: '/id/reference/features/activation' },
                   { text: 'Sticky Notes API', link: '/id/reference/features/sticky_note' },
-                  { text: 'Banner API', link: '/id/reference/features/banner' }
+                  { text: 'Banner API', link: '/id/reference/features/banner' },
+                  { text: 'Auto-Updater API', link: '/id/reference/features/auto_updater' }
                 ]
               }
             ]
