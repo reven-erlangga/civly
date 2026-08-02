@@ -1,0 +1,19 @@
+# Civly — codebase-memory-mcp ignore config
+# Docs: docs/cbmignore.md (DeusData/codebase-memory-mcp)
+# Mencegah indexer memproses dependensi vendor, stub, dan sisa Laravel yang
+# bukan bagian aktif project. Berpengaruh pada indexing, bukan pada git.
+
+# ===== Dependencies / vendor (node_modules sudah di-skip bawaan, eksplisit utk kejelasan) =====
+node_modules/
+**/node_modules/
+app/vendor/
+
+# ===== Stub async-graphql (di-track git sbg preview, bukan kode aktif) =====
+app/scratch/
+
+# ===== Sisa Laravel yang tidak aktif (direncanakan dihapus) =====
+app/bootstrap/
+app/public/
+app/storage/
+app/database/
+app/.cursor/
