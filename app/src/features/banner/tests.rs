@@ -27,6 +27,8 @@ mod tests {
             .connect(&db_url)
             .await
             .expect("Failed to connect PgPool for test migrations");
+        // Ensure schema exists (tables created by migrations).
+        crate::run_migrations(&db_pool).await;
 
         AppState {
             redis_client,

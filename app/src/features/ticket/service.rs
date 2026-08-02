@@ -131,12 +131,10 @@ impl TicketService {
             ticket_number: Set(Some(ticket_number)),
             title: Set(input.title),
             description: Set(input.description),
-            status: Set(status.as_str().to_string()),
-            priority: Set(priority.as_str().to_string()),
+            status: Set(status.into()),
+            priority: Set(priority.into()),
             company_id: Set(input.company_id),
-            attachment_asset_ids: Set(
-                serde_json::to_value(&attachment_asset_ids).unwrap_or_default()
-            ),
+            attachment_asset_ids: Set(attachment_asset_ids.clone()),
             created_by: Set(created_by),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -175,10 +173,9 @@ impl TicketService {
         let mut active: ticket::ActiveModel = existing_model.into();
         active.title = Set(title);
         active.description = Set(description);
-        active.status = Set(status.as_str().to_string());
-        active.priority = Set(priority.as_str().to_string());
-        active.attachment_asset_ids =
-            Set(serde_json::to_value(&attachment_asset_ids).unwrap_or_default());
+        active.status = Set(status.into());
+        active.priority = Set(priority.into());
+        active.attachment_asset_ids = Set(attachment_asset_ids.clone());
         active.updated_at = Set(chrono::Utc::now());
 
         let updated = active.update(&state.db).await.map_err(|e| {
@@ -271,7 +268,7 @@ impl TicketService {
             .ok_or_else(|| async_graphql::Error::new("Ticket not found"))?;
 
         let mut active: ticket::ActiveModel = existing_model.into();
-        active.attachment_asset_ids = Set(serde_json::to_value(&asset_ids).unwrap_or_default());
+        active.attachment_asset_ids = Set(asset_ids);
         active.updated_at = Set(chrono::Utc::now());
 
         let updated = active.update(&state.db).await.map_err(|e| {
@@ -301,6 +298,8 @@ mod tests {
             .connect(&get_db_url())
             .await
             .ok()?;
+        // Ensure schema exists (tables created by migrations).
+        crate::run_migrations(&db_pool).await;
         let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
             .await
             .ok()?;

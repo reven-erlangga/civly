@@ -30,6 +30,16 @@ impl ContactType {
     }
 }
 
+impl From<crate::entity::enums::ContactTypeEnum> for ContactType {
+    fn from(e: crate::entity::enums::ContactTypeEnum) -> Self {
+        match e {
+            crate::entity::enums::ContactTypeEnum::Email => ContactType::Email,
+            crate::entity::enums::ContactTypeEnum::Phone => ContactType::Phone,
+            crate::entity::enums::ContactTypeEnum::Fax => ContactType::Fax,
+        }
+    }
+}
+
 impl std::fmt::Display for ContactType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.to_str())

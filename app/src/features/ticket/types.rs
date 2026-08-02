@@ -36,6 +36,17 @@ impl TicketStatus {
     }
 }
 
+impl From<crate::entity::enums::TicketStatusEnum> for TicketStatus {
+    fn from(e: crate::entity::enums::TicketStatusEnum) -> Self {
+        match e {
+            crate::entity::enums::TicketStatusEnum::Open => TicketStatus::Open,
+            crate::entity::enums::TicketStatusEnum::InProgress => TicketStatus::InProgress,
+            crate::entity::enums::TicketStatusEnum::Resolved => TicketStatus::Resolved,
+            crate::entity::enums::TicketStatusEnum::Closed => TicketStatus::Closed,
+        }
+    }
+}
+
 #[derive(
     Serialize, Deserialize, Copy, Clone, Debug, sqlx::Type, PartialEq, Eq, async_graphql::Enum,
 )]
@@ -65,6 +76,17 @@ impl TicketPriority {
             "high" => Ok(TicketPriority::High),
             "critical" => Ok(TicketPriority::Critical),
             _ => Err(format!("Invalid ticket priority: {}", s)),
+        }
+    }
+}
+
+impl From<crate::entity::enums::TicketPriorityEnum> for TicketPriority {
+    fn from(e: crate::entity::enums::TicketPriorityEnum) -> Self {
+        match e {
+            crate::entity::enums::TicketPriorityEnum::Low => TicketPriority::Low,
+            crate::entity::enums::TicketPriorityEnum::Medium => TicketPriority::Medium,
+            crate::entity::enums::TicketPriorityEnum::High => TicketPriority::High,
+            crate::entity::enums::TicketPriorityEnum::Critical => TicketPriority::Critical,
         }
     }
 }
@@ -108,11 +130,10 @@ impl From<crate::entity::ticket::Model> for Ticket {
             ticket_number: m.ticket_number,
             title: m.title,
             description: m.description,
-            status: TicketStatus::from_str(&m.status).unwrap_or(TicketStatus::Open),
-            priority: TicketPriority::from_str(&m.priority).unwrap_or(TicketPriority::Low),
+            status: m.status.into(),
+            priority: m.priority.into(),
             company_id: m.company_id,
-            attachment_asset_ids: serde_json::from_value(m.attachment_asset_ids)
-                .unwrap_or_default(),
+            attachment_asset_ids: m.attachment_asset_ids,
             created_by: m.created_by,
             created_at: Some(m.created_at),
             updated_at: Some(m.updated_at),

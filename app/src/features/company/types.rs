@@ -83,7 +83,7 @@ impl Company {
                 id: m.id,
                 censored: m.censored,
                 encrypted: m.encrypted,
-                r#type: crate::features::contact::types::ContactType::from_str(&m.r#type),
+                r#type: m.r#type.into(),
                 created_at: Some(m.created_at),
             }))
         } else {
@@ -105,7 +105,7 @@ impl Company {
                 id: m.id,
                 censored: m.censored,
                 encrypted: m.encrypted,
-                r#type: crate::features::contact::types::ContactType::from_str(&m.r#type),
+                r#type: m.r#type.into(),
                 created_at: Some(m.created_at),
             }))
         } else {
@@ -127,7 +127,7 @@ impl Company {
                 id: m.id,
                 censored: m.censored,
                 encrypted: m.encrypted,
-                r#type: crate::features::contact::types::ContactType::from_str(&m.r#type),
+                r#type: m.r#type.into(),
                 created_at: Some(m.created_at),
             }))
         } else {

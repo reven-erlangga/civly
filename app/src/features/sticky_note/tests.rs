@@ -110,6 +110,8 @@ mod tests {
         };
         run_test_migrations(&state).await;
 
+        // Clean any leftover notes for this fingerprint so the count assertions are deterministic.
+        let _ = StickyNoteService::delete_all(&state, FP_A).await;
         StickyNoteService::create(&state, FP_A, None, CreateStickyNoteInput {
             id: None, title: "N1".to_string(), content: "C1".to_string(), color: None,
         }).await.expect("create");

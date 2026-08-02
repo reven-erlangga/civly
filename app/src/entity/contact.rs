@@ -1,9 +1,11 @@
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use super::enums::ContactTypeEnum;
+
 /// Represents a contact record (censored/encrypted companion to entity fields).
 ///
-/// The `type` field is stored as a String: one of 'email', 'phone', 'fax'.
+/// The `type` field maps to the PG enum `contact_type` (email | phone | fax).
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "contacts")]
 pub struct Model {
@@ -13,7 +15,7 @@ pub struct Model {
     pub encrypted: Option<String>,
     /// contact_type enum: 'email', 'phone', or 'fax'
     #[sea_orm(column_name = "type")]
-    pub r#type: String,
+    pub r#type: ContactTypeEnum,
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 

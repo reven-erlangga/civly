@@ -31,6 +31,12 @@ pub trait ActivityLoggable {
     fn entity_id(&self) -> uuid::Uuid;
     fn entity_type(&self) -> &'static str;
 
+    /// If this entity belongs to a procurement, return its procurement_id.
+    /// Used to associate activities with a procurement even after the entity is deleted.
+    fn procurement_id(&self) -> Option<uuid::Uuid> {
+        None
+    }
+
     /// Human-readable name for log messages (e.g. "Server Rack Procurement").
     fn display_name(&self) -> String {
         self.entity_type().to_string()
@@ -160,7 +166,7 @@ impl ActivityService {
             entity_type: Set(entity.entity_type().to_string()),
             action: Set(action.to_string()),
             description: Set(description.to_string()),
-            procurement_id: Set(None),
+            procurement_id: Set(entity.procurement_id()),
             created_at: Set(now),
         };
         let result = model.insert(&state.db).await?;
@@ -254,8 +260,15 @@ impl ActivityService {
         // Dapatkan juga entity_id untuk procurement itu sendiri (entity_type = 'Event')
         // serta semua entity_id yang terkait. Kita filter semua activities dimana
         // entity_id di dalam kumpulan kita.
+        // Also fetch activities whose procurement_id points to this procurement.
+        // This covers sub-entity activities (e.g. documents) that were deleted from
+        // the sub-table but whose activity rows still reference this procurement.
         let results = activity::Entity::find()
-            .filter(activity::Column::EntityId.is_in(entity_ids))
+            .filter(
+                sea_orm::Condition::any()
+                    .add(activity::Column::EntityId.is_in(entity_ids))
+                    .add(activity::Column::ProcurementId.eq(procurement_id)),
+            )
             .order_by(activity::Column::CreatedAt, sea_orm::Order::Desc)
             .all(&state.db)
             .await?;
@@ -304,6 +317,8 @@ mod tests {
             .connect(&db_url)
             .await
             .ok()?;
+        // Ensure schema exists (table created by migrations).
+        crate::run_migrations(&db_pool).await;
         let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
             .await
             .ok()?;

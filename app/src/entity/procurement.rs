@@ -1,11 +1,11 @@
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use super::enums::{ProcurementPriorityEnum, ProcurementStatusEnum};
+
 /// Represents a procurement/project record.
 ///
-/// Fields using sea_orm enum types are stored as String:
-/// - status: one of 'draft', 'active', 'completed', 'cancelled'
-/// - priority: one of 'low', 'medium', 'high'
+/// status/priority map to the PG enums `procurement_status` / `procurement_priority`.
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "procurements")]
 pub struct Model {
@@ -16,10 +16,10 @@ pub struct Model {
     pub service_provider: Option<String>,
     pub name: String,
     pub description: Option<String>,
-    #[sea_orm(column_type = "Decimal(Some((18, 2)))")]
-    pub budget: String,
+	#[sea_orm(column_type = "Decimal(Some((18, 2)))")]
+	pub budget: sea_orm::prelude::Decimal,
     pub deadline: Option<chrono::NaiveDate>,
-    pub status: String,
+	pub status: ProcurementStatusEnum,
     #[sea_orm(column_type = "JsonBinary")]
     pub materials: serde_json::Value,
     #[sea_orm(column_type = "JsonBinary")]
@@ -28,7 +28,7 @@ pub struct Model {
     pub administration_document_ids: serde_json::Value,
     #[sea_orm(column_type = "JsonBinary")]
     pub milestones: serde_json::Value,
-    pub priority: String,
+	pub priority: ProcurementPriorityEnum,
     pub officer_id: Option<Uuid>,
     pub client_id: Option<Uuid>,
     pub procurement_type_id: Option<Uuid>,

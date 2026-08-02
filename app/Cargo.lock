@@ -498,6 +498,7 @@ dependencies = [
  "reqwest",
  "rocket",
  "rocket_ws",
+ "rust_decimal",
  "sea-orm",
  "serde",
  "serde_json",

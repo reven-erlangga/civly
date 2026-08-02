@@ -7,6 +7,7 @@ pub mod client;
 pub mod client_type;
 pub mod company;
 pub mod contact;
+pub mod enums;
 pub mod event;
 pub mod officer;
 pub mod procurement;

@@ -13,6 +13,7 @@ use crate::entity::{
 };
 use crate::features::activity::service::{ActivityLoggable, ActivityService, FieldChange};
 use crate::features::contact::service::ContactService;
+use std::str::FromStr;
 use crate::features::contact::types::ContactType;
 use crate::features::identifier::service::IdentifierService;
 use crate::features::identifier::types::IdentifierType;
@@ -77,15 +78,15 @@ impl From<procurement::Model> for Procurement {
             service_provider: m.service_provider,
             name: m.name,
             description: m.description,
-            budget: m.budget.parse::<f64>().unwrap_or(0.0),
+            budget: m.budget.to_string().parse::<f64>().unwrap_or(0.0),
             deadline: m.deadline,
-            status: status_from_string(&m.status),
+            status: m.status.into(),
             materials: serde_json::from_value(m.materials).unwrap_or_default(),
             upcoming_event_ids: serde_json::from_value(m.upcoming_event_ids).unwrap_or_default(),
             administration_document_ids: serde_json::from_value(m.administration_document_ids)
                 .unwrap_or_default(),
             milestones: serde_json::from_value(m.milestones).unwrap_or_default(),
-            priority: priority_from_string(&m.priority),
+            priority: m.priority.into(),
             officer_id: m.officer_id,
             client_id: m.client_id,
             procurement_type_id: m.procurement_type_id,
@@ -229,6 +230,9 @@ impl ActivityLoggable for ProcurementDocument {
     fn entity_type(&self) -> &'static str {
         "ProcurementDocument"
     }
+    fn procurement_id(&self) -> Option<uuid::Uuid> {
+        Some(self.procurement_id)
+    }
     fn display_name(&self) -> String {
         self.meta
             .get("file_name")
@@ -244,6 +248,9 @@ impl ActivityLoggable for ProcurementMilestone {
     }
     fn entity_type(&self) -> &'static str {
         "ProcurementMilestone"
+    }
+    fn procurement_id(&self) -> Option<uuid::Uuid> {
+        Some(self.procurement_id)
     }
     fn display_name(&self) -> String {
         self.name.clone()
@@ -266,6 +273,9 @@ impl ActivityLoggable for ProcurementAsset {
     }
     fn entity_type(&self) -> &'static str {
         "ProcurementAsset"
+    }
+    fn procurement_id(&self) -> Option<uuid::Uuid> {
+        Some(self.procurement_id)
     }
     fn display_name(&self) -> String {
         self.asset_name.clone()
@@ -589,12 +599,10 @@ impl ProcurementService {
         let mut targets = Vec::new();
 
         for rec in records {
-            let budget_str = &rec.budget;
-            let budget_val: f64 = budget_str.parse::<f64>().unwrap_or(0.0);
-            let priority_str = &rec.priority;
-            let priority = match priority_str.as_str() {
-                "medium" => ProcurementPriority::Medium,
-                "high" => ProcurementPriority::High,
+            let budget_val = rec.budget.to_string().parse::<f64>().unwrap_or(0.0);
+            let priority = match rec.priority {
+                crate::entity::enums::ProcurementPriorityEnum::Medium => ProcurementPriority::Medium,
+                crate::entity::enums::ProcurementPriorityEnum::High => ProcurementPriority::High,
                 _ => ProcurementPriority::Low,
             };
             let deadline = rec.deadline;
@@ -850,9 +858,12 @@ impl ProcurementService {
             service_provider: Set(input.service_provider),
             name: Set(input.name),
             description: Set(input.description),
-            budget: Set(input.budget.to_string()),
+            budget: Set(
+                sea_orm::prelude::Decimal::from_str(input.budget.to_string().as_str())
+                    .unwrap_or_default(),
+            ),
             deadline: Set(input.deadline),
-            status: Set(status_to_string(&status)),
+            status: Set(status.into()),
             materials: Set(serde_json::to_value(materials)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
             upcoming_event_ids: Set(serde_json::to_value(upcoming_event_ids)
@@ -861,7 +872,7 @@ impl ProcurementService {
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
             milestones: Set(serde_json::to_value(milestones)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
-            priority: Set(priority_to_string(&priority)),
+            priority: Set(priority.into()),
             officer_id: Set(officer_id),
             client_id: Set(resolved_client_id),
             procurement_type_id: Set(input.procurement_type_id),
@@ -1013,9 +1024,12 @@ impl ProcurementService {
             service_provider: Set(service_provider),
             name: Set(name.clone()),
             description: Set(description),
-            budget: Set(budget.to_string()),
+            budget: Set(
+                sea_orm::prelude::Decimal::from_str(budget.to_string().as_str())
+                    .unwrap_or_default(),
+            ),
             deadline: Set(deadline),
-            status: Set(status_to_string(&status)),
+            status: Set(status.into()),
             materials: Set(serde_json::to_value(materials)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
             upcoming_event_ids: Set(serde_json::to_value(upcoming_event_ids)
@@ -1024,7 +1038,7 @@ impl ProcurementService {
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
             milestones: Set(serde_json::to_value(milestones)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
-            priority: Set(priority_to_string(&priority)),
+            priority: Set(priority.into()),
             officer_id: Set(officer_id),
             client_id: Set(existing.client_id),
             procurement_type_id: Set(procurement_type_id),

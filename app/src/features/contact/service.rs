@@ -26,6 +26,12 @@ impl ContactService {
         new_value: Option<&str>,
         contact_type: ContactType,
     ) -> FieldResult<Option<uuid::Uuid>> {
+        // Map the feature enum to the DB enum variant.
+        let db_type = match contact_type {
+            ContactType::Email => crate::entity::enums::ContactTypeEnum::Email,
+            ContactType::Phone => crate::entity::enums::ContactTypeEnum::Phone,
+            ContactType::Fax => crate::entity::enums::ContactTypeEnum::Fax,
+        };
         match (existing_id, new_value) {
             // Case 1: No existing contact, new value is provided and not empty
             (None, Some(val)) if !val.trim().is_empty() => {
@@ -35,7 +41,7 @@ impl ContactService {
                     id: Set(id),
                     censored: Set(Some(censored)),
                     encrypted: Set(None),
-                    r#type: Set(contact_type.to_string()),
+                    r#type: Set(db_type),
                     created_at: Set(chrono::Utc::now()),
                 };
                 model.insert(&state.db).await?;
@@ -48,7 +54,7 @@ impl ContactService {
                     id: Set(id),
                     censored: Set(Some(censored)),
                     encrypted: Set(None),
-                    r#type: Set(contact_type.to_string()),
+                    r#type: Set(db_type),
                     created_at: Set(chrono::Utc::now()),
                 };
                 model.update(&state.db).await?;

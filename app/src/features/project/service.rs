@@ -11,7 +11,7 @@ pub struct ProjectService;
 
 impl ProjectService {
     const PROJECT_COLS: &'static str =
-        "id, code, name, description, budget, deadline, status, priority, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at";
+        "id, code, name, description, budget, deadline, status::text, priority::text, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at";
 
     const DOC_COLS: &'static str =
         "id, procurement_id, identity, url, meta, is_pinned, share_token, created_at, updated_at";
@@ -24,7 +24,7 @@ impl ProjectService {
             code: row.try_get_by_index(1).ok()?,
             name: row.try_get_by_index(2).ok()?,
             description: row.try_get_by_index(3).ok()?,
-            budget: row.try_get_by_index::<String>(4).ok().and_then(|s| s.parse().ok()).unwrap_or(0.0),
+            budget: row.try_get_by_index::<f64>(4).ok().unwrap_or(0.0),
             deadline: row.try_get_by_index(5).ok()?,
             status: row.try_get_by_index(6).ok()?,
             priority: row.try_get_by_index(7).ok()?,
@@ -92,8 +92,8 @@ impl ProjectService {
         let stmt = Statement::from_sql_and_values(
             backend,
             "INSERT INTO procurements (id, code, name, description, budget, deadline, status, priority, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-             RETURNING id, code, name, description, budget, deadline, status, priority, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at",
+             VALUES ($1, $2, $3, $4, $5::numeric, $6, $7::procurement_status, $8::procurement_priority, $9, $10, $11, $12, $13, $14, $15)
+             RETURNING id, code, name, description, budget, deadline, status::text, priority::text, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at",
             vec![
                 id.into(), code.into(), input.name.into(),
                 input.description.into(), input.budget.to_string().into(), input.deadline.into(),
@@ -125,8 +125,8 @@ impl ProjectService {
 
         let stmt = Statement::from_sql_and_values(
             backend,
-            "UPDATE procurements SET name=$1, description=$2, budget=$3, deadline=$4, status=$5, priority=$6, service_provider=$7, officer_id=$8, client_id=$9, procurement_type_id=$10, notes=$11, updated_at=NOW() WHERE id=$12
-             RETURNING id, code, name, description, budget, deadline, status, priority, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at",
+            "UPDATE procurements SET name=$1, description=$2, budget=$3::numeric, deadline=$4, status=$5::procurement_status, priority=$6::procurement_priority, service_provider=$7, officer_id=$8, client_id=$9, procurement_type_id=$10, notes=$11, updated_at=NOW() WHERE id=$12
+             RETURNING id, code, name, description, budget, deadline, status::text, priority::text, service_provider, officer_id, client_id, procurement_type_id, notes, created_at, updated_at",
             vec![
                 name.into(), description.into(), budget.to_string().into(), deadline.into(),
                 status.into(), priority.into(), service_provider.into(),
