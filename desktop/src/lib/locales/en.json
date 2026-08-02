@@ -15,7 +15,6 @@
   "sidebar.properties": "Properties",
   "sidebar.appTitle": "Civly Desktop",
   "sidebar.appSubtitle": "Asset & Procurement",
-
   "navbar.brand": "AssetMaster",
   "navbar.searchPlaceholder": "Smart Quick Search",
   "navbar.moreActions": "More Actions",
@@ -29,7 +28,6 @@
   "navbar.searchTitle": "Search",
   "navbar.notifications": "Notifications",
   "navbar.quickActions": "Quick Actions",
-
   "search.placeholder": "Type to search...",
   "search.suggestions": "Suggestions",
   "search.noMatches": "No matches for",
@@ -51,13 +49,11 @@
   "search.esc": "ESC",
   "search.events": "Events Calendar",
   "search.files": "Documents",
-
   "serverConfig.title": "Server Configuration",
   "serverConfig.urlLabel": "Server URL Address",
   "serverConfig.urlPlaceholder": "https://api.civly.id",
   "serverConfig.urlTip": "Format: http://ip:port or https://domain.com",
   "serverConfig.connect": "Connect",
-
   "dashboard.overview": "Overview",
   "dashboard.subtitle": "Monitor your civil engineering projects, contractors, and operational issues.",
   "dashboard.totalProjects": "Total Projects",
@@ -86,7 +82,6 @@
   "dashboard.noProjects": "No projects registered yet.",
   "dashboard.noTickets": "No active maintenance tickets.",
   "dashboard.status": "Status",
-
   "computer.systemInfo": "System Information",
   "computer.close": "Close",
   "computer.laptop": "Laptop",
@@ -98,32 +93,25 @@
   "computer.cores": "Processor Cores",
   "computer.clientVersion": "Client Version",
   "computer.lastSync": "Last Sync",
-
   "permissions.microphone": "Microphone",
   "permissions.microphoneDesc": "Required for voice comment recording.",
   "permissions.notifications": "Notifications",
   "permissions.notificationsDesc": "Required for Windows notification testing.",
   "permissions.status": "Status:",
-
   "notifications.title": "Notifications",
   "notifications.subtitle": "Messages and System Alerts",
   "notifications.empty": "No new notifications.",
-
   "fileUploader.dropzone": "Drag & drop files here, or click to upload",
   "fileUploader.supportedFormats": "Supports PDF, XLSX, PNG, JPG, WEBP",
   "fileUploader.empty": "No documents uploaded yet.",
   "fileUploader.openFile": "Open File",
-
   "dropZone.title": "Items Staged",
   "dropZone.subtitle": "Ready for action",
-
   "taskList.addTask": "Add Task",
   "taskList.emptyTitle": "No Tasks Yet",
   "taskList.emptySubtitle": "Add new tasks to start the project checklist.",
   "taskList.completed": "Completed",
-
   "toolbar.back": "Back",
-
   "preferences.title": "Preferences",
   "preferences.subtitle": "Manage server configuration, visual personalization, client version updates, and device security permissions.",
   "preferences.serverConfig": "Server Configuration",
@@ -188,12 +176,10 @@
   "preferences.micNotSupported": "Microphone permission is not supported in this environment.",
   "preferences.notificationNotSupported": "System notifications are not supported in this environment.",
   "preferences.denied": "Denied",
-
   "statusBar.online": "Online",
   "statusBar.offline": "Offline",
   "statusBar.syncing": "Syncing...",
   "statusBar.lastSynced": "Last Synced",
-
   "company.title": "Company",
   "company.addCompany": "Add Company",
   "company.searchPlaceholder": "Search companies...",
@@ -213,13 +199,10 @@
   "company.deletePlaceholder": "Type company name...",
   "company.addressEmpty": "No full address information.",
   "company.searchCompany": "Search companies, code, email...",
-
   "common.code": "Code",
   "common.actions": "Actions",
   "common.created": "Created",
   "common.updated": "Updated",
-  "common.code": "Code",
-
   "ticket.title": "Support & Maintenance Tickets",
   "ticket.subtitle": "Create and manage operational issue and facility reports.",
   "ticket.detailTitle": "Ticket Detail",
@@ -238,14 +221,12 @@
   "ticket.resolved": "Resolved",
   "ticket.closed": "Closed",
   "ticket.empty": "No tickets found.",
-
   "activity.title": "Activity Logs",
   "activity.searchPlaceholder": "Search activities...",
   "activity.subtitle": "Activity history trail, document updates, and project status changes.",
   "activity.empty": "No activity logs",
   "activity.emptyDesc": "Project activities you perform will be recorded here.",
   "activity.loadingDesc": "Fetching activity data from server.",
-
   "backup.title": "Backup & Restore",
   "backup.searchPlaceholder": "Search backups...",
   "backup.createBackup": "Create Backup",
@@ -259,7 +240,6 @@
   "backup.autoBackup": "Auto-Backup",
   "backup.snapshotHistory": "Snapshot History",
   "backup.empty": "No backups found.",
-
   "events.title": "Events Calendar",
   "permissions.title": "Permissions Required",
   "permissions.requiredDesc": "Allow or deny the following requests. You can change these later in Preferences.",
@@ -282,7 +262,6 @@
   "events.empty": "No items",
   "events.emptyDay": "No event planned for this day.",
   "events.emptyDate": "No event scheduled for this date yet.",
-
   "project.title": "Projects",
   "project.subtitle": "Manage your construction and procurement projects",
   "project.addProject": "New Project",
@@ -308,7 +287,6 @@
   "project.edit": "Edit",
   "project.delete": "Delete",
   "project.provider": "Provider",
-
   "procurement.title": "Procurement",
   "procurement.searchPlaceholder": "Search projects...",
   "procurement.empty": "No projects yet.",
@@ -334,7 +312,6 @@
   "procurement.pinTitle": "Enter File PIN",
   "procurement.pinOpen": "Open",
   "procurement.fileNotFound": "File not found.",
-
   "docViewer.pdfNotLoaded": "Document not loaded. Please open the PDF file to view its contents.",
   "docViewer.txtPreview": "Back to Project Details",
   "docViewer.download": "Download Document",
@@ -364,7 +341,6 @@
   "docViewer.commentEdit": "Edit",
   "docViewer.commentEmpty": "No highlights or comments yet.",
   "docViewer.commentRemove": "Remove comment",
-
   "stickyNote.formTitle": "Sticky Note",
   "stickyNote.titlePlaceholder": "Short title...",
   "stickyNote.contentPlaceholder": "Write your notes or instructions here...",
@@ -378,9 +354,7 @@
   "stickyNote.changeColor": "Change Color",
   "stickyNote.deleteNote": "Delete Note",
   "stickyNote.sticky": "Sticky",
-
   "notes.placeholder": "Write a note here...",
-
   "common.loading": "Loading...",
   "common.error": "Error",
   "common.success": "Success",
@@ -402,7 +376,6 @@
   "common.draft": "Draft",
   "common.completed": "Completed",
   "common.cancelled": "Cancelled",
-
   "rightPanel.notifications": "Notifications",
   "rightPanel.notificationsDesc": "Messages and System Alerts",
   "rightPanel.aiAssistant": "AI Assistant",
@@ -417,7 +390,6 @@
   "rightPanel.waiting": "Waiting",
   "rightPanel.pendingItems": "items pending",
   "rightPanel.closePanel": "Close panel",
-
   "activation.title": "Software Activation",
   "activation.placeholder": "Enter your license key...",
   "activation.activate": "Activate",
@@ -437,11 +409,9 @@
   "activation.verificationMethod": "Verification Method",
   "activation.deviceBinding": "Device Fingerprint Binding (JWT)",
   "activation.featuresAfterActivation": "Features After Activation",
-
   "banner.title": "Banners",
   "banner.noBanners": "No active banners.",
   "banner.viewDetails": "View details",
-
   "trash.title": "Recycle Bin",
   "trash.subtitle": "Items here can be restored within 30 days before being permanently deleted.",
   "trash.emptyTitle": "Your trash is empty",
@@ -459,7 +429,6 @@
   "trash.maintenance": "Maintenance",
   "trash.event": "Event",
   "trash.file": "File",
-
   "systemStats.title": "System Statistics",
   "systemStats.subtitle": "Evaluate system status, network latency, bandwidth performance, and construction client information.",
   "systemStats.latencyLabel": "Server Connection Latency",
@@ -475,10 +444,8 @@
   "systemStats.mbps": "Mbps",
   "systemStats.notTested": "Not tested",
   "systemStats.serverUrlNotSet": "Not set",
-
   "syncHistory.title": "Sync History",
   "syncHistory.subtitle": "Offline-first sync logs to backend server",
-
   "properties.identity": "Identity",
   "properties.detailInfo": "Detail Information",
   "properties.description": "Description",
@@ -489,15 +456,42 @@
   "properties.deadline": "Deadline",
   "properties.actions": "Project Actions",
   "properties.selectPrompt": "Select an item or project to view its properties.",
-
   "eventList.emptyTitle": "No Schedule",
   "eventList.emptySubtitle": "No events planned for this project yet.",
-
   "assistant.scope": "Scope",
   "assistant.project": "Project",
   "assistant.model": "Model",
   "assistant.placeholder": "Ask AI... (e.g., summarize this project, find risks, find related documents)",
-
   "splash.loading": "Loading AssetMaster...",
-  "splash.welcome": "Welcome to AssetMaster"
+  "splash.welcome": "Welcome to AssetMaster",
+  "events.delete": "Delete",
+  "events.edit": "Edit Event",
+  "events.noDescription": "No detailed description available for this event yet.",
+  "backup.cancel": "Cancel",
+  "backup.confirmRestore": "Confirm Restore",
+  "backup.restoreTitle": "Restore Snapshot?",
+  "backup.confirmRestoreDesc": "You are about to restore <strong>{{filename}}</strong>. This will overwrite current data.",
+  "quickCreate.backupNow": "Backup Now",
+  "search.searchingServer": "Searching server...",
+  "search.loadingMore": "Loading more results from server...",
+  "backup.creatingSnapshot": "Creating Snapshot...",
+  "backup.createSnapshot": "Create New Snapshot",
+  "backup.restore": "Restore",
+  "backup.downloadBackup": "Download backup",
+  "backup.snapshotName": "Snapshot Name",
+  "backup.createdDate": "Created Date",
+  "backup.size": "Size",
+  "backup.status": "Status",
+  "backup.actions": "Actions",
+  "backup.success": "Success",
+  "backup.failed": "Failed",
+  "backup.restored": "Restored",
+  "backup.emptyDesc": "No backups yet. Create your first snapshot.",
+  "backup.loadingDesc": "Loading backup data...",
+  "backup.refreshTitle": "Refresh",
+  "backup.manageSnapshots": "Manage system snapshots and restore data to previous states.",
+  "backup.autoBackupEnabled": "Enabled",
+  "backup.autoBackupNA": "N/A",
+  "backup.autoBackupCount": "automatic snapshots",
+  "backup.manualMode": "Manual mode"
 }

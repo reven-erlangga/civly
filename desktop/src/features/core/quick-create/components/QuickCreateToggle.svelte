@@ -3,6 +3,7 @@
     import { fade, fly } from "svelte/transition";
     import Button from "$lib/components/atoms/Button.svelte";
     import PopupMenu from "$lib/components/atoms/PopupMenu.svelte";
+    import { t } from "$lib/utils/i18n";
 
     let showQuickMenu = $state(false);
 
@@ -55,9 +56,7 @@
                 >
                     <UserPlus size="15" />
                 </div>
-                <span class="flex-1 text-xs font-semibold"
-                    >Backup Now</span
-                >
+                <span class="flex-1 text-xs font-semibold">{t('quickCreate.backupNow')}</span>
             </button>
             <div class="h-[1px] bg-[var(--glass-border)] my-1 mx-2.5 opacity-25"></div>
             <button

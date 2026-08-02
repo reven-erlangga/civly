@@ -269,7 +269,7 @@
                 {#if isSearchingBackend && allResults.length === 0}
                     <div class="flex items-center justify-center gap-2.5 p-5 text-[13px] font-bold text-[var(--text-dim)]">
                         <LoaderCircle size="18" class="animate-spin" />
-                        <span>Searching server...</span>
+                        <span>{t("search.searchingServer")}</span>
                     </div>
                 {/if}
 
@@ -330,7 +330,7 @@
                         {#if isSearchingBackend && backendResults.length > 0}
                             <div class="flex items-center justify-center gap-2.5 p-5 text-[13px] font-bold text-[var(--text-dim)]">
                                 <LoaderCircle size="14" class="animate-spin" />
-                                <span>Loading more results from server...</span>
+                                <span>{t("search.loadingMore")}</span>
                             </div>
                         {/if}
                     </div>

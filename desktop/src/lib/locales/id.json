@@ -15,7 +15,6 @@
   "sidebar.properties": "Properti",
   "sidebar.appTitle": "Civly Desktop",
   "sidebar.appSubtitle": "Asset & Procurement",
-
   "navbar.brand": "Civly",
   "navbar.searchPlaceholder": "Pencarian Cepat",
   "navbar.moreActions": "Lainnya",
@@ -29,7 +28,6 @@
   "navbar.searchTitle": "Cari",
   "navbar.notifications": "Notifikasi",
   "navbar.quickActions": "Aksi Cepat",
-
   "search.placeholder": "Ketik untuk mencari...",
   "search.suggestions": "Saran",
   "search.noMatches": "Tidak ditemukan untuk",
@@ -51,13 +49,11 @@
   "search.esc": "ESC",
   "search.events": "Kalender Acara",
   "search.files": "Dokumen",
-
   "serverConfig.title": "Konfigurasi Server",
   "serverConfig.urlLabel": "Alamat URL Server",
   "serverConfig.urlPlaceholder": "https://api.civly.id",
   "serverConfig.urlTip": "Format: http://ip:port atau https://domain.com",
   "serverConfig.connect": "Hubungkan",
-
   "dashboard.overview": "Ikhtisar",
   "dashboard.subtitle": "Pantau ekosistem proyek sipil, kontraktor, dan kendala operasional Anda.",
   "dashboard.totalProjects": "Total Proyek",
@@ -86,7 +82,6 @@
   "dashboard.noProjects": "Belum ada proyek terdaftar.",
   "dashboard.noTickets": "Tidak ada tiket maintenance aktif.",
   "dashboard.status": "Status",
-
   "computer.systemInfo": "Informasi Sistem",
   "computer.close": "Tutup",
   "computer.laptop": "Laptop",
@@ -98,32 +93,25 @@
   "computer.cores": "Inti Prosesor (Cores)",
   "computer.clientVersion": "Versi Klien",
   "computer.lastSync": "Sinkronisasi Terakhir",
-
   "permissions.microphone": "Mikrofon",
   "permissions.microphoneDesc": "Dibutuhkan untuk rekam komentar suara.",
   "permissions.notifications": "Notifikasi",
   "permissions.notificationsDesc": "Dibutuhkan untuk test notifikasi di Windows.",
   "permissions.status": "Status:",
-
   "notifications.title": "Notifikasi",
   "notifications.subtitle": "Pesan dan Peringatan Sistem",
   "notifications.empty": "Tidak ada notifikasi baru.",
-
   "fileUploader.dropzone": "Seret & lepas file ke sini, atau klik untuk unggah",
   "fileUploader.supportedFormats": "Mendukung PDF, XLSX, PNG, JPG, WEBP",
   "fileUploader.empty": "Belum ada dokumen yang diunggah.",
   "fileUploader.openFile": "Buka Berkas",
-
   "dropZone.title": "Item Siap",
   "dropZone.subtitle": "Siap diproses",
-
   "taskList.addTask": "Tambah Tugas",
   "taskList.emptyTitle": "Belum Ada Tugas",
   "taskList.emptySubtitle": "Tambahkan tugas baru untuk memulai checklist proyek.",
   "taskList.completed": "Selesai",
-
   "toolbar.back": "Kembali",
-
   "preferences.title": "Preferensi",
   "preferences.subtitle": "Kelola konfigurasi server, personalisasi visual, pembaruan versi klien, dan izin keamanan perangkat.",
   "preferences.serverConfig": "Konfigurasi Server",
@@ -188,12 +176,10 @@
   "preferences.micNotSupported": "Izin mikrofon tidak didukung di lingkungan ini.",
   "preferences.notificationNotSupported": "Notifikasi sistem tidak didukung di lingkungan ini.",
   "preferences.denied": "Ditolak",
-
   "statusBar.online": "Online",
   "statusBar.offline": "Offline",
   "statusBar.syncing": "Menyinkronkan...",
   "statusBar.lastSynced": "Terakhir Sinkron",
-
   "company.title": "Perusahaan",
   "company.addCompany": "Tambah Perusahaan",
   "company.searchPlaceholder": "Cari perusahaan...",
@@ -213,12 +199,10 @@
   "company.deletePlaceholder": "Ketik nama perusahaan...",
   "company.addressEmpty": "Tidak ada informasi alamat lengkap.",
   "company.searchCompany": "Cari perusahaan, kode, email...",
-
   "common.code": "Kode",
   "common.actions": "Aksi",
   "common.created": "Dibuat",
   "common.updated": "Diubah",
-
   "ticket.title": "Tiket Dukungan & Pemeliharaan",
   "ticket.subtitle": "Buat dan kelola laporan kendala operasional serta fasilitas kantor.",
   "ticket.detailTitle": "Detail Tiket",
@@ -237,14 +221,12 @@
   "ticket.resolved": "Resolved",
   "ticket.closed": "Closed",
   "ticket.empty": "Tidak ada tiket ditemukan.",
-
   "activity.title": "Log Aktivitas",
   "activity.searchPlaceholder": "Cari aktivitas...",
   "activity.subtitle": "Jejak riwayat aktivitas, pembaruan dokumen, dan perubahan status proyek.",
   "activity.empty": "Belum ada riwayat log",
   "activity.emptyDesc": "Aktivitas proyek yang Anda lakukan akan terekam di sini.",
   "activity.loadingDesc": "Mengambil data aktivitas dari server.",
-
   "backup.title": "Cadangan & Pulihkan",
   "backup.searchPlaceholder": "Cari cadangan...",
   "backup.createBackup": "Buat Cadangan",
@@ -258,7 +240,6 @@
   "backup.autoBackup": "Cadangan Otomatis",
   "backup.snapshotHistory": "Riwayat Snapshot",
   "backup.empty": "Tidak ada cadangan ditemukan.",
-
   "events.title": "Kalender Acara",
   "permissions.title": "Izin Diperlukan",
   "permissions.requiredDesc": "Izinkan atau tolak permintaan berikut. Dapat diubah nanti di Preferensi.",
@@ -281,7 +262,6 @@
   "events.empty": "Tidak ada item",
   "events.emptyDay": "Tidak ada acara untuk hari ini.",
   "events.emptyDate": "Belum ada acara untuk tanggal ini.",
-
   "project.title": "Proyek",
   "project.subtitle": "Kelola proyek konstruksi dan pengadaan Anda",
   "project.addProject": "Proyek Baru",
@@ -307,7 +287,6 @@
   "project.edit": "Edit",
   "project.delete": "Hapus",
   "project.provider": "Penyedia",
-
   "procurement.title": "Pengadaan",
   "procurement.searchPlaceholder": "Cari proyek...",
   "procurement.empty": "Belum ada proyek.",
@@ -333,7 +312,6 @@
   "procurement.pinTitle": "Masukkan PIN File",
   "procurement.pinOpen": "Buka",
   "procurement.fileNotFound": "File tidak ditemukan.",
-
   "docViewer.pdfNotLoaded": "Dokumen belum dimuat. Silakan buka file PDF untuk melihat isinya.",
   "docViewer.txtPreview": "Kembali ke Detail Proyek",
   "docViewer.download": "Unduh Dokumen",
@@ -363,7 +341,6 @@
   "docViewer.commentEdit": "Edit",
   "docViewer.commentEmpty": "Belum ada highlight atau komentar.",
   "docViewer.commentRemove": "Hapus komentar",
-
   "stickyNote.formTitle": "Catatan Tempel",
   "stickyNote.titlePlaceholder": "Judul singkat...",
   "stickyNote.contentPlaceholder": "Tuliskan catatan atau instruksi di sini...",
@@ -377,9 +354,7 @@
   "stickyNote.changeColor": "Ganti Warna",
   "stickyNote.deleteNote": "Hapus Note",
   "stickyNote.sticky": "Tempel",
-
   "notes.placeholder": "Tulis catatan di sini...",
-
   "common.loading": "Memuat...",
   "common.error": "Kesalahan",
   "common.success": "Berhasil",
@@ -401,7 +376,6 @@
   "common.draft": "Draft",
   "common.completed": "Selesai",
   "common.cancelled": "Dibatalkan",
-
   "rightPanel.notifications": "Notifikasi",
   "rightPanel.notificationsDesc": "Pesan dan Peringatan Sistem",
   "rightPanel.aiAssistant": "Asisten AI",
@@ -416,7 +390,6 @@
   "rightPanel.waiting": "Menunggu",
   "rightPanel.pendingItems": "item tertunda",
   "rightPanel.closePanel": "Tutup panel",
-
   "activation.title": "Aktivasi Software",
   "activation.placeholder": "Masukkan kunci lisensi...",
   "activation.activate": "Aktifkan",
@@ -436,11 +409,9 @@
   "activation.verificationMethod": "Metode Verifikasi",
   "activation.deviceBinding": "Device Fingerprint Binding (JWT)",
   "activation.featuresAfterActivation": "Fitur Yang Didapat Setelah Aktivasi",
-
   "banner.title": "Spanduk",
   "banner.noBanners": "Tidak ada spanduk aktif.",
   "banner.viewDetails": "Lihat detail",
-
   "trash.title": "Tempat Sampah",
   "trash.subtitle": "Item di sini dapat dipulihkan dalam 30 hari sebelum dihapus permanen.",
   "trash.emptyTitle": "Tempat sampah kosong",
@@ -458,7 +429,6 @@
   "trash.maintenance": "Pemeliharaan",
   "trash.event": "Acara",
   "trash.file": "Berkas",
-
   "systemStats.title": "Statistik Sistem",
   "systemStats.subtitle": "Evaluasi status sistem, latensi jaringan, performa bandwidth, dan informasi klien konstruksi.",
   "systemStats.latencyLabel": "Latensi Koneksi Server",
@@ -474,10 +444,8 @@
   "systemStats.mbps": "Mbps",
   "systemStats.notTested": "Belum diuji",
   "systemStats.serverUrlNotSet": "Belum diatur",
-
   "syncHistory.title": "Riwayat Sinkronisasi",
   "syncHistory.subtitle": "Log sinkronisasi offline-first ke backend server",
-
   "properties.identity": "Identitas",
   "properties.detailInfo": "Informasi Detail",
   "properties.description": "Deskripsi",
@@ -488,15 +456,42 @@
   "properties.deadline": "Tenggat Waktu",
   "properties.actions": "Aksi Proyek",
   "properties.selectPrompt": "Pilih item atau proyek untuk melihat propertinya.",
-
   "eventList.emptyTitle": "Tidak Ada Jadwal",
   "eventList.emptySubtitle": "Belum ada event yang direncanakan untuk proyek ini.",
-
   "assistant.scope": "Scope",
   "assistant.project": "Project",
   "assistant.model": "Model",
   "assistant.placeholder": "Tanya AI... (misal: rangkum proyek ini, cari risiko, cari dokumen terkait)",
-
   "splash.loading": "Memuat Civly...",
-  "splash.welcome": "Selamat Datang di Civly"
+  "splash.welcome": "Selamat Datang di Civly",
+  "events.delete": "Hapus",
+  "events.edit": "Edit Acara",
+  "events.noDescription": "Belum ada deskripsi detail untuk acara ini.",
+  "backup.cancel": "Batal",
+  "backup.confirmRestore": "Konfirmasi Pulihkan",
+  "backup.restoreTitle": "Pulihkan Snapshot?",
+  "backup.confirmRestoreDesc": "Anda akan memulihkan <strong>{{filename}}</strong>. Ini akan menimpa data saat ini.",
+  "quickCreate.backupNow": "Cadangkan Sekarang",
+  "search.searchingServer": "Mencari di server...",
+  "search.loadingMore": "Memuat hasil lainnya dari server...",
+  "backup.creatingSnapshot": "Membuat Snapshot...",
+  "backup.createSnapshot": "Buat Snapshot Baru",
+  "backup.restore": "Pulihkan",
+  "backup.downloadBackup": "Unduh backup",
+  "backup.snapshotName": "Nama Snapshot",
+  "backup.createdDate": "Tanggal Dibuat",
+  "backup.size": "Ukuran",
+  "backup.status": "Status",
+  "backup.actions": "Aksi",
+  "backup.success": "Berhasil",
+  "backup.failed": "Gagal",
+  "backup.restored": "Dipulihkan",
+  "backup.emptyDesc": "Belum ada backup. Buat snapshot pertama Anda.",
+  "backup.loadingDesc": "Memuat data backup...",
+  "backup.refreshTitle": "Segarkan",
+  "backup.manageSnapshots": "Kelola snapshot sistem dan pulihkan data ke keadaan sebelumnya.",
+  "backup.autoBackupEnabled": "Diaktifkan",
+  "backup.autoBackupNA": "N/A",
+  "backup.autoBackupCount": "snapshot otomatis",
+  "backup.manualMode": "Mode manual"
 }

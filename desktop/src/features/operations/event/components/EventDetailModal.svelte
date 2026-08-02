@@ -42,13 +42,13 @@
                 <div class="detail-body">
                     <section class="detail-section">
                         <span class="section-label">{t('properties.description')}</span>
-                        <p>{event.description || "No detailed description available for this event yet."}</p>
+                        <p>{event.description || t("events.noDescription")}</p>
                     </section>
                 </div>
 
                 <div class="action-row">
-                    <button class="action-button danger" type="button" onclick={onDelete}>Delete</button>
-                    <button class="action-button primary" type="button" onclick={onEdit}>Edit Event</button>
+                    <button class="action-button danger" type="button" onclick={onDelete}>{t("events.delete")}</button>
+                    <button class="action-button primary" type="button" onclick={onEdit}>{t("events.edit")}</button>
                 </div>
             </div>
         {/if}

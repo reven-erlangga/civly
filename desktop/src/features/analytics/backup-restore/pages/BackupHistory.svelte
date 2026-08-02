@@ -75,24 +75,24 @@
 {#if $isLoading && $filteredBackups.length === 0}
   <div class="loading-state">
     <div class="spinner-lg"></div>
-    <p>Memuat data backup...</p>
+    <p>{t('backup.loadingDesc')}</p>
   </div>
 {:else}
   <div class="page-header">
     <div class="header-left">
       <h1>{t('backup.title')}</h1>
-      <p>Manage system snapshots and restore data to previous states.</p>
+      <p>{t('backup.manageSnapshots')}</p>
     </div>
     <div class="header-actions">
-      <button class="btn-refresh" onclick={() => loadBackups()} title="Refresh">
+      <button class="btn-refresh" onclick={() => loadBackups()} title={t('backup.refreshTitle')}>
         <RefreshCw size="16" />
       </button>
       <button class="btn-primary" onclick={handleCreateBackup} disabled={$isCreating}>
         {#if $isCreating}
-          <div class="spinner"></div> Creating Snapshot...
+          <div class="spinner"></div> {t('backup.creatingSnapshot')}
         {:else}
           <Upload size="18" />
-          Create New Snapshot
+          {t('backup.createSnapshot')}
         {/if}
       </button>
     </div>
@@ -118,7 +118,7 @@
       <div class="stat-card glass-card">
         <span class="label">{t('backup.totalSnapshots')}</span>
         <span class="value">{$filteredBackups.length}</span>
-        <span class="subtext">Last created {$filteredBackups.length > 0 ? formatDate($filteredBackups[0].createdAt) : "never"}</span>
+        <span class="subtext">{t('backup.lastCreated')} {$filteredBackups.length > 0 ? formatDate($filteredBackups[0].createdAt) : t('backup.never')}</span>
       </div>
       <div class="stat-card glass-card">
         <span class="label">{t('backup.storageUsed')}</span>
@@ -127,8 +127,8 @@
       </div>
       <div class="stat-card glass-card">
         <span class="label">{t('backup.autoBackup')}</span>
-        <span class="value" class:success={$autoBackupStatus.enabled}>{$autoBackupStatus.enabled ? "Enabled" : "N/A"}</span>
-        <span class="subtext">{$autoBackupStatus.enabled ? `${$autoBackupStatus.count} automatic snapshots` : "Manual mode"}</span>
+        <span class="value" class:success={$autoBackupStatus.enabled}>{$autoBackupStatus.enabled ? t('backup.autoBackupEnabled') : t('backup.autoBackupNA')}</span>
+        <span class="subtext">{$autoBackupStatus.enabled ? `${$autoBackupStatus.count} ${t('backup.autoBackupCount')}` : t('backup.manualMode')}</span>
       </div>
     </div>
 
@@ -150,11 +150,11 @@
         <table>
           <thead>
             <tr>
-              <th>Snapshot Name</th>
-              <th>Created Date</th>
-              <th>Size</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th>{t('backup.snapshotName')}</th>
+              <th>{t('backup.createdDate')}</th>
+              <th>{t('backup.size')}</th>
+              <th>{t('backup.status')}</th>
+              <th>{t('backup.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -172,7 +172,7 @@
                 <td>{formatSize(backup.fileSize)}</td>
                 <td>
                   <span class="badge {getStatusClass(backup.status)}">
-                    {backup.status === "success" ? "Success" : backup.status === "failed" ? "Failed" : "Restored"}
+                    {backup.status === "success" ? t('backup.success') : backup.status === "failed" ? t('backup.failed') : t('backup.restored')}
                   </span>
                 </td>
                 <td class="actions">
@@ -181,9 +181,9 @@
                     onclick={() => openRestoreModal(backup)}
                     disabled={backup.status !== "success"}
                   >
-                    Restore
+                    {t('backup.restore')}
                   </button>
-                  <button class="action-btn icon" aria-label="Download backup">
+                  <button class="action-btn icon" aria-label={t('backup.downloadBackup')}>
                     <Download size="16" />
                   </button>
                 </td>
@@ -191,7 +191,7 @@
             {:else}
               <tr>
                 <td colspan="5" class="empty-state">
-                  <p>Belum ada backup. Buat snapshot pertama Anda.</p>
+                  <p>{t('backup.emptyDesc')}</p>
                 </td>
               </tr>
             {/each}
@@ -208,12 +208,12 @@
     <div class="modal-content glass-card" transition:scale={{ start: 0.95 }} onclick={e => e.stopPropagation()} onkeydown={e => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="0">
       <div class="modal-header-box">
         <div class="warning-icon">!</div>
-        <h2>Restore Snapshot?</h2>
-        <p>You are about to restore <strong>{$selectedBackup?.filename}</strong>. This will overwrite current data.</p>
+        <h2>{t('backup.restoreTitle')}</h2>
+        <p>{t('backup.confirmRestoreDesc', { filename: $selectedBackup?.filename ?? '' })}</p>
       </div>
       <div class="modal-footer">
-        <button class="btn-cancel" onclick={closeRestoreModal}>Cancel</button>
-        <button class="btn-restore" onclick={handleRestore}>Confirm Restore</button>
+        <button class="btn-cancel" onclick={closeRestoreModal}>{t('backup.cancel')}</button>
+        <button class="btn-restore" onclick={handleRestore}>{t('backup.confirmRestore')}</button>
       </div>
     </div>
   </div>
