@@ -154,6 +154,8 @@ function createBannerStoreInternal() {
         visibleStackBanners,
         selectedBanner,
         load,
+        setBanners,
+        upsertStreamBanner,
         startRotation: stackControl.startRotation,
         setHovered: stackControl.setHovered,
         openBannerDetail,

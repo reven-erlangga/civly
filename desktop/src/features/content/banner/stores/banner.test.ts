@@ -88,12 +88,23 @@ describe("BannerStore", () => {
     });
 
     it("cancels stale requests", async () => {
-      mockFetchActiveBanners.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve([{ id: "1", title: "A", content: "C", isActive: true, startAt: null, endAt: null, createdAt: "" }]), 100)));
+      vi.useFakeTimers();
+      // p1 (stale) uses cache+network calls returning data A; p2 (fresh) returns data B.
+      let call = 0;
+      mockFetchActiveBanners.mockImplementation(() => {
+        call += 1;
+        const data = call <= 2
+          ? [{ id: "1", title: "A", content: "C", isActive: true, startAt: null, endAt: null, createdAt: "" }]
+          : [{ id: "2", title: "B", content: "C", isActive: true, startAt: null, endAt: null, createdAt: "" }];
+        return Promise.resolve(data);
+      });
       const p1 = store.load("http://test:8000");
       const p2 = store.load("http://test:8000"); // Second load invalidates first
-      await p2;
-      // The first request should have been cancelled (requestId changed)
-      expect(get(store.banners)).toEqual([]);
+      await vi.runAllTimersAsync();
+      await Promise.all([p1, p2]);
+      // The stale first request's data (A) should be ignored; only the fresh second (B) applies.
+      expect(get(store.banners)).toEqual([{ id: "2", title: "B", content: "C", isActive: true, startAt: null, endAt: null, createdAt: "" }]);
+      vi.useRealTimers();
     });
 
     it("sets banner data on successful fetch", async () => {
