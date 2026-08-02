@@ -13,7 +13,7 @@ const { mockSyncMutation, mockRegisterSyncMutation, mockFormatGraphqlUrl, mockSa
 
 // ---- Module-level mocks ----
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   syncMutation: mockSyncMutation,
   registerSyncMutation: mockRegisterSyncMutation,
   formatGraphqlUrl: mockFormatGraphqlUrl,

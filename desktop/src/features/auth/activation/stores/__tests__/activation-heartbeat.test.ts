@@ -16,7 +16,7 @@ vi.mock("../../services/activation-repository.service", () => ({
   heartbeatLicense: (...args: any[]) => mockHeartbeatLicense(...args),
 }));
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => `${url}/graphql`,
   getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
 }));

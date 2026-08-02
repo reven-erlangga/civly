@@ -8,11 +8,11 @@ import type { ApolloClient } from "@apollo/client/core";
 import type { CreateEventInput, Event } from "../types/event.type";
 
 // Mock external dependencies
-vi.mock("../../../../shared/graphql/apollo-client.graphql", () => ({
+vi.mock("@shared/graphql/apollo-client.graphql", () => ({
   getApolloClient: vi.fn(),
 }));
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: vi.fn((url: string) => url + "/graphql"),
   getDeviceHeaders: vi.fn(() => Promise.resolve({ "device-id": "test-device" })),
   syncMutation: vi.fn(),

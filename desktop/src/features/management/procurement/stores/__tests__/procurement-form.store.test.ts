@@ -23,7 +23,7 @@ let mockServerUrl = "http://test:8000";
 
 // ── Module mocks ──
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => `${url}/graphql`,
   getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
   syncMutation: () => Promise.resolve({ success: true, data: null }),
@@ -31,7 +31,7 @@ vi.mock("../../../../shared/utils/sync.util", () => ({
   enqueueAndSync: () => Promise.resolve(),
 }));
 
-vi.mock("../../../../shared/graphql/apollo-client.graphql", () => ({
+vi.mock("@shared/graphql/apollo-client.graphql", () => ({
   getApolloClient: () => ({ query: vi.fn(), mutate: vi.fn() }),
 }));
 

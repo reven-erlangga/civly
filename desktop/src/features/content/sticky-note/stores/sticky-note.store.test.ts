@@ -7,7 +7,7 @@ const mockUpdateStickyNote = vi.hoisted(() => vi.fn());
 const mockDeleteStickyNote = vi.hoisted(() => vi.fn());
 const mockDeleteAllStickyNotes = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => `${url}/graphql`,
   getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
 }));

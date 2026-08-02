@@ -11,7 +11,7 @@ const mockRestoreBackup = vi.fn().mockResolvedValue(true);
 vi.mock("$lib/stores/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => `${url}/graphql`,
   getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
 }));

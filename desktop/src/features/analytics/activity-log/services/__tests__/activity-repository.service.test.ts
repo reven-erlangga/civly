@@ -14,11 +14,11 @@ const { mockQuery, mockGetApolloClient, mockFormatGraphqlUrl, mockGetDeviceHeade
 
 // ── Module mocks ──────────────────────────────────────────────────────────
 
-vi.mock("../../../../shared/graphql/apollo-client.graphql", () => ({
+vi.mock("@shared/graphql/apollo-client.graphql", () => ({
     getApolloClient: mockGetApolloClient,
 }));
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
     formatGraphqlUrl: (url: string) => mockFormatGraphqlUrl(url),
     getDeviceHeaders: () => mockGetDeviceHeaders(),
 }));

@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ApolloClient } from "@apollo/client/core";
 
 // Mock external dependencies
-vi.mock("../../../../shared/graphql/apollo-client.graphql", () => ({
+vi.mock("@shared/graphql/apollo-client.graphql", () => ({
   getApolloClient: vi.fn(),
 }));
 
 const mockSyncMutation = vi.hoisted(() => vi.fn());
 const mockEnqueueAndSync = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: vi.fn((url: string) => url + "/graphql"),
   getDeviceHeaders: vi.fn(() => Promise.resolve({ "device-id": "test-device", "X-Fingerprint": "fp-test" })),
   syncMutation: (...args: any[]) => mockSyncMutation(...args),
