@@ -1,4 +1,4 @@
-import { saveLocalOnly, getAllLocalPreferences } from "../../shared/utils/sync.util";
+import { saveLocalOnly, getAllLocalPreferences } from "@shared/utils/sync.util";
 
 export type CalendarEventType = "Urgent" | "Standard" | "Milestone";
 
@@ -282,6 +282,11 @@ class UIState {
         saveLocalOnly("pref_server_configured", "true");
 
         this.showServerConfigGate = false;
+        
+        // After server is configured, process any queued sync items
+        import("@shared/utils/sync.util").then(({ processSyncQueue }) => {
+            processSyncQueue(url).catch(() => {});
+        });
         
         // After server is configured, check if we need to show the permission gate
         if (this.notificationPermissionDecision === null || this.microphonePermissionDecision === null) {

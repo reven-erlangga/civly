@@ -1,6 +1,7 @@
 <script lang="ts">
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import Badge from "$lib/components/atoms/Badge.svelte";
+    import { t } from "$lib/utils/i18n";
 
     export interface NavigationItem {
         id: string;
@@ -32,8 +33,8 @@
                 C
             </div>
             <div class="flex flex-col">
-                <span class="text-[16px] font-black text-(--text-main) leading-none tracking-tight">Civly Desktop</span>
-                <span class="text-[11px] font-bold text-(--text-dim) mt-0.5">Asset & Procurement</span>
+                <span class="text-[16px] font-black text-(--text-main) leading-none tracking-tight">{t('sidebar.appTitle')}</span>
+                <span class="text-[11px] font-bold text-(--text-dim) mt-0.5">{t('sidebar.appSubtitle')}</span>
             </div>
         </div>
 

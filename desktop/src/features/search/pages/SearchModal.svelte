@@ -1,9 +1,17 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
+    import { t } from "$lib/utils/i18n";
     import { fade, scale } from "svelte/transition";
     import Input from "$lib/components/atoms/Input.svelte";
     import { projectsState } from "$lib/stores/projects.svelte";
+    import { companiesState } from "$lib/stores/companies.svelte";
+    import {
+        fetchSmartSearch,
+        type SearchResult as BackendResult,
+    } from "../services/search.service";
+    import { navigationState } from "../stores/navigation.stores";
+    import { keyboardState } from "../stores/keyboard.stores.svelte";
 
     function portal(node: HTMLElement) {
         document.body.appendChild(node);
@@ -12,9 +20,10 @@
                 if (node.parentNode === document.body) {
                     document.body.removeChild(node);
                 }
-            }
+            },
         };
     }
+
     import {
         Search,
         LayoutGrid,
@@ -25,26 +34,30 @@
         Briefcase,
         FileText,
         Sparkles,
-        ChevronRight
+        ChevronRight,
+        Building,
+        LoaderCircle,
     } from "@lucide/svelte";
 
     let inputValue = $state("");
     let searchQuery = $state("");
     let debounceTimer: any = null;
+    let isSearchingBackend = $state(false);
+    let backendResults = $state<any[]>([]);
+    let inputComponent = $state<any>(null);
 
     $effect(() => {
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
             searchQuery = inputValue;
+            keyboardState.resetIndex();
         }, 150);
         return () => {
             if (debounceTimer) clearTimeout(debounceTimer);
         };
     });
 
-    let inputComponent = $state<any>(null);
-
-    type SearchResult = {
+    type SearchResultItem = {
         id: string;
         name: string;
         category: string;
@@ -52,45 +65,75 @@
         action: () => void;
     };
 
-    const results = $derived.by<SearchResult[]>(() => {
+    // === Local search ============================================================
+    const localResults = $derived.by<SearchResultItem[]>(() => {
         const query = searchQuery.toLowerCase().trim();
-        const base: SearchResult[] = [
-            { id: 'dash', name: 'Go to Dashboard', category: 'Navigation', icon: 'grid', action: () => tabsState.openTab('dashboard', 'Dashboard', '/', 'm-grid') },
-            { id: 'assets', name: 'Inventory / Assets', category: 'Navigation', icon: 'box', action: () => tabsState.openTab('companies', 'Company', '/companies', 'm-box') },
-            { id: 'maint', name: 'Maintenance Logs', category: 'Navigation', icon: 'tool', action: () => tabsState.openTab('maintenance', 'Maintenance', '/maintenance', 'm-tool') },
-            { id: 'add', name: 'Add New Asset', category: 'Actions', icon: 'plus', action: () => { uiState.openQuickActions(); } },
-            { id: 'export', name: 'Export Data to CSV', category: 'Actions', icon: 'download', action: () => { alert("Exporting data..."); } }
-        ];
+        const results: SearchResultItem[] = [];
 
-        let filtered = query 
-            ? base.filter(r => r.name.toLowerCase().includes(query)) 
-            : base;
+        if (!query) {
+            // Default navigation suggestions
+            results.push(...navigationState.defaultItems);
+        } else {
+            // Filter navigation items by query
+            results.push(...navigationState.getFilteredItems(query));
 
-        if (query) {
-            // 1. Search projects
+            // Search companies locally
+            for (const company of companiesState.companies) {
+                const nameMatch = company.name.toLowerCase().includes(query);
+                const emailMatch = company.email?.toLowerCase().includes(query);
+                const picMatch = company.pic?.toLowerCase().includes(query);
+                if (nameMatch || emailMatch || picMatch) {
+                    results.push({
+                        id: `company-${company.id}`,
+                        name: company.name,
+                        category: t("search.navigation"),
+                        icon: "box",
+                        action: () => {
+                            tabsState.openTab(
+                                "companies",
+                                "Company",
+                                "/companies",
+                                "m-box",
+                            );
+                        },
+                    });
+                }
+            }
+
+            // Search projects (and their files)
             for (const project of projectsState.projects) {
-                if (
+                const projMatch =
                     project.name.toLowerCase().includes(query) ||
                     project.description.toLowerCase().includes(query) ||
                     project.company.toLowerCase().includes(query) ||
-                    project.manager.name.toLowerCase().includes(query)
-                ) {
-                    filtered.push({
+                    project.manager.name.toLowerCase().includes(query);
+
+                if (projMatch) {
+                    results.push({
                         id: `project-${project.id}`,
-                        name: `Proyek: ${project.name}`,
-                        category: 'Projects',
-                        icon: 'project',
+                        name: project.name,
+                        category: t("search.projects"),
+                        icon: "project",
                         action: () => {
-                            tabsState.openTab('projects', 'Projects', `/projects?id=${project.id}`, 'm-project');
-                        }
+                            tabsState.openTab(
+                                "projects",
+                                "Projects",
+                                `/projects?id=${project.id}`,
+                                "m-project",
+                            );
+                        },
                     });
                 }
 
-                // 2. Search project files (and contents/ocrText!)
+                // Search project files (including OCR text)
                 for (const file of project.files) {
                     const nameMatch = file.name.toLowerCase().includes(query);
-                    const ocrMatch = file.ocrText && file.ocrText.toLowerCase().includes(query);
-                    const contentMatch = file.content && file.content.toLowerCase().includes(query);
+                    const ocrMatch =
+                        file.ocrText &&
+                        file.ocrText.toLowerCase().includes(query);
+                    const contentMatch =
+                        file.content &&
+                        file.content.toLowerCase().includes(query);
 
                     if (nameMatch || ocrMatch || contentMatch) {
                         let snippet = "";
@@ -98,46 +141,88 @@
                             const text = file.ocrText || file.content || "";
                             const idx = text.toLowerCase().indexOf(query);
                             const start = Math.max(0, idx - 30);
-                            const end = Math.min(text.length, idx + query.length + 40);
-                            snippet = `...${text.slice(start, end).replace(/\s+/g, ' ')}...`;
+                            const end = Math.min(
+                                text.length,
+                                idx + query.length + 40,
+                            );
+                            snippet = `...${text.slice(start, end).replace(/\s+/g, " ")}...`;
                         }
 
-                        filtered.push({
+                        results.push({
                             id: `file-${project.id}-${file.name}`,
-                            name: `Berkas: ${file.name} (${project.name})`,
-                            category: snippet ? `Content match: "${snippet}"` : 'Project Files',
-                            icon: 'file',
+                            name: `${file.name} (${project.name})`,
+                            category: snippet
+                                ? `${t("search.contentMatch")}: "${snippet}"`
+                                : t("search.projectFiles"),
+                            icon: "file",
                             action: () => {
-                                tabsState.openTab('projects', 'Projects', `/projects?id=${project.id}&previewFile=${file.name}`, 'm-project');
-                            }
+                                tabsState.openTab(
+                                    "projects",
+                                    "Projects",
+                                    `/projects?id=${project.id}&previewFile=${file.name}`,
+                                    "m-project",
+                                );
+                            },
                         });
                     }
                 }
             }
 
-            // 3. Add a special AI Ask command at the top
-            filtered.unshift({
-                id: 'ask-ai-search',
-                name: `Tanya AI tentang: "${inputValue}"`,
-                category: 'AI Assistant',
-                icon: 'sparkles',
-                action: () => {
-                    uiState.openAiAssistant();
-                    uiState.aiSearchQuery = inputValue;
-                }
-            });
+            // Add AI ask command at top
+            if (results.length > 0 || query.length >= 2) {
+                results.unshift({
+                    id: "ask-ai-search",
+                    name: `${t("search.askAI")}: "${inputValue}"`,
+                    category: t("search.aiAssistant"),
+                    icon: "sparkles",
+                    action: () => {
+                        uiState.openAiAssistant();
+                        uiState.aiSearchQuery = inputValue;
+                    },
+                });
+            }
         }
 
-        return filtered;
+        return results;
     });
 
-    function handleKeyDown(e: KeyboardEvent) {
-        if (e.key === "Escape") {
-            e.preventDefault();
-            uiState.closeSearch();
+    // === Backend search (only when licensed) =====================================
+    $effect(() => {
+        if (
+            searchQuery.length >= 2 &&
+            uiState.isActivated &&
+            uiState.serverUrl
+        ) {
+            isSearchingBackend = true;
+            fetchSmartSearch(uiState.serverUrl, searchQuery)
+                .then((results: BackendResult[]) => {
+                    backendResults = results.map((r) => ({
+                        id: r.id,
+                        name: r.title,
+                        category: r.subtitle
+                            ? `${r.category} — ${r.subtitle}`
+                            : r.category,
+                        icon: r.icon || "file",
+                        action: () =>
+                            tabsState.openTab(r.id, r.title, r.path, r.icon),
+                    }));
+                })
+                .catch(() => {
+                    backendResults = [];
+                })
+                .finally(() => {
+                    isSearchingBackend = false;
+                });
+        } else {
+            backendResults = [];
+            isSearchingBackend = false;
         }
-    }
+    });
 
+    // Combined results: local first, backend appended
+    const allResults = $derived([...localResults, ...backendResults]);
+
+    // Focus input when modal opens
     $effect(() => {
         if (uiState.showSearch && inputComponent) {
             setTimeout(() => inputComponent.focus(), 50);
@@ -145,207 +230,125 @@
     });
 </script>
 
-<svelte:window onkeydown={handleKeyDown} />
+<svelte:window onkeydown={(e) => keyboardState.handleKeyDown(e, allResults)} />
 
 {#if uiState.showSearch}
-    <div 
+    <div
         use:portal
-        class="search-overlay" 
-        transition:fade={{ duration: 150 }} 
-        onmousedown={() => uiState.closeSearch()} 
+        class="fixed inset-0 bg-black/40 backdrop-blur-md z-[1000000] flex justify-center pt-[10vh]"
+        transition:fade={{ duration: 150 }}
+        onmousedown={() => uiState.closeSearch()}
         role="presentation"
     >
-        <div 
-            class="search-modal floating-glass" 
-            transition:scale={{ start: 0.98, duration: 150 }} 
+        <div
+            class="floating-glass w-full max-w-[640px] h-fit flex flex-col overflow-hidden"
+            transition:scale={{ start: 0.98, duration: 150 }}
             onmousedown={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             tabindex="0"
         >
-            <div class="search-input-area">
-                <Input 
+            <div class="p-6 border-b border-[var(--glass-border)]">
+                <Input
                     bind:this={inputComponent}
                     bind:value={inputValue}
-                    onkeydown={handleKeyDown}
-                    placeholder="Type to search..." 
-                    class="modal-search-input"
+                    onkeydown={(e) => keyboardState.handleKeyDown(e, allResults)}
+                    placeholder={t("search.placeholder")}
+                    class="[&>div]:!h-14 [&>div]:!px-6 [&_input]:!text-[17px]"
                 >
                     {#snippet prefix()}
-                        <Search size="20" class="search-icon" />
+                        <Search size="20" class="!text-[var(--accent)]" />
                     {/snippet}
                     {#snippet suffix()}
-                        <div class="esc-badge">ESC</div>
+                        <div class="text-[10px] font-black text-[var(--text-dim)] bg-[var(--bg-card)] px-2.5 py-1 rounded-lg border border-[var(--glass-border)]">{t("search.esc")}</div>
                     {/snippet}
                 </Input>
             </div>
 
-            <div class="search-body">
-                {#if results.length > 0}
-                    <div class="section-label">Suggestions</div>
-                    <div class="results-grid">
-                        {#each results as result}
-                            <button 
-                                class="result-card" 
-                                onclick={() => { result.action(); uiState.closeSearch(); }}
+            <div class="max-h-[480px] overflow-y-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {#if isSearchingBackend && allResults.length === 0}
+                    <div class="flex items-center justify-center gap-2.5 p-5 text-[13px] font-bold text-[var(--text-dim)]">
+                        <LoaderCircle size="18" class="animate-spin" />
+                        <span>Searching server...</span>
+                    </div>
+                {/if}
+
+                {#if allResults.length > 0}
+                    <div class="text-[11px] font-extrabold text-[var(--text-dim)] uppercase tracking-[0.12em] px-4 pt-3 pb-2">{t("search.suggestions")}</div>
+                    <div class="flex flex-col gap-1 pb-3">
+                        {#each allResults as result, idx}
+                            <button
+                                class="group w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-transparent text-[var(--text-muted)] text-left transition-all duration-200 border-none cursor-pointer hover:bg-[var(--accent)] hover:text-white hover:scale-[1.01] hover:translate-x-1 active:bg-[var(--accent)] active:text-white active:scale-[1.01] active:translate-x-1"
+                                class:!bg-[var(--accent)]={idx === keyboardState.activeIndex}
+                                class:!text-white={idx === keyboardState.activeIndex}
+                                class:scale-[1.01]={idx === keyboardState.activeIndex}
+                                class:translate-x-1={idx === keyboardState.activeIndex}
+                                onmouseenter={() => {
+                                    keyboardState.activeIndex = idx;
+                                }}
+                                onclick={() => {
+                                    result.action();
+                                    uiState.closeSearch();
+                                }}
                             >
-                                <div class="icon-box">
-                                    {#if result.icon === 'grid'}<LayoutGrid size="20" />{/if}
-                                    {#if result.icon === 'box'}<Package size="20" />{/if}
-                                    {#if result.icon === 'tool'}<Wrench size="20" />{/if}
-                                    {#if result.icon === 'plus'}<Plus size="20" />{/if}
-                                    {#if result.icon === 'download'}<Download size="20" />{/if}
-                                    {#if result.icon === 'project'}<Briefcase size="20" />{/if}
-                                    {#if result.icon === 'file'}<FileText size="20" />{/if}
-                                    {#if result.icon === 'sparkles'}<Sparkles size="20" />{/if}
+                                <div class="w-6 h-6 flex items-center justify-center text-[var(--text-dim)] group-hover:text-white group-active:text-white" class:text-white={idx === keyboardState.activeIndex}>
+                                    {#if result.icon === "grid"}<LayoutGrid
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "box" || result.icon === "building"}<Package
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "tool"}<Wrench
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "plus"}<Plus
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "download"}<Download
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "project"}<Briefcase
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "file" || result.icon === "folder"}<FileText
+                                            size="20"
+                                        />{/if}
+                                    {#if result.icon === "sparkles"}<Sparkles
+                                            size="20"
+                                        />{/if}
                                 </div>
-                                <div class="meta">
-                                    <span class="title">{result.name}</span>
-                                    <span class="category">{result.category}</span>
+                                <div class="flex-1 flex flex-col">
+                                    <span class="text-base font-bold text-[var(--text-main)] group-hover:text-white group-active:text-white" class:text-white={idx === keyboardState.activeIndex}>{result.name}</span>
+                                    <span class="text-xs opacity-70 font-medium"
+                                        >{result.category}</span
+                                    >
                                 </div>
-                                <ChevronRight class="chevron" size="16" />
+                                <ChevronRight class="opacity-0 transition-opacity duration-200 group-hover:opacity-80 group-active:opacity-80 {idx === keyboardState.activeIndex ? 'opacity-80' : ''}" size="16" />
                             </button>
                         {/each}
+
+                        {#if isSearchingBackend && backendResults.length > 0}
+                            <div class="flex items-center justify-center gap-2.5 p-5 text-[13px] font-bold text-[var(--text-dim)]">
+                                <LoaderCircle size="14" class="animate-spin" />
+                                <span>Loading more results from server...</span>
+                            </div>
+                        {/if}
                     </div>
-                {:else}
-                    <div class="empty-state">No matches for "<span>{searchQuery}</span>"</div>
+                {:else if searchQuery.length > 0 && !isSearchingBackend}
+                    <div class="py-20 px-5 text-center text-[var(--text-dim)] text-base">
+                        {t("search.noMatches")} "<span class="text-[var(--text-main)] font-bold">{searchQuery}</span>"
+                    </div>
                 {/if}
             </div>
 
-            <div class="search-footer">
-                <div class="hint"><span>↑↓</span> Navigate</div>
-                <div class="hint"><span>↵</span> Select</div>
-                <div class="hint"><span>ESC</span> Close</div>
+            <div class="px-8 py-4 border-t border-[var(--glass-border)] flex gap-8 bg-[var(--bg-card)]">
+                <div class="text-xs text-[var(--text-dim)] flex gap-2.5 items-center font-bold"><span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">↑↓</span> {t("search.navigate")}</div>
+                <div class="text-xs text-[var(--text-dim)] flex gap-2.5 items-center font-bold"><span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">↵</span> {t("search.select")}</div>
+                <div class="text-xs text-[var(--text-dim)] flex gap-2.5 items-center font-bold">
+                    <span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">{t("search.esc")}</span>
+                    {t("search.close")}
+                </div>
             </div>
         </div>
     </div>
 {/if}
-
-<style>
-    .search-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.4);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        z-index: 1000000;
-        display: flex;
-        justify-content: center;
-        padding-top: 10vh;
-    }
-
-    .search-modal {
-        width: 100%;
-        max-width: 640px;
-        height: fit-content;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-    }
-
-    .search-input-area {
-        padding: 24px;
-        border-bottom: 1px solid var(--glass-border);
-    }
-
-    :global(.modal-search-input) {
-        height: 56px !important;
-        padding: 0 24px !important;
-        background: var(--bg-card) !important;
-    }
-
-    :global(.modal-search-input input) {
-        font-size: 17px !important;
-    }
-
-    :global(.search-icon) {
-        color: var(--accent) !important;
-    }
-
-    .esc-badge {
-        font-size: 10px;
-        font-weight: 900;
-        color: var(--text-dim);
-        background: var(--bg-card);
-        padding: 4px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--glass-border);
-    }
-
-    .search-body {
-        max-height: 480px;
-        overflow-y: auto;
-        padding: 8px 16px;
-        scrollbar-width: none;
-    }
-
-    .search-body::-webkit-scrollbar { display: none; }
-
-    .section-label {
-        font-size: 11px;
-        font-weight: 800;
-        color: var(--text-dim);
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        padding: 12px 16px 8px;
-    }
-
-    .results-grid { display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; }
-
-    .result-card {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 14px 20px;
-        border-radius: 16px;
-        background: transparent;
-        color: var(--text-muted);
-        text-align: left;
-        transition: var(--transition);
-        border: none;
-        cursor: pointer;
-    }
-
-    .result-card:hover {
-        background: var(--accent) !important;
-        color: #fff !important;
-        transform: scale(1.01) translateX(4px);
-    }
-
-    .icon-box {
-        width: 24px;
-        height: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-dim);
-    }
-
-    .result-card:hover .icon-box { color: #fff; }
-
-    .meta { flex: 1; display: flex; flex-direction: column; }
-    .title { font-size: 16px; font-weight: 700; color: var(--text-main); }
-    .result-card:hover .title { color: #fff; }
-    .category { font-size: 12px; opacity: 0.7; font-weight: 500; }
-
-    :global(.chevron) {
-        opacity: 0;
-        transition: opacity 0.2s;
-    }
-    .result-card:hover :global(.chevron) { opacity: 0.8; }
-
-    .search-footer {
-        padding: 16px 32px;
-        border-top: 1px solid var(--glass-border);
-        display: flex;
-        gap: 32px;
-        background: var(--bg-card);
-    }
-
-    .hint { font-size: 12px; color: var(--text-dim); display: flex; gap: 10px; align-items: center; font-weight: 700; }
-    .hint span { color: var(--text-main); background: var(--bg-card); border: 1px solid var(--glass-border); padding: 2px 8px; border-radius: 6px; }
-
-    .empty-state { padding: 80px 20px; text-align: center; color: var(--text-dim); font-size: 16px; }
-    .empty-state span { color: var(--text-main); font-weight: 700; }
-</style>

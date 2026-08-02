@@ -1,5 +1,6 @@
 use super::{service::BannerService, Banner, CreateBannerInput, UpdateBannerInput};
 use crate::features::activation::PcFingerprint;
+use crate::features::auth::TokenGuard;
 use crate::services::redis::CacheClient;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -10,6 +11,7 @@ pub struct BannerQuery;
 #[Object]
 impl BannerQuery {
     /// List banners with optional filters (admin). Cached 30s.
+    #[graphql(guard = "TokenGuard::new()")]
     async fn banners(
         &self,
         ctx: &Context<'_>,
@@ -31,6 +33,7 @@ impl BannerQuery {
     }
 
     /// Get a single banner by ID. Cached 120s.
+    #[graphql(guard = "TokenGuard::new()")]
     async fn banner(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<Banner> {
         let state = ctx.data::<AppState>()?;
         let id_str = id.to_string();
@@ -61,6 +64,7 @@ pub struct BannerMutation;
 
 #[Object]
 impl BannerMutation {
+    #[graphql(guard = "TokenGuard::new()")]
     async fn create_banner(
         &self,
         ctx: &Context<'_>,
@@ -81,6 +85,7 @@ impl BannerMutation {
         Ok(result)
     }
 
+    #[graphql(guard = "TokenGuard::new()")]
     async fn update_banner(
         &self,
         ctx: &Context<'_>,
@@ -103,6 +108,7 @@ impl BannerMutation {
         Ok(result)
     }
 
+    #[graphql(guard = "TokenGuard::new()")]
     async fn delete_banner(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<bool> {
         let state = ctx.data::<AppState>()?;
         let result = BannerService::delete(state, id).await?;
@@ -110,6 +116,7 @@ impl BannerMutation {
         Ok(result)
     }
 
+    #[graphql(guard = "TokenGuard::new()")]
     async fn toggle_banner_active(
         &self,
         ctx: &Context<'_>,

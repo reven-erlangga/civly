@@ -1,6 +1,7 @@
 <script lang="ts">
     import Button from "$lib/components/atoms/Button.svelte";
     import type { Snippet } from "svelte";
+    import { Check } from "@lucide/svelte";
 
     interface Props {
         steps: string[];
@@ -38,9 +39,7 @@
                     class:completed={i < current}
                 >
                     {#if i < current}
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3">
-                            <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        <Check size={14} />
                     {:else}
                         {i + 1}
                     {/if}

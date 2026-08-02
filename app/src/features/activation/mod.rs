@@ -7,13 +7,14 @@ pub use middleware::{ClientAppVersion, ClientIp, PcFingerprint};
 pub use service::ActivationService;
 pub use types::{ActivationResult, CreateLicenseKeyInput, HeartbeatResult, LicenseKey, Tier};
 
+use crate::features::auth::TokenGuard;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
 
 #[derive(Default)]
 pub struct ActivationQuery;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl ActivationQuery {
     /// List all license keys.
     async fn license_keys(&self, ctx: &Context<'_>) -> FieldResult<Vec<LicenseKey>> {
@@ -34,6 +35,7 @@ pub struct ActivationMutation;
 #[Object]
 impl ActivationMutation {
     /// Admin generates a license key for a specific PC + user.
+    #[graphql(guard = "TokenGuard::new()")]
     async fn generate_license_key(
         &self,
         ctx: &Context<'_>,
@@ -44,6 +46,7 @@ impl ActivationMutation {
     }
 
     /// Revoke a license key (soft).
+    #[graphql(guard = "TokenGuard::new()")]
     async fn revoke_license_key(
         &self,
         ctx: &Context<'_>,
@@ -54,6 +57,7 @@ impl ActivationMutation {
     }
 
     /// Unbind device from a license key (clears fingerprint + tracking).
+    #[graphql(guard = "TokenGuard::new()")]
     async fn unbind_license_key(
         &self,
         ctx: &Context<'_>,

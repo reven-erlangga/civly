@@ -14,6 +14,9 @@ pub struct Event {
 #[derive(Deserialize, Debug, async_graphql::InputObject)]
 #[serde(crate = "rocket::serde")]
 pub struct CreateEventInput {
+    /// Optional client-provided ID for idempotency.
+    /// If provided and an event with this ID already exists, the existing event is returned.
+    pub id: Option<uuid::Uuid>,
     pub title: String,
     pub description: Option<String>,
     pub event_date: chrono::DateTime<chrono::Utc>,

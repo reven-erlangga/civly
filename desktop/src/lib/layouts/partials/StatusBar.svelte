@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { t } from "$lib/utils/i18n";
 
     let { isOnline, isSyncing, lastSynced } = $props<{
         isOnline: boolean;
@@ -10,7 +11,7 @@
 
     let BannerFeature = $state<any>(null);
     onMount(async () => {
-        const b = await import("../../../features/banner/pages/BannerFooter.svelte");
+        const b = await import("../../../features/content/banner/pages/BannerFooter.svelte");
         BannerFeature = b.default;
     });
 </script>
@@ -32,9 +33,9 @@
                 class:shadow-[0_0_8px_rgba(255,159,10,0.6)]={isSyncing}
                 class:animate-pulse={isSyncing}
             ></span>
-            <span>{isOnline ? (isSyncing ? "Syncing..." : "Online") : "Offline"}</span>
+            <span>{isOnline ? (isSyncing ? t('statusBar.syncing') : t('statusBar.online')) : t('statusBar.offline')}</span>
         </div>
-        <span class="text-[var(--text-dim)]">Last Synced: {lastSynced}</span>
+        <span class="text-[var(--text-dim)]">{t('statusBar.lastSynced')}: {lastSynced}</span>
     </div>
 
     <!-- Center: banner -->

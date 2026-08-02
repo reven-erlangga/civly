@@ -11,7 +11,8 @@ const config = {
   kit: {
     alias: {
       '@features': 'src/features',
-      '@utils': 'src/shared/utils'
+      '@utils': 'src/shared/utils',
+      '@shared': 'src/shared'
     },
     adapter: adapter({
       fallback: "index.html",

@@ -7,7 +7,8 @@ use rocket::State;
 use rocket_ws::WebSocket;
 
 use crate::features::activation::{ActivationMutation, ActivationQuery};
-use crate::features::auth::TokenMutation;
+use crate::features::activity::ActivityQuery;
+use crate::features::auth::{TokenGuard, TokenMutation};
 use crate::features::backup::{BackupMutation, BackupQuery};
 use crate::features::banner::{BannerMutation, BannerQuery, BannerSubscription};
 use crate::features::chatbot::{ChatbotMutation, ChatbotQuery};
@@ -17,6 +18,8 @@ use crate::features::event::{EventMutation, EventQuery};
 use crate::features::logs::LogsQuery;
 use crate::features::metrics::MetricsQuery;
 use crate::features::procurement::{ProcurementMutation, ProcurementQuery};
+use crate::features::project::{ProjectMutation, ProjectQuery};
+use crate::features::search::SearchQuery;
 use crate::features::sticky_note::{StickyNoteMutation, StickyNoteQuery};
 use crate::features::ticket::{TicketMutation, TicketQuery};
 use crate::features::upload::{UploadMutation, UploadQuery};
@@ -24,33 +27,9 @@ use crate::idempotency::IdempotencyKey;
 use crate::AppState;
 
 #[derive(Default)]
-pub struct SmartSearchQuery;
-
-#[async_graphql::Object]
-impl SmartSearchQuery {
-    async fn smart_search(
-        &self,
-        ctx: &Context<'_>,
-        _query: String,
-    ) -> async_graphql::Result<Vec<String>> {
-        let state = ctx.data::<AppState>()?;
-        let tier = crate::features::activation::ActivationService::get_tier(state, None).await;
-        if tier != crate::features::activation::Tier::Subscription {
-            return Err(async_graphql::Error::new(
-                "Smart search is not available in Basic Tier. Please activate subscription.",
-            ));
-        }
-        Ok(vec![
-            "Smart Search Result 1".to_string(),
-            "Smart Search Result 2".to_string(),
-        ])
-    }
-}
-
-#[derive(Default)]
 pub struct SyncMutation;
 
-#[async_graphql::Object]
+#[async_graphql::Object(guard = "TokenGuard::new()")]
 impl SyncMutation {
     async fn sync_online(&self, ctx: &Context<'_>) -> async_graphql::Result<bool> {
         let state = ctx.data::<AppState>()?;
@@ -64,6 +43,7 @@ impl SyncMutation {
 
 #[derive(MergedObject, Default)]
 pub struct QueryRoot(
+    ActivityQuery,
     CompanyQuery,
     LogsQuery,
     MetricsQuery,
@@ -75,9 +55,10 @@ pub struct QueryRoot(
     DocumentQuery,
     BackupQuery,
     ActivationQuery,
-    SmartSearchQuery,
+    SearchQuery,
     BannerQuery,
     StickyNoteQuery,
+    ProjectQuery,
 );
 
 #[derive(MergedObject, Default)]
@@ -95,6 +76,7 @@ pub struct MutationRoot(
     SyncMutation,
     BannerMutation,
     StickyNoteMutation,
+    ProjectMutation,
 );
 
 #[derive(MergedSubscription, Default)]

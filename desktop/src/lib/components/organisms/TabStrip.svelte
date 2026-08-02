@@ -1,11 +1,11 @@
 <script lang="ts">
     import { tabsState } from "$lib/stores/tabs.svelte";
-    import { contextMenuState } from "../../../features/context-menu/stores/context-menu.store.svelte";
+    import { contextMenuState } from "../../../features/core/context-menu/stores/context-menu.stores.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade } from "svelte/transition";
     import { tick } from "svelte";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
-    import { Pin, X } from "@lucide/svelte";
+import { X } from "@lucide/svelte";
 
     const tabRefs = new Map<string, HTMLElement>();
 
@@ -74,13 +74,13 @@
         contextMenuState.show(e, tab, [
             { 
                 label: tab.pinned ? 'Unpin Tab' : 'Pin Tab', 
-                icon: Pin,
+                icon: 'm-pin',
                 action: () => tabsState.togglePin(tab.id)
             },
             { label: 'divider' },
             { 
                 label: 'Close Tab', 
-                icon: X,
+                icon: 'm-close',
                 action: () => tabsState.closeTab(tab.id)
             }
         ]);
@@ -126,7 +126,7 @@
                         onclick={(e) => { e.stopPropagation(); tabsState.closeTab(tab.id); }}
                         aria-label="Close tab"
                     >
-                        <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        <X size={10} stroke-width={3} />
                     </button>
                 {/if}
             </div>

@@ -13,12 +13,12 @@
     }
 
     let files = $state<FileItem[]>([
-        { id: "F-1", name: "DED_Jembatan_Sekampung.dwg", type: "CAD Drawing", x: 60, y: 80, icon: "📐" },
-        { id: "F-2", name: "RAB_Semen_Pondasi.xlsx", type: "Bill of Quantities", x: 240, y: 120, icon: "📊" },
-        { id: "F-3", name: "SPK_Wijaya_Karya_Signed.pdf", type: "Contract Agreement", x: 120, y: 300, icon: "📜" },
-        { id: "F-4", name: "Dokumentasi_Borepile_Pondasi.zip", type: "Site Photos", x: 420, y: 220, icon: "📦" },
-        { id: "F-5", name: "Izin_AMDAL_Lingkungan.pdf", type: "Gov Permit", x: 350, y: 380, icon: "🏛" },
-        { id: "F-6", name: "Spesifikasi_Teknis_Baja_A36.pdf", type: "Tech Spec", x: 580, y: 140, icon: "🔩" }
+        { id: "F-1", name: "DED_Jembatan_Sekampung.dwg", type: "CAD Drawing", x: 60, y: 80, icon: "m-edit" },
+        { id: "F-2", name: "RAB_Semen_Pondasi.xlsx", type: "Bill of Quantities", x: 240, y: 120, icon: "m-file-excel" },
+        { id: "F-3", name: "SPK_Wijaya_Karya_Signed.pdf", type: "Contract Agreement", x: 120, y: 300, icon: "m-file-pdf" },
+        { id: "F-4", name: "Dokumentasi_Borepile_Pondasi.zip", type: "Site Photos", x: 420, y: 220, icon: "m-cloud" },
+        { id: "F-5", name: "Izin_AMDAL_Lingkungan.pdf", type: "Gov Permit", x: 350, y: 380, icon: "m-building" },
+        { id: "F-6", name: "Spesifikasi_Teknis_Baja_A36.pdf", type: "Tech Spec", x: 580, y: 140, icon: "m-gear" }
     ]);
 
     let activeFileId = $state<string | null>(null);

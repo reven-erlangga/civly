@@ -62,11 +62,13 @@ export default withMermaid(
               }
             ],
             '/developer/': [
-              { text: 'Architecture Overview', link: '/developer/' },
+              { text: 'Architecture Overview', link: '/developer/architecture' },
               { text: 'Developer Setup', link: '/developer/setup' },
+              { text: 'Testing Guide', link: '/developer/testing' },
               {
                 text: 'Technical Internals',
                 items: [
+                  { text: 'Security Architecture', link: '/developer/features/security' },
                   { text: 'Chatbot NLP Engine', link: '/developer/features/chatbot' },
                   {
                     text: 'Ticket Technical Internals',
@@ -150,9 +152,11 @@ export default withMermaid(
             '/id/developer/': [
               { text: 'Arsitektur', link: '/id/developer/' },
               { text: 'Persiapan Dev', link: '/id/developer/setup' },
+              { text: 'Panduan Testing', link: '/developer/testing' },
               {
                 text: 'Internal Teknis',
                 items: [
+                  { text: 'Arsitektur Keamanan', link: '/developer/features/security' },
                   { text: 'Chatbot NLP Engine', link: '/id/developer/features/chatbot' },
                   {
                     text: 'Internal Teknis Tiket',

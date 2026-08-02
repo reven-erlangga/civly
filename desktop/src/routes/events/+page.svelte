@@ -1,5 +1,5 @@
 <script lang="ts">
-    import EventCalendarPage from "../../features/event/pages/EventCalendarPage.svelte";
+    import EventCalendarPage from "../../features/operations/event/pages/EventCalendarPage.svelte";
 </script>
 
 <EventCalendarPage />

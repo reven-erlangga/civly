@@ -30,3 +30,28 @@ impl LogsQuery {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use crate::features::logs::log_action_to_redis;
+    use crate::test_helpers::*;
+
+    #[tokio::test]
+    async fn test_log_action_to_redis() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        // This should not panic
+        log_action_to_redis(&state.redis_client, "Test action").await;
+        eprintln!("PASS: test_log_action_to_redis");
+    }
+
+    #[tokio::test]
+    async fn test_log_action_redis_unavailable() {
+        // Creating a client to invalid URL should not panic
+        if let Ok(client) = redis::Client::open("redis://127.0.0.1:6379") {
+            log_action_to_redis(&client, "Test action 2").await;
+        }
+        eprintln!("PASS: test_log_action_redis_unavailable");
+    }
+}

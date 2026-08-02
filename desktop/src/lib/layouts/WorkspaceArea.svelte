@@ -4,7 +4,7 @@
     import { fade } from "svelte/transition";
     import TabStrip from "$lib/components/organisms/TabStrip.svelte";
     import RightPanel from "$lib/layouts/partials/RightPanel.svelte";
-    import QuickActions from "../../features/quick-create/pages/QuickActionsPanel.svelte";
+    import QuickActions from "../../features/core/quick-create/pages/QuickActionsPanel.svelte";
     import ContentLayout from "$lib/layouts/ContentLayout.svelte";
     import { getComponent } from "$lib/utils/routeMap";
 
@@ -93,11 +93,17 @@
         flex-direction: column !important;
     }
 
-    @media (max-width: 1100px) {
-        .tab-instance { padding: 28px; }
+    @media (max-width: 1200px) {
+        .tab-instance { padding: 32px; }
     }
-    @media (max-width: 960px) {
-        .tab-instance { padding: 20px; }
+    @media (max-width: 1024px) {
+        .tab-instance { padding: 24px; }
+    }
+    @media (max-width: 768px) {
+        .tab-instance { padding: 16px; }
+    }
+    @media (max-width: 480px) {
+        .tab-instance { padding: 12px; }
     }
 
     /* Right panel slide-in */

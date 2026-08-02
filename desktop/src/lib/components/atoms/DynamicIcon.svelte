@@ -1,89 +1,60 @@
 <script lang="ts">
     import {
-        LayoutGrid,
-        Calendar,
-        FileEdit,
-        Archive,
-        Trash2,
-        Building,
-        FileText,
-        Briefcase,
-        Ticket,
-        Activity,
-        ListChecks,
-        Settings,
-        Diamond,
-        ZoomIn,
-        ZoomOut,
-        Minus,
-        Plus,
-        ArrowLeft,
-        FileSpreadsheet,
-        Image as ImageIcon,
-        FileCode,
-        Download,
-        Printer,
-        Share2,
-        CheckCircle2,
-        RefreshCw,
-        KeyRound,
-        Shield,
-        Pencil,
+        LayoutGrid, Calendar, FileEdit, Archive, Trash2, Building,
+        FileText, Briefcase, Ticket, Activity, ListChecks, Settings,
+        Diamond, ZoomIn, ZoomOut, Minus, Plus, ArrowLeft, ArrowRight,
+        FileSpreadsheet, Image as ImageIcon, FileCode, Download, Printer,
+        Share2, CheckCircle2, RefreshCw, KeyRound, Shield, Pencil,
+        Monitor, HardDrive, Cpu, MemoryStick, Waypoints, Fingerprint,
+        X, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
+        Check, Upload, Pin, Info, AlertTriangle, AlertCircle, Bell,
+        Mail, Phone, Copy, Eye, Clock, User, Send, Database, Server,
+        Home, MoreHorizontal, Filter, Star, Link, ExternalLink, Lock,
+        Unlock, Menu, HelpCircle, Tag, Sun, Moon, Pause, Play,
+        Maximize2, Minimize2, Bookmark, MessageCircle, MessageSquare,
+        Sparkles,
     } from "@lucide/svelte";
 
     let { name, size = 18 }: { name: string; size?: number } = $props();
+
+    const iconName = $derived(name.startsWith("m-") ? name.slice(2) : name);
+
+    const iconMap: Record<string, any> = {
+        "grid": LayoutGrid, "calendar": Calendar, "edit": FileEdit,
+        "pencil": Pencil, "cloud": Archive, "trash": Trash2, "box": Building,
+        "folder": FileText, "file-pdf": FileText, "file-txt": FileText,
+        "file-excel": FileSpreadsheet, "excel": FileSpreadsheet,
+        "file-image": ImageIcon, "image": ImageIcon, "project": Briefcase,
+        "ticket": Ticket, "chart": Activity, "list": ListChecks,
+        "gear": Settings, "arrow-left": ArrowLeft, "back": ArrowLeft,
+        "check-circle": CheckCircle2, "check": CheckCircle2,
+        "refresh": RefreshCw, "spin": RefreshCw, "key": KeyRound,
+        "shield": Shield, "zoom-in": ZoomIn, "plus": ZoomIn,
+        "zoom-out": ZoomOut, "minus": ZoomOut, "download": Download,
+        "print": Printer, "share": Share2, "monitor": Monitor,
+        "display": Monitor, "cpu": Cpu, "memory": MemoryStick,
+        "arch": Waypoints, "serial": Fingerprint, "fingerprint": Fingerprint,
+        "storage": HardDrive, "hdd": HardDrive, "close": X, "x": X,
+        "search": Search, "chevron-left": ChevronLeft,
+        "chevron-right": ChevronRight, "chevron-down": ChevronDown,
+        "chevron-up": ChevronUp, "checkmark": Check, "upload": Upload,
+        "pin": Pin, "info": Info, "warning": AlertTriangle,
+        "alert": AlertCircle, "bell": Bell, "notification": Bell,
+        "mail": Mail, "email": Mail, "phone": Phone, "copy": Copy,
+        "eye": Eye, "clock": Clock, "user": User, "send": Send,
+        "database": Database, "server": Server, "home": Home,
+        "more": MoreHorizontal, "filter": Filter, "star": Star,
+        "link": Link, "external-link": ExternalLink, "lock": Lock,
+        "unlock": Unlock, "menu": Menu, "help-circle": HelpCircle,
+        "tag": Tag, "sun": Sun, "moon": Moon, "pause": Pause,
+        "play": Play, "maximize": Maximize2, "minimize": Minimize2,
+        "bookmark": Bookmark, "message-circle": MessageCircle,
+        "message-square": MessageSquare, "arrow-right": ArrowRight,
+        "activity": Activity, "sparkles": Sparkles, "ai": Sparkles,
+        "sticky-note": FileText,
+    };
+
+    const IconComponent = $derived(iconMap[iconName] || Diamond);
 </script>
 
-{#if name === "m-grid"}
-    <LayoutGrid {size} />
-{:else if name === "m-calendar"}
-    <Calendar {size} />
-{:else if name === "m-edit"}
-    <FileEdit {size} />
-{:else if name === "m-pencil"}
-    <Pencil {size} />
-{:else if name === "m-cloud"}
-    <Archive {size} />
-{:else if name === "m-trash"}
-    <Trash2 {size} />
-{:else if name === "m-box"}
-    <Building {size} />
-{:else if name === "m-folder" || name === "m-file-pdf" || name === "m-file-txt"}
-    <FileText {size} />
-{:else if name === "m-file-excel" || name === "m-excel"}
-    <FileSpreadsheet {size} />
-{:else if name === "m-file-image" || name === "m-image"}
-    <ImageIcon {size} />
-{:else if name === "m-project"}
-    <Briefcase {size} />
-{:else if name === "m-ticket"}
-    <Ticket {size} />
-{:else if name === "m-chart"}
-    <Activity {size} />
-{:else if name === "m-list"}
-    <ListChecks {size} />
-{:else if name === "m-gear"}
-    <Settings {size} />
-{:else if name === "m-arrow-left" || name === "m-back"}
-    <ArrowLeft {size} />
-{:else if name === "m-check-circle" || name === "m-check"}
-    <CheckCircle2 {size} />
-{:else if name === "m-refresh" || name === "m-spin"}
-    <RefreshCw {size} />
-{:else if name === "m-key"}
-    <KeyRound {size} />
-{:else if name === "m-shield"}
-    <Shield {size} />
-{:else if name === "m-zoom-in" || name === "m-plus"}
-    <ZoomIn {size} />
-{:else if name === "m-zoom-out" || name === "m-minus"}
-    <ZoomOut {size} />
-{:else if name === "m-download"}
-    <Download {size} />
-{:else if name === "m-print"}
-    <Printer {size} />
-{:else if name === "m-share"}
-    <Share2 {size} />
-{:else}
-    <Diamond {size} />
-{/if}
+{#if IconComponent}<IconComponent {size} />{/if}

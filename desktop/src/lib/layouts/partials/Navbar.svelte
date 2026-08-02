@@ -1,31 +1,35 @@
 <script lang="ts">
     import { tabsState } from "$lib/stores/tabs.svelte";
-    import { themeState } from "../../../features/theme/stores/theme.svelte";
-    import ThemeTogglePage from "../../../features/theme/pages/ThemeTogglePage.svelte";
+    import { themeState } from "../../../features/core/theme/stores/theme.svelte";
+    import ThemeTogglePage from "../../../features/core/theme/pages/ThemeTogglePage.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade, fly } from "svelte/transition";
     import Button from "$lib/components/atoms/Button.svelte";
     import {
         Bell,
-        Settings,
         MoreHorizontal,
         FileText,
         Shield,
         Trash2,
         Calendar,
-        Sun,
-        Moon,
-        Sparkles
+        Sparkles,
     } from "@lucide/svelte";
-    import AssistantToggle from "../../../features/assistant/components/AssistantToggle.svelte";
-    import QuickCreateIndex from "../../../features/quick-create/Index.svelte";
+    import QuickCreateIndex from "../../../features/core/quick-create/Index.svelte";
     import SearchInput from "../../../features/search/components/SearchInput.svelte";
     import SearchToggle from "../../../features/search/components/SearchToggle.svelte";
-    import ActivityIndicator from "../../../features/activity-indicator/components/ActivityIndicator.svelte";
+    import ActivityIndicator from "../../../features/core/activity-indicator/components/ActivityIndicator.svelte";
+    import { t } from "$lib/utils/i18n";
 
     let { isSidebarCollapsed } = $props();
 
+    let windowWidth = $state(1280);
     let showMoreMenu = $state(false);
+
+    $effect(() => {
+        const onResize = () => { windowWidth = window.innerWidth; };
+        window.addEventListener("resize", onResize);
+        return () => window.removeEventListener("resize", onResize);
+    });
 
     function toggleMoreMenu(e: MouseEvent) {
         e.stopPropagation();
@@ -41,88 +45,88 @@
         const params = new URLSearchParams(path.substring(queryIndex));
         return params.get("id");
     }
+
+    // All possible menu items
+    type MenuItem = {
+        labelKey: string;
+        icon: any;
+        action: () => void;
+        condition?: () => boolean;
+    };
+
+    function buildMenuItems(): MenuItem[] {
+        return [
+            { labelKey: 'navbar.stickyNotes', icon: FileText, action: () => tabsState.openTab("notes", "Sticky Notes", "/notes", "m-edit") },
+            { labelKey: 'navbar.activation', icon: Shield, action: () => uiState.openActivation(), condition: () => uiState.isActivated },
+            { labelKey: 'navbar.recycleBin', icon: Trash2, action: () => tabsState.openTab("trash", "Recycle Bin", "/trash", "m-trash") },
+            { labelKey: 'navbar.events', icon: Calendar, action: () => tabsState.openTab("events", "Events", "/events", "m-calendar") },
+            { labelKey: 'navbar.aiAssistant', icon: Sparkles, action: () => uiState.toggleAiAssistant({ focusProjectId: getFocusProjectIdFromActiveTab() }) },
+        ];
+    }
+
+    const allItems = buildMenuItems();
+
+    // At lg+ (>=1024px): all items inline → overflow empty
+    // At md (768-1023px): only last item inline (AI Assistant) → rest in overflow
+    // Below md: nothing inline → all in overflow
+    let overflowCount = $derived(
+        windowWidth >= 1024 ? 0 :
+        windowWidth >= 768 ? allItems.length - 1 :
+        allItems.length
+    );
+
+    let inlineItems = $derived(allItems.slice(0, allItems.length - overflowCount));
+    let overflowItems = $derived(allItems.slice(allItems.length - overflowCount));
 </script>
 
 <svelte:window onclick={() => { showMoreMenu = false; }} />
 
 <header class="h-16 flex items-center justify-between pl-4 select-none bg-transparent relative z-30 {uiState.blockingOverlayActive ? 'z-[999999]' : ''}">
-    <div class="flex-1">
+    <!-- Left: Breadcrumb -->
+    <div class="flex-1 min-w-0">
         <div class="flex items-center gap-3 text-[13px]">
-            <span class="text-[var(--text-dim)] font-medium">AssetMaster</span>
-            <span class="text-[var(--glass-border)]">/</span>
-            <span class="text-[var(--text-main)] font-extrabold">{tabsState.activeTab.title}</span>
+            <span class="text-[var(--text-dim)] font-medium hidden sm:inline">{t('navbar.brand')}</span>
+            <span class="text-[var(--glass-border)] hidden sm:inline">/</span>
+            <span class="text-[var(--text-main)] font-extrabold truncate">{tabsState.activeTab.title}</span>
         </div>
     </div>
 
-    <div class="hidden lg:flex flex-2 justify-center">
+    <!-- Center: Search -->
+    <div class="hidden lg:flex justify-center px-4 min-w-0 flex-[2]">
         <SearchInput />
     </div>
 
-    <div class="flex-1 flex justify-end items-center gap-2">
-        <!-- QUICK ACTION BUTTON -->
+    <!-- Right: Action Buttons -->
+    <div class="flex-1 flex justify-end items-center gap-1.5">
+        <!-- Always visible: Quick Actions -->
         <QuickCreateIndex />
 
-        <!-- RESPONSIVE SEARCH BUTTON -->
+        <!-- Always visible: Search toggle (mobile) -->
         <SearchToggle />
 
-        <!-- STICKY NOTES BUTTON -->
-        <Button
-            variant="ghost"
-            onclick={() => tabsState.openTab("notes", "Sticky Notes", "/notes", "m-edit")}
-            title="Sticky Notes"
-            class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] hidden lg:flex"
-        >
-            <FileText size="18" />
-        </Button>
+        <!-- Inline buttons — rendered count is dynamic based on windowWidth -->
+        {#each inlineItems as item}
+            <Button
+                variant="ghost"
+                onclick={item.action}
+                title={t(item.labelKey)}
+                class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] flex {item.condition?.() ? 'text-[#32d74b]' : ''}"
+            >
+                <item.icon size="18" />
+            </Button>
+        {/each}
 
-        <!-- ACTIVATION BUTTON -->
-        <Button
-            variant="ghost"
-            onclick={() => uiState.openActivation()}
-            title="Software Activation"
-            class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] text-[var(--text-dim)] hidden lg:flex {uiState.isActivated ? 'text-[#32d74b]' : ''}"
-        >
-            <Shield size="18" />
-        </Button>
-        
-        <!-- RECYCLE BIN BUTTON -->
-        <Button
-            variant="ghost"
-            onclick={() => tabsState.openTab("trash", "Recycle Bin", "/trash", "m-trash")}
-            title="Recycle Bin"
-            class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] hidden lg:flex"
-        >
-            <Trash2 size="18" />
-        </Button>
+        <!-- Theme toggle animation — always rendered inline, never in overflow -->
+        <ThemeTogglePage />
 
-        <!-- CALENDAR BUTTON -->
-        <Button
-            variant="ghost"
-            onclick={() => tabsState.openTab("events", "Events", "/events", "m-calendar")}
-            title="Events Calendar"
-            class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] hidden lg:flex"
-        >
-            <Calendar size="18" />
-        </Button>
-
-        <div class="hidden md:block">
-            <ThemeTogglePage />
-        </div>
-
-
-        <div class="w-[1px] h-[18px] bg-[var(--glass-border)] mx-1 hidden md:block"></div>
-
-        <div class="hidden md:block">
-            <AssistantToggle />
-        </div>
-
-        <!-- MORE/OVERFLOW RESPONSIVE MENU -->
+        <!-- ⋮ Overflow menu — only visible when items are actually overflowed -->
+        {#if overflowItems.length > 0}
         <div class="relative">
             <Button
                 variant="ghost"
                 onclick={toggleMoreMenu}
-                title="More Actions"
-                class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] flex lg:hidden {showMoreMenu ? 'bg-[var(--accent-dim)] text-[var(--accent)]' : ''}"
+                title={t('navbar.moreActions')}
+                class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] {showMoreMenu ? 'bg-[var(--accent-dim)] text-[var(--accent)]' : ''}"
             >
                 <MoreHorizontal size="18" />
             </Button>
@@ -133,112 +137,44 @@
                     in:fly={{ y: 8, duration: 250, opacity: 0 }}
                     out:fade={{ duration: 150 }}
                 >
-                    <div class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider px-3 py-2 pb-1">More Actions</div>
-                    
-                    <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 py-2 px-3 rounded-lg border-none text-left text-[var(--text-muted)] lg:hidden flex"
-                        onclick={() => {
-                            showMoreMenu = false;
-                            tabsState.openTab("notes", "Sticky Notes", "/notes", "m-edit");
-                        }}
-                    >
-                        <FileText size="16" class="opacity-70" />
-                        <span>Sticky Notes</span>
-                    </Button>
+                    <div class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider px-3 py-2 pb-1">{t('navbar.moreActions')}</div>
 
-                    <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 py-2 px-3 rounded-lg border-none text-left text-[var(--text-muted)] lg:hidden flex"
-                        onclick={() => {
-                            showMoreMenu = false;
-                            uiState.openActivation();
-                        }}
-                    >
-                        <Shield size="16" class="opacity-70 {uiState.isActivated ? 'text-[#32d74b] opacity-100' : ''}" />
-                        <span>Software Activation</span>
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 py-2 px-3 rounded-lg border-none text-left text-[var(--text-muted)] lg:hidden flex"
-                        onclick={() => {
-                            showMoreMenu = false;
-                            tabsState.openTab("trash", "Recycle Bin", "/trash", "m-trash");
-                        }}
-                    >
-                        <Trash2 size="16" class="opacity-70" />
-                        <span>Recycle Bin</span>
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 py-2 px-3 rounded-lg border-none text-left text-[var(--text-muted)] lg:hidden flex"
-                        onclick={() => {
-                            showMoreMenu = false;
-                            tabsState.openTab("events", "Events", "/events", "m-calendar");
-                        }}
-                    >
-                        <Calendar size="16" class="opacity-70" />
-                        <span>Events Calendar</span>
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 py-2 px-3 rounded-lg border-none text-left text-[var(--text-muted)] md:hidden flex"
-                        onclick={() => {
-                            themeState.toggle();
-                        }}
-                    >
-                        {#if themeState.theme === "dark"}
-                            <Sun size="16" class="opacity-70" />
-                        {:else}
-                            <Moon size="16" class="opacity-70" />
-                        {/if}
-                        <span>Toggle Theme</span>
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 py-2 px-3 rounded-lg border-none text-left text-[var(--text-muted)] md:hidden flex"
-                        onclick={() => {
-                            showMoreMenu = false;
-                            uiState.toggleAiAssistant({
-                                focusProjectId: getFocusProjectIdFromActiveTab()
-                            });
-                        }}
-                    >
-                        <Sparkles size="16" class="opacity-70 {uiState.showAiAssistant ? 'text-[var(--accent)] opacity-100' : ''}" />
-                        <span>AI Assistant</span>
-                    </Button>
-
+                    {#each overflowItems as item}
+                        <Button
+                            variant="ghost"
+                            class="w-full justify-start gap-3 py-2.5 px-3 rounded-lg border-none text-left text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-main)]"
+                            onclick={() => { showMoreMenu = false; item.action(); }}
+                        >
+                            <item.icon size="16" class="opacity-70 {item.condition?.() ? 'opacity-100 text-[#32d74b]' : ''}" />
+                            <span>{t(item.labelKey)}</span>
+                        </Button>
+                    {/each}
                 </div>
             {/if}
         </div>
+        {/if}
 
-        <div class="hidden md:block">
+        <!-- Activity indicator (md+) -->
+        <div class="hidden md:flex">
             <ActivityIndicator />
         </div>
 
+        <!-- Notifications — always visible -->
         <Button
             variant="ghost"
-            title="Notifications"
+            title={t('navbar.notifications')}
             onclick={() => uiState.toggleNotificationsPanel()}
             class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] {uiState.showNotificationsPanel ? 'bg-[var(--accent-dim)] text-[var(--accent)]' : ''}"
         >
             <Bell size="18" />
         </Button>
-
     </div>
 </header>
 
 <style>
-    /* Navbar responsive: truncate breadcrumb at narrow sizes */
     header {
         min-width: 0;
     }
-
-    /* Clamp the breadcrumb title so it doesn't overflow on small windows */
     header > div:first-child {
         overflow: hidden;
         min-width: 0;

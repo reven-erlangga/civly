@@ -3,6 +3,7 @@
     import Button from "$lib/components/atoms/Button.svelte";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import EmptyState from "$lib/components/atoms/EmptyState.svelte";
+    import { t } from "$lib/utils/i18n";
 
     interface CalendarEvent { id?: string; title: string; day: number; month: number; year: number; description?: string; location?: string; startTime?: string; }
     let { events = [] as CalendarEvent[], onAddFollowUp = () => {}, onContextMenu = (e: MouseEvent, event: CalendarEvent) => {}, title = "Event Kalender", emptyText = "Belum ada event.", addButtonLabel = "Add Event" } = $props<{
@@ -42,8 +43,8 @@
         {:else}
             <EmptyState
                 icon="m-calendar"
-                title="Tidak Ada Jadwal"
-                subtitle="Belum ada event yang direncanakan untuk proyek ini."
+                title={t('eventList.emptyTitle')}
+                subtitle={t('eventList.emptySubtitle')}
                 class="h-full justify-center"
             />
         {/if}

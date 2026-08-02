@@ -1,0 +1,261 @@
+import { invoke } from "@tauri-apps/api/core";
+import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
+import {
+  formatGraphqlUrl,
+  getDeviceHeaders,
+  registerSyncMutation,
+  syncMutation,
+  enqueueAndSync,
+} from "@shared/utils/sync.util";
+import { LIST_PROCUREMENTS_QUERY } from "../graphql/list-procurements.graphql";
+import { GET_PROCUREMENT_QUERY } from "../graphql/get-procurement.graphql";
+import { CREATE_PROCUREMENT_MUTATION } from "../graphql/create-procurement.graphql";
+import { UPDATE_PROCUREMENT_MUTATION } from "../graphql/update-procurement.graphql";
+
+// Register mutations for offline queue processing
+registerSyncMutation("procurement", "create", CREATE_PROCUREMENT_MUTATION);
+registerSyncMutation("procurement", "update", UPDATE_PROCUREMENT_MUTATION);
+import type {
+  Procurement,
+  CreateProcurementInput,
+  UpdateProcurementInput,
+  ListProcurementsData,
+  GetProcurementData,
+  GetProcurementVariables,
+  CreateProcurementData,
+  CreateProcurementVariables,
+  UpdateProcurementData,
+  UpdateProcurementVariables,
+} from "../types/procurement.type";
+
+function normalizeError(error: unknown, endpoint: string): Error {
+  if (error instanceof Error) {
+    const msg = error.message.toLowerCase();
+    if (
+      msg.includes("failed to fetch") ||
+      msg.includes("networkerror") ||
+      msg.includes("network error") ||
+      msg.includes("load error")
+    ) {
+      return new Error(
+        `Tidak dapat terhubung ke server (${endpoint}). Pastikan server backend sudah berjalan.`,
+      );
+    }
+    return error;
+  }
+  return new Error(String(error));
+}
+
+// ======================== LOCAL SQLITE (Tauri) ========================
+
+export async function fetchProcurementsLocal(): Promise<Procurement[]> {
+  try {
+    return await invoke<Procurement[]>("list_procurements");
+  } catch (e) {
+    console.warn("Failed to load procurements from local DB:", e);
+    return [];
+  }
+}
+
+export async function saveProcurementLocal(input: CreateProcurementInput): Promise<Procurement | null> {
+  try {
+    const payload = {
+      name: input.name,
+      description: input.description || null,
+      budget: input.budget,
+      deadline: input.deadline || null,
+      priority: input.priority || "Medium",
+      officerName: input.officerName || null,
+      officerTitle: input.officerTitle || null,
+      officerPhone: input.officerPhone || null,
+      officerEmail: input.officerEmail || null,
+      clientId: input.clientId || null,
+    };
+    return await invoke<Procurement>("create_procurement", { payload });
+  } catch (e) {
+    console.warn("saveProcurementLocal failed:", e);
+    return null;
+  }
+}
+
+export async function updateProcurementLocal(id: string, input: UpdateProcurementInput): Promise<void> {
+  try {
+    const payload: any = {};
+    if (input.name !== undefined) payload.name = input.name;
+    if (input.description !== undefined) payload.description = input.description;
+    if (input.budget !== undefined) payload.budget = input.budget;
+    if (input.deadline !== undefined) payload.deadline = input.deadline;
+    if (input.priority !== undefined) payload.priority = input.priority;
+    if (input.status !== undefined) payload.status = input.status;
+    if (input.officerName !== undefined) payload.officerName = input.officerName;
+    if (input.officerTitle !== undefined) payload.officerTitle = input.officerTitle;
+    if (input.officerPhone !== undefined) payload.officerPhone = input.officerPhone;
+    if (input.officerEmail !== undefined) payload.officerEmail = input.officerEmail;
+    if (input.notes !== undefined) payload.notes = input.notes;
+    await invoke("update_procurement", { id, payload });
+  } catch (e) {
+    console.warn("updateProcurementLocal failed:", e);
+  }
+}
+
+export async function deleteProcurementLocal(id: string): Promise<void> {
+  try {
+    await invoke("delete_procurement", { id });
+  } catch (e) {
+    console.warn("deleteProcurementLocal failed:", e);
+  }
+}
+
+export async function markProcurementStored(id: string): Promise<void> {
+  try {
+    await invoke("mark_procurement_stored", { id });
+  } catch (e) {
+    console.warn("mark_procurement_stored failed:", e);
+  }
+}
+
+// ======================== BACKEND SYNC (GraphQL) ========================
+
+/** Load from local DB first, then try backend in background */
+export async function fetchProcurements(
+  serverUrl: string,
+): Promise<Procurement[]> {
+  // 1. Load from local DB
+  const localData = await fetchProcurementsLocal();
+  if (!serverUrl) return localData;
+
+  // 2. Try backend in background
+  const endpoint = formatGraphqlUrl(serverUrl);
+  const headers = await getDeviceHeaders();
+  const client = getApolloClient(endpoint, headers);
+
+  try {
+    const result = await client.query<ListProcurementsData>({
+      query: LIST_PROCUREMENTS_QUERY,
+      fetchPolicy: "network-only",
+      context: { headers },
+    });
+
+    const remoteData: Procurement[] = result.data?.procurements ?? [];
+
+    // Save to SQLite
+    for (const p of remoteData) {
+      await invoke("save_procurement_sync", { procurement: p }).catch(() => {});
+    }
+
+    // Reload merged from SQLite
+    return await fetchProcurementsLocal();
+  } catch {
+    return localData;
+  }
+}
+
+export async function fetchProcurementById(
+  serverUrl: string,
+  id: string,
+): Promise<Procurement> {
+  if (!serverUrl || !id)
+    throw new Error("URL Server dan ID Proyek wajib diisi.");
+  const endpoint = formatGraphqlUrl(serverUrl);
+  const headers = await getDeviceHeaders();
+  const client = getApolloClient(endpoint, headers);
+
+  try {
+    const result = await client.query<
+      GetProcurementData,
+      GetProcurementVariables
+    >({
+      query: GET_PROCUREMENT_QUERY,
+      variables: { id },
+      fetchPolicy: "network-only",
+      context: { headers },
+    });
+
+    if (!result.data?.procurementDetail) {
+      throw new Error("Proyek tidak ditemukan.");
+    }
+
+    const remoteDetail = result.data.procurementDetail;
+    // Save to SQLite and reload
+    await invoke("save_procurement_sync", { procurement: remoteDetail }).catch(() => {});
+    const localDetail = await invoke<Procurement | null>("get_procurement", { id }).catch(() => null);
+    return localDetail || remoteDetail;
+  } catch (error) {
+    throw normalizeError(error, endpoint);
+  }
+}
+
+/** Save to local SQLite FIRST, then queue sync to backend */
+export async function createProcurement(
+  serverUrl: string,
+  input: CreateProcurementInput,
+): Promise<Procurement> {
+  // 1. Save to local SQLite first
+  const localProcurement = await saveProcurementLocal(input);
+  if (!localProcurement) throw new Error("Gagal menyimpan proyek ke penyimpanan lokal.");
+
+  // 2. Queue sync to backend (fire-and-forget)
+  if (serverUrl) {
+    syncMutation<{ createProcurement: Procurement }>(
+      CREATE_PROCUREMENT_MUTATION,
+      { input },
+      "procurement",
+      "create",
+      serverUrl
+    ).then(result => {
+      if (result.success && result.data?.createProcurement) {
+        markProcurementStored(localProcurement.id);
+      }
+    }).catch(() => {});
+  }
+
+  return localProcurement;
+}
+
+/** Update local SQLite FIRST, then queue sync */
+export async function updateProcurement(
+  serverUrl: string,
+  id: string,
+  input: UpdateProcurementInput,
+): Promise<Procurement> {
+  // 1. Update local SQLite first
+  await updateProcurementLocal(id, input);
+
+  // 2. Queue sync to backend (fire-and-forget)
+  if (serverUrl) {
+    syncMutation<{ updateProcurement: Procurement }>(
+      UPDATE_PROCUREMENT_MUTATION,
+      { id, input },
+      "procurement",
+      "update",
+      serverUrl
+    ).then(result => {
+      if (result.success && result.data?.updateProcurement) {
+        markProcurementStored(id);
+      }
+    }).catch(() => {});
+  }
+
+  // 3. Reload from local SQLite for fresh data
+  try {
+    const localDetail = await invoke<Procurement | null>("get_procurement", { id });
+    if (localDetail) return localDetail;
+  } catch {}
+
+  return { id, ...input } as unknown as Procurement;
+}
+
+/** Delete from local SQLite FIRST, then queue sync */
+export async function deleteProcurement(
+  serverUrl: string,
+  id: string,
+): Promise<boolean> {
+  // 1. Delete from local SQLite first
+  await deleteProcurementLocal(id);
+
+  // 2. Queue sync to backend (fire-and-forget)
+  if (serverUrl) {
+    enqueueAndSync("procurement", "delete", { id }, serverUrl).catch(() => {});
+  }
+  return true;
+}

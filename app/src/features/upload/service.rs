@@ -1,4 +1,5 @@
 use super::types::{Asset, UploadFileInput};
+use crate::services::upload_validator::validate_upload;
 use crate::AppState;
 use async_graphql::Result as FieldResult;
 use sea_orm::*;
@@ -124,6 +125,13 @@ impl UploadService {
             &input.file_base64,
         )
         .map_err(|e| async_graphql::Error::new(format!("Invalid base64: {}", e)))?;
+
+        // Validate file type (extension whitelist + magic bytes)
+        let validation = validate_upload(&input.file_name, &file_bytes);
+        if !validation.allowed {
+            let reason = validation.reason.unwrap_or_else(|| "File type not allowed".into());
+            return Err(async_graphql::Error::new(reason));
+        }
 
         let ik = crate::services::imagekit::ImageKitClient::from_env();
         let resp = ik

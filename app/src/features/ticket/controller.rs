@@ -1,6 +1,7 @@
 use super::service::TicketService;
 use super::types::*;
 use crate::features::activation::PcFingerprint;
+use crate::features::auth::TokenGuard;
 use crate::services::repository::{FilterClause, FilterOp, PaginationParams};
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -10,7 +11,7 @@ use async_graphql::{Context, Object, Result as FieldResult};
 #[derive(Default)]
 pub struct TicketQuery;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl TicketQuery {
     /// List tickets with pagination, filtering, and sorting.
     async fn list_tickets(
@@ -85,7 +86,7 @@ impl TicketQuery {
 #[derive(Default)]
 pub struct TicketMutation;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl TicketMutation {
     /// Create a new ticket. Requires active device fingerprint.
     async fn create_ticket(

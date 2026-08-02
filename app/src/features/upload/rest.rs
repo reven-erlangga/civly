@@ -1,3 +1,4 @@
+use crate::services::upload_validator::validate_upload;
 use rocket::http::{ContentType, Status};
 use rocket::serde::json::Json;
 use rocket::Data as RocketData;
@@ -67,6 +68,13 @@ pub async fn upload_file<'r>(
 
     if !exists {
         return Err((Status::NotFound, "Procurement not found".into()));
+    }
+
+    // Validate file type (extension whitelist + magic bytes)
+    let validation = validate_upload(&file_name, &file_bytes);
+    if !validation.allowed {
+        let reason = validation.reason.unwrap_or_else(|| "File type not allowed".into());
+        return Err((Status::BadRequest, reason));
     }
 
     // Upload to ImageKit

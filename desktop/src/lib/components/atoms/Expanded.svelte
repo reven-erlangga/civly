@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
+    import { X } from "@lucide/svelte";
 
     let {
         title = "",
@@ -44,9 +45,7 @@
 
             {#if showCloseButton}
                 <button class="expanded-close-btn" type="button" onclick={onClose} aria-label={closeLabel}>
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <path d="M18 6L6 18M6 6l12 12"></path>
-                    </svg>
+                    <X size={18} />
                 </button>
             {/if}
         </div>

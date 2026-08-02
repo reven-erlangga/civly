@@ -1,3 +1,4 @@
+use crate::features::auth::TokenGuard;
 use crate::features::company::service::CompanyService;
 use crate::features::company::types::{Company, CreateCompanyInput, UpdateCompanyInput};
 use crate::idempotency::IdempotencyKey;
@@ -9,7 +10,7 @@ use async_graphql::{Context, Object, Result as FieldResult};
 #[derive(Default)]
 pub struct CompanyQuery;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl CompanyQuery {
     /// Fetch all companies, ordered alphabetically by name.
     async fn companies(&self, ctx: &Context<'_>) -> FieldResult<Vec<Company>> {
@@ -22,6 +23,16 @@ impl CompanyQuery {
         let state = ctx.data::<AppState>()?;
         CompanyService::find_by_id(state, id).await
     }
+
+    /// Search companies by name, code, or address fragment.
+    async fn companies_search(
+        &self,
+        ctx: &Context<'_>,
+        query: String,
+    ) -> FieldResult<Vec<Company>> {
+        let state = ctx.data::<AppState>()?;
+        CompanyService::search(state, &query).await
+    }
 }
 
 // ======================== MUTATIONS (GraphQL Resolvers) ========================
@@ -29,7 +40,7 @@ impl CompanyQuery {
 #[derive(Default)]
 pub struct CompanyMutation;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl CompanyMutation {
     /// Create a new company with automatic contact synchronization.
     /// Supports idempotency via the `X-Idempotency-Key` header.
@@ -55,5 +66,15 @@ impl CompanyMutation {
         let state = ctx.data::<AppState>()?;
 
         CompanyService::update(state, id, company_data).await
+    }
+
+    /// Delete a company by its UUID.
+    async fn delete_company(
+        &self,
+        ctx: &Context<'_>,
+        id: uuid::Uuid,
+    ) -> FieldResult<bool> {
+        let state = ctx.data::<AppState>()?;
+        CompanyService::delete(state, id).await
     }
 }

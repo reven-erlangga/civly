@@ -262,4 +262,218 @@ impl ActivityService {
 
         Ok(results.into_iter().map(Into::into).collect())
     }
+
+    /// Fetch all activities with pagination, ordered by newest first.
+    pub async fn find_all(
+        state: &AppState,
+        limit: i32,
+        offset: i32,
+    ) -> Result<Vec<Activity>, sea_orm::DbErr> {
+        let results = activity::Entity::find()
+            .order_by(activity::Column::CreatedAt, sea_orm::Order::Desc)
+            .limit(limit as u64)
+            .offset(offset as u64)
+            .all(&state.db)
+            .await?;
+        Ok(results.into_iter().map(Into::into).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::redis::CacheClient;
+
+    fn get_db_url() -> String {
+        std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly".to_string())
+    }
+
+    fn get_redis_url() -> String {
+        std::env::var("REDIS_URL")
+            .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string())
+    }
+
+    async fn get_test_state() -> Option<AppState> {
+        let db_url = get_db_url();
+        let db = sea_orm::Database::connect(&db_url).await.ok()?;
+        let redis_client = redis::Client::open(get_redis_url()).ok()?;
+        let cache = CacheClient::from_env();
+        let db_pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&db_url)
+            .await
+            .ok()?;
+        let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
+            .await
+            .ok()?;
+        Some(AppState {
+            redis_client,
+            cache,
+            db,
+            db_pool,
+            mongo_client,
+        })
+    }
+
+    // Mock entity for testing
+    struct TestEntity {
+        id: uuid::Uuid,
+        name: String,
+    }
+
+    impl ActivityLoggable for TestEntity {
+        fn entity_id(&self) -> uuid::Uuid {
+            self.id
+        }
+        fn entity_type(&self) -> &'static str {
+            "TestEntity"
+        }
+        fn display_name(&self) -> String {
+            self.name.clone()
+        }
+    }
+
+    #[rocket::async_test]
+    async fn test_activity_log_create() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let entity = TestEntity {
+            id: uuid::Uuid::new_v4(),
+            name: "Test Create Entity".to_string(),
+        };
+
+        let activity = ActivityService::log_create(&state, &entity)
+            .await
+            .expect("log_create should succeed");
+        assert_eq!(activity.action, "CREATE");
+        assert!(activity.description.contains("Test Create Entity created"));
+        eprintln!("PASS: test_activity_log_create id={}", activity.id);
+
+        // Cleanup
+        crate::entity::activity::Entity::delete_by_id(activity.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+    }
+
+    #[rocket::async_test]
+    async fn test_activity_log_update() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let old = TestEntity {
+            id: uuid::Uuid::new_v4(),
+            name: "Old Name".to_string(),
+        };
+        let new = TestEntity {
+            id: old.id,
+            name: "New Name".to_string(),
+        };
+
+        let activity = ActivityService::log_update(&state, &old, &new)
+            .await
+            .expect("log_update should succeed");
+        assert_eq!(activity.action, "UPDATE");
+        eprintln!("PASS: test_activity_log_update id={}", activity.id);
+
+        crate::entity::activity::Entity::delete_by_id(activity.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+    }
+
+    #[rocket::async_test]
+    async fn test_activity_log_delete() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let entity = TestEntity {
+            id: uuid::Uuid::new_v4(),
+            name: "Test Delete Entity".to_string(),
+        };
+
+        let activity = ActivityService::log_delete(&state, &entity)
+            .await
+            .expect("log_delete should succeed");
+        assert_eq!(activity.action, "DELETE");
+        assert!(activity.description.contains("deleted"));
+        eprintln!("PASS: test_activity_log_delete id={}", activity.id);
+
+        crate::entity::activity::Entity::delete_by_id(activity.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+    }
+
+    #[rocket::async_test]
+    async fn test_activity_find_by_entity() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let entity = TestEntity {
+            id: uuid::Uuid::new_v4(),
+            name: "Find Test Entity".to_string(),
+        };
+
+        let a1 = ActivityService::log_create(&state, &entity)
+            .await
+            .expect("log_create should succeed");
+        let a2 = ActivityService::log_delete(&state, &entity)
+            .await
+            .expect("log_delete should succeed");
+
+        let results = ActivityService::find_by_entity(&state, entity.id, "TestEntity")
+            .await
+            .expect("find_by_entity should succeed");
+
+        assert!(results.len() >= 2, "should find at least 2 activities");
+        eprintln!("PASS: test_activity_find_by_entity found {} activities", results.len());
+
+        crate::entity::activity::Entity::delete_by_id(a1.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+        crate::entity::activity::Entity::delete_by_id(a2.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+    }
+
+    #[rocket::async_test]
+    async fn test_activity_find_all_pagination() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let entity = TestEntity {
+            id: uuid::Uuid::new_v4(),
+            name: "Pagination Test".to_string(),
+        };
+
+        let a1 = ActivityService::log_create(&state, &entity)
+            .await
+            .expect("log_create should succeed");
+
+        let results = ActivityService::find_all(&state, 10, 0)
+            .await
+            .expect("find_all should succeed");
+        assert!(!results.is_empty(), "should find at least 1 activity");
+        eprintln!("PASS: test_activity_find_all_pagination found {} activities", results.len());
+
+        crate::entity::activity::Entity::delete_by_id(a1.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+    }
 }

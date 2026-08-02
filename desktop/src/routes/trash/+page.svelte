@@ -1,5 +1,5 @@
 <script lang="ts">
-    import TrashIndex from "../../features/trash/Index.svelte";
+    import TrashIndex from "../../features/settings/trash/Index.svelte";
 </script>
 
 <TrashIndex />

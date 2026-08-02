@@ -1,5 +1,6 @@
 use crate::entity::banner;
 use crate::entity::banner_view;
+use crate::services::sanitize::sanitize_html;
 use crate::AppState;
 use async_graphql::Result as FieldResult;
 use sea_orm::*;
@@ -113,7 +114,7 @@ impl BannerService {
         let result: Vec<super::Banner> = models
             .into_iter()
             .filter(|b| {
-                let show_once = b.meta.get("showOnce").and_then(|v| v.as_str()) == Some("true");
+                let show_once = b.meta.get("showOnce").and_then(|v| v.as_bool()).unwrap_or(false);
                 if show_once && viewed_ids.contains(&b.id) {
                     return false;
                 }
@@ -153,10 +154,13 @@ impl BannerService {
         end_at: Option<chrono::DateTime<chrono::Utc>>,
     ) -> FieldResult<super::Banner> {
         let now = chrono::Utc::now();
+        // Sanitize to prevent stored XSS
+        let sanitized_title = sanitize_html(&title);
+        let sanitized_content = sanitize_html(&content);
         let model = banner::ActiveModel {
             id: Set(uuid::Uuid::new_v4()),
-            title: Set(title),
-            content: Set(content),
+            title: Set(sanitized_title),
+            content: Set(sanitized_content),
             is_active: Set(is_active.unwrap_or(true)),
             meta: Set(meta.unwrap_or_else(|| serde_json::json!({}))),
             start_at: Set(start_at),
@@ -188,10 +192,10 @@ impl BannerService {
 
         let mut active: banner::ActiveModel = existing.into();
         if let Some(t) = title {
-            active.title = Set(t);
+            active.title = Set(sanitize_html(&t));
         }
         if let Some(c) = content {
-            active.content = Set(c);
+            active.content = Set(sanitize_html(&c));
         }
         if let Some(a) = is_active {
             active.is_active = Set(a);

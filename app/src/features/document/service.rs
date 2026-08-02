@@ -1,4 +1,5 @@
 use super::types::{CreateDocumentInput, Document};
+use crate::services::sanitize::sanitize_html;
 use crate::AppState;
 use mongodb::bson::{doc, Document as BsonDocument};
 use sea_orm::*;
@@ -18,6 +19,12 @@ impl DocumentService {
         let id = uuid::Uuid::new_v4();
         let now = chrono::Utc::now();
 
+        // Sanitize user-provided fields to prevent stored XSS in document metadata
+        let safe_file_name = sanitize_html(&input.file_name);
+        let safe_file_path = sanitize_html(&input.file_path);
+        let safe_file_url = sanitize_html(&input.file_url);
+        let safe_file_type = sanitize_html(&input.file_type);
+
         let stmt = sea_orm::Statement::from_sql_and_values(
             sea_orm::DatabaseBackend::Postgres,
             r#"INSERT INTO documents (id, file_id, file_name, file_path, file_url, file_size, file_type, extracted_text, created_at)
@@ -26,11 +33,11 @@ impl DocumentService {
             vec![
                 id.into(),
                 input.file_id.clone().into(),
-                input.file_name.clone().into(),
-                input.file_path.clone().into(),
-                input.file_url.clone().into(),
+                safe_file_name.into(),
+                safe_file_path.into(),
+                safe_file_url.into(),
                 (input.file_size as i64).into(),
-                input.file_type.clone().into(),
+                safe_file_type.into(),
                 now.into(),
             ],
         );
@@ -185,7 +192,7 @@ impl DocumentService {
         );
         db.execute(stmt).await?;
 
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
         let collection = db.collection::<BsonDocument>("documents");
 
         let mongo_doc = doc! {

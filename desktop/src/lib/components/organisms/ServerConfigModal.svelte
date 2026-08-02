@@ -1,6 +1,8 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade, scale } from "svelte/transition";
+    import { Server, ArrowRight } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
 
     let urlInput = $state(uiState.serverUrl || "https://api.civly.id");
     let errorText = $state("");
@@ -9,7 +11,7 @@
         errorText = "";
         const trimmed = urlInput.trim();
         if (!trimmed) {
-            errorText = "URL Server tidak boleh kosong.";
+            errorText = t('preferences.urlEmpty');
             return;
         }
 
@@ -18,7 +20,7 @@
             new URL(trimmed);
             uiState.saveServerConfig(trimmed);
         } catch {
-            errorText = "Format URL tidak valid. Contoh: https://api.civly.id";
+            errorText = t('preferences.urlInvalid');
         }
     }
 </script>
@@ -29,28 +31,26 @@
             <div class="gate-header">
                 <div class="title-block">
                     <div class="icon-server">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                            <path d="M19 15v3H5v-3h14m1-2H4c-.55 0-1 .45-1 1v5c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-5c0-.55-.45-1-1-1zM19 5v3H5V5h14m1-2H4c-.55 0-1 .45-1 1v5c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1z"/>
-                        </svg>
+                        <Server size={22} />
                     </div>
-                    <h3>Server Configuration</h3>
-                    <p>Konfigurasikan alamat server API Civly Anda untuk menghubungkan data proyek dan aset.</p>
+                    <h3>{t('serverConfig.title')}</h3>
+                    <p>{t('serverConfig.urlTip')}</p>
                 </div>
             </div>
 
             <div class="gate-body">
                 <div class="form-field">
-                    <label for="server-url">Alamat URL Server</label>
+                    <label for="server-url">{t('serverConfig.urlLabel')}</label>
                     <div class="input-wrap">
                         <input 
                             type="text" 
                             id="server-url" 
-                            placeholder="https://api.civly.id"
+                            placeholder={t('serverConfig.urlPlaceholder')}
                             bind:value={urlInput}
                             onkeydown={(e) => e.key === 'Enter' && handleSave()}
                         />
                     </div>
-                    <span class="tip">Format: http://ip:port atau https://domain.com</span>
+                    <span class="tip">{t('serverConfig.urlTip')}</span>
                 </div>
 
                 {#if errorText}
@@ -59,11 +59,8 @@
 
                 <div class="footer-actions">
                     <button class="btn-primary" onclick={handleSave}>
-                        Simpan & Lanjutkan
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
+                        {t('serverConfig.connect')}
+                        <ArrowRight size={16} stroke-width={2.5} />
                     </button>
                 </div>
             </div>

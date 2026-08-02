@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
+import { ArrowLeft } from "@lucide/svelte";
 
     let {
         title = "AI Assistant",
@@ -28,7 +29,7 @@
                 class="inline-flex items-center gap-[8px] px-[12px] py-[8px] rounded-[10px] border border-(--glass-border) bg-transparent text-(--text-dim) font-extrabold text-[12px] whitespace-nowrap transition-[var(--transition)] hover:-translate-y-px hover:border-(--accent)/35 hover:bg-(--accent)/[0.08] hover:text-(--accent) shrink-0"
                 onclick={onBack}
             >
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <ArrowLeft size={14} stroke-width={2.5} />
                 {backLabel}
             </button>
         {/if}

@@ -2,6 +2,7 @@
     import type { Snippet } from "svelte";
     import Button from "../atoms/Button.svelte";
     import DynamicIcon from "../atoms/DynamicIcon.svelte";
+    import { t } from "$lib/utils/i18n";
 
     interface Props {
         title?: string;
@@ -29,7 +30,7 @@
 <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--glass-border)] shrink-0 bg-[var(--bg-main)] w-full {className}">
     <div class="flex items-center gap-3 min-w-0">
         {#if onBack}
-            <Button variant="ghost" size="sm" onclick={onBack} title="Kembali">
+            <Button variant="ghost" size="sm" onclick={onBack} title={t('toolbar.back')}>
                 <DynamicIcon name="m-arrow-left" size={16} />
             </Button>
         {/if}

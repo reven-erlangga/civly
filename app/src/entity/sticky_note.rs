@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: Uuid,
-    pub license_key_id: Uuid,
+    pub pc_fingerprint: String,
     pub title: String,
     pub content: String,
     pub color: Option<String>,

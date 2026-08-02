@@ -1,5 +1,5 @@
 <script lang="ts">
-    import ReportIndex from "../../features/report/Index.svelte";
+    import ReportIndex from "../../features/analytics/report/Index.svelte";
 </script>
 
 <ReportIndex />

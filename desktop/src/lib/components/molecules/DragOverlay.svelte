@@ -11,7 +11,7 @@
         transition:scale={{ duration: 150, start: 0.95 }}
     >
         <div class="file-ghost">
-            <div class="icon">{uiState.dragItem.icon || '📄'}</div>
+            <div class="icon">{uiState.dragItem.icon || 'm-file-text'}</div>
             <div class="info">
                 <span class="name">{uiState.dragItem.name}</span>
                 <span class="type">{uiState.dragItem.type} Berkas</span>

@@ -4,7 +4,8 @@
     import { fade } from "svelte/transition";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import { ExternalLink, Pencil, Layers } from "@lucide/svelte";
-    import ComputerSpecButton from "../../../features/computer-spec/Index.svelte";
+    import ComputerSpecButton from "../../../features/analytics/computer-spec/Index.svelte";
+    import { t } from "$lib/utils/i18n";
 
     type NavItem = { id: string; name: string; icon: string; path: string };
 
@@ -22,77 +23,77 @@
         item: null,
     });
 
-    const sections: { title: string; items: NavItem[] }[] = [
+    let sections: { title: string; items: NavItem[] }[] = $derived([
         {
-            title: "General",
+            title: t('sidebar.general'),
             items: [
                 {
                     id: "dashboard",
-                    name: "Dashboard",
+                    name: t('sidebar.dashboard'),
                     icon: "m-grid",
                     path: "/",
                 },
                 {
                     id: "companies",
-                    name: "Company",
+                    name: t('sidebar.company'),
                     icon: "m-box",
                     path: "/companies",
                 },
                 {
                     id: "files",
-                    name: "Documents",
+                    name: t('sidebar.documents'),
                     icon: "m-folder",
                     path: "/files",
                 },
                 {
                     id: "projects",
-                    name: "Projects",
+                    name: t('sidebar.projects'),
                     icon: "m-project",
                     path: "/projects",
                 },
                 {
                     id: "maintenance",
-                    name: "Tickets",
+                    name: t('sidebar.tickets'),
                     icon: "m-ticket",
                     path: "/maintenance",
                 },
             ],
         },
         {
-            title: "Analytics",
+            title: t('sidebar.analytics'),
             items: [
                 {
                     id: "reports",
-                    name: "System Stats",
+                    name: t('sidebar.systemStats'),
                     icon: "m-chart",
                     path: "/reports",
                 },
                 {
                     id: "logs",
-                    name: "Activity Logs",
+                    name: t('sidebar.activityLogs'),
                     icon: "m-list",
                     path: "/logs",
                 },
             ],
         },
         {
-            title: "Administration",
+            title: t('sidebar.administration'),
             items: [
                 {
                     id: "backup",
-                    name: "Backup & Restore",
+                    name: t('sidebar.backupRestore'),
                     icon: "m-cloud",
                     path: "/backup",
                 },
                 {
                     id: "settings",
-                    name: "Preferences",
+                    name: t('sidebar.preferences'),
                     icon: "m-gear",
                     path: "/settings",
                 },
             ],
         },
-    ];
+    ]);
 
     function showContextMenu(e: MouseEvent, item: NavItem) {
         e.preventDefault();
@@ -122,7 +123,7 @@
                     <Layers size="18" color="white" />
                 </div>
                 {#if !collapsed}
-                    <span class="logo-text">AssetMaster</span>
+                    <span class="logo-text">{t('sidebar.appTitle')}</span>
                 {/if}
             </div>
         </div>
@@ -148,7 +149,7 @@
                                 oncontextmenu={(e) => showContextMenu(e, item)}
                             >
                                 <div class="icon-wrap">
-                                    <DynamicIcon name={item.icon} size={18} />
+                                    <DynamicIcon name={item.icon} size={collapsed ? 20 : 18} />
                                 </div>
                                 {#if !collapsed}
                                     <span class="item-name">{item.name}</span>
@@ -160,6 +161,7 @@
             {/each}
         </div>
 
+        <!-- My Computer at the very bottom of sidebar -->
         <div class="sidebar-footer">
             <ComputerSpecButton collapsed={collapsed} />
         </div>
@@ -180,7 +182,7 @@
             }}
         >
             <ExternalLink size="14" />
-            Open in new tab
+            {t('sidebar.openNewTab')}
         </button>
         <div class="divider"></div>
         <button
@@ -190,14 +192,14 @@
             }}
         >
             <Pencil size="14" />
-            Properties
+            {t('sidebar.properties')}
         </button>
     </div>
 {/if}
 
 <style>
     .sidebar-wrapper {
-        width: 260px;
+        width: 280px;
         height: 100vh;
         padding: 16px;
         transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -208,6 +210,7 @@
 
     .sidebar-wrapper.collapsed {
         width: 72px;
+        padding: 12px 8px;
     }
 
     .sidebar-wrapper.overlay-top {
@@ -217,29 +220,37 @@
     /* Auto-compact at narrow window widths */
     @media (max-width: 1100px) {
         .sidebar-wrapper:not(.collapsed) {
-            width: 220px;
+            width: 240px;
         }
     }
 
     @media (max-width: 960px) {
         .sidebar-wrapper:not(.collapsed) {
             width: 72px;
+            padding: 12px 8px;
         }
-        /* Hide text labels when very narrow */
         .sidebar-wrapper:not(.collapsed) .logo-text,
         .sidebar-wrapper:not(.collapsed) .item-name,
         .sidebar-wrapper:not(.collapsed) .section-title {
             display: none;
         }
         .sidebar-wrapper:not(.collapsed) .header-area {
-            padding: 24px 12px;
+            padding: 20px 4px 12px;
+            justify-content: center;
         }
         .sidebar-wrapper:not(.collapsed) .nav-item {
             justify-content: center;
-            padding: 12px;
+            padding: 10px 4px;
+        }
+        .sidebar-wrapper:not(.collapsed) .nav-container {
+            padding: 0 4px;
         }
         .sidebar-wrapper:not(.collapsed) .sidebar-footer {
-            padding: 16px 8px;
+            padding: 12px 4px 8px;
+            border-top: none;
+        }
+        .sidebar-wrapper:not(.collapsed) .logo {
+            justify-content: center;
         }
     }
 
@@ -252,7 +263,7 @@
     }
 
     .header-area {
-        padding: 32px 24px;
+        padding: 28px 24px 20px;
     }
     .logo {
         display: flex;
@@ -281,7 +292,7 @@
         padding: 0 12px;
         display: flex;
         flex-direction: column;
-        gap: 36px;
+        gap: 24px;
         overflow-y: auto;
         scrollbar-width: none;
     }
@@ -292,10 +303,11 @@
     .section {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
     }
     .section-title {
         padding: 0 16px;
+        margin-bottom: 4px;
         font-size: 11px;
         font-weight: 800;
         color: var(--text-dim);
@@ -306,7 +318,7 @@
     .items {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 2px;
     }
 
     .nav-item {
@@ -314,7 +326,7 @@
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 12px 16px;
+        padding: 10px 16px;
         border-radius: 12px;
         color: var(--text-muted);
         font-size: 14px;
@@ -334,9 +346,7 @@
     }
 
     .nav-item:hover {
-        background: var(
-            --bg-card
-        ); /* FIXED: Use theme variable instead of white */
+        background: var(--bg-card);
         color: var(--text-main);
     }
 
@@ -347,21 +357,36 @@
     }
 
     .sidebar-footer {
-        padding: 24px 12px;
+        padding: 8px 12px 8px;
+        border-top: 1px solid var(--glass-border);
+        margin-top: auto;
     }
 
     /* Collapsed state — icon-only layout */
     .sidebar-wrapper.collapsed .nav-item {
         justify-content: center;
-        padding: 12px;
+        padding: 10px 4px;
+    }
+
+    .sidebar-wrapper.collapsed .icon-wrap {
+        width: auto;
     }
 
     .sidebar-wrapper.collapsed .header-area {
-        padding: 24px 12px;
+        padding: 20px 4px 12px;
         justify-content: center;
     }
 
     .sidebar-wrapper.collapsed .logo {
         justify-content: center;
+    }
+
+    .sidebar-wrapper.collapsed .nav-container {
+        padding: 0 4px;
+    }
+
+    .sidebar-wrapper.collapsed .sidebar-footer {
+        padding: 12px 4px 8px;
+        border-top: none;
     }
 </style>

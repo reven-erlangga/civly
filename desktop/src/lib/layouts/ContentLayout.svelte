@@ -1,6 +1,7 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui.svelte";
     import type { Snippet } from "svelte";
+import { ArrowLeft } from "@lucide/svelte";
 
     let {
         title = "",
@@ -21,14 +22,64 @@
         children: Snippet;
         actions?: Snippet;
     } = $props();
+
+    let windowWidth = $state(1280);
+
+    $effect(() => {
+        function onResize() {
+            windowWidth = window.innerWidth;
+        }
+        onResize();
+        window.addEventListener("resize", onResize);
+        return () => window.removeEventListener("resize", onResize);
+    });
+
+    // Force full layout on small viewports
+    let effectiveLayout = $derived(
+        fullBleed ? 'full' :
+        windowWidth < 768 ? 'full' :
+        windowWidth < 1024 && uiState.layout !== 'full' ? 'center' :
+        uiState.layout
+    );
+
+    // Responsive max-width that adapts to viewport
+    // Use pixel values (not %) so CSS transitions can interpolate smoothly
+    let responsiveMaxWidth = $derived.by(() => {
+        if (fullBleed || effectiveLayout === 'full') return '9999px';
+        if (windowWidth >= 1400) return '960px';
+        if (windowWidth >= 1200) return '860px';
+        if (windowWidth >= 1024) return '780px';
+        if (windowWidth >= 900) return '700px';
+        return '9999px';
+    });
+
+    // Compute responsive margin for left/center/right using calc() instead of auto
+    // so CSS transitions can animate between values smoothly
+    let marginLeftStyle = $derived.by(() => {
+        if (fullBleed) return '0';
+        const mw = responsiveMaxWidth;
+        if (mw === '9999px') return '0';
+        if (effectiveLayout === 'center') return `calc(max(0px, (100% - ${mw}) / 2))`;
+        if (effectiveLayout === 'right') return `calc(max(0px, 100% - ${mw}))`;
+        return '0'; // left
+    });
+
+    let marginRightStyle = $derived.by(() => {
+        if (fullBleed) return '0';
+        const mw = responsiveMaxWidth;
+        if (mw === '9999px') return '0';
+        if (effectiveLayout === 'center') return `calc(max(0px, (100% - ${mw}) / 2))`;
+        if (effectiveLayout === 'left') return `calc(max(0px, 100% - ${mw}))`;
+        return '0'; // right
+    });
 </script>
 
 <div
-    class="w-full transition-all duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)] {fullBleed ? 'h-full flex flex-col min-h-0' : ''}"
+    class="w-full transition-all duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)] {fullBleed ? 'h-full flex flex-col min-h-0' : ''} content-layout layout-mode-{effectiveLayout}"
     style="
-        max-width: {fullBleed || uiState.layout === 'full' ? '100%' : '960px'};
-        margin-left: {fullBleed ? '0' : uiState.layout === 'right' ? 'calc(100% - 960px)' : uiState.layout === 'center' ? 'calc((100% - 960px) * 0.5)' : '0'};
-        margin-right: {fullBleed ? '0' : uiState.layout === 'left' ? 'calc(100% - 960px)' : uiState.layout === 'center' ? 'calc((100% - 960px) * 0.5)' : '0'};
+        max-width: {responsiveMaxWidth};
+        margin-left: {marginLeftStyle};
+        margin-right: {marginRightStyle};
     "
 >
     {#if showBack}
@@ -36,7 +87,7 @@
             class="inline-flex items-center gap-[10px] px-[14px] py-[10px] rounded-[12px] border border-(--glass-border) bg-transparent text-(--text-main) font-extrabold text-[12px] whitespace-nowrap transition-[var(--transition)] hover:-translate-y-px hover:border-(--accent)/35 hover:bg-(--accent)/[0.08] hover:text-(--accent) mb-4"
             onclick={onBack}
         >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <ArrowLeft size={16} stroke-width={2.5} />
             {backLabel}
         </button>
     {/if}

@@ -40,6 +40,23 @@ impl CompanyService {
         Ok(model.into())
     }
 
+    pub async fn search(state: &AppState, query: &str) -> FieldResult<Vec<Company>> {
+        let models = CompanyRepository::find_by_name(state, query)
+            .await
+            .map_err(|e| async_graphql::Error::new(format!("Database error: {}", e)))?;
+        Ok(models.into_iter().map(Into::into).collect())
+    }
+
+    pub async fn delete(state: &AppState, id: uuid::Uuid) -> FieldResult<bool> {
+        let deleted = CompanyRepository::delete(state, id)
+            .await
+            .map_err(|e| async_graphql::Error::new(format!("Database error: {}", e)))?;
+        if deleted {
+            log_action_to_redis(&state.redis_client, &format!("Deleted Company: id={}", id)).await;
+        }
+        Ok(deleted)
+    }
+
     pub async fn create(
         state: &AppState,
         idempotency_key: Option<&str>,
@@ -181,34 +198,106 @@ impl CompanyService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entity::contact;
     use crate::services::redis::CacheClient;
-    use sea_orm::Database;
 
-    fn build_app_state() -> Option<AppState> {
-        let db_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly_db".to_string());
-        let redis_url =
-            std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string());
+    fn get_db_url() -> String {
+        std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly".to_string())
+    }
 
-        let rt = tokio::runtime::Runtime::new().ok()?;
-        let db = rt.block_on(async { Database::connect(&db_url).await.ok() })?;
-        let redis_client = redis::Client::open(redis_url).ok()?;
+    fn get_redis_url() -> String {
+        std::env::var("REDIS_URL")
+            .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string())
+    }
+
+    async fn get_test_state() -> Option<AppState> {
+        let db = sea_orm::Database::connect(&get_db_url()).await.ok()?;
+        let redis_client = redis::Client::open(get_redis_url()).ok()?;
         let cache = CacheClient::from_env();
+        let db_pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&get_db_url())
+            .await
+            .ok()?;
+        let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
+            .await
+            .ok()?;
 
         Some(AppState {
             redis_client,
             cache,
             db,
-            db_pool: todo!("tests need db_pool"),
-            mongo_client: todo!("tests need mongo"),
+            db_pool,
+            mongo_client,
         })
     }
 
     #[rocket::async_test]
-    async fn test_company_service_create_and_update() {
-        // Skip if no DB connection
-        // This is a placeholder; real integration tests need proper AppState setup
-        println!("Integration test skipped — needs AppState builder with db_pool");
+    async fn test_company_e2e_create_search_update_delete() {
+        // ── Setup ──
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        // ── CREATE ──
+        let input = CreateCompanyInput {
+            code: Some(format!("E2E-TEST-{}", uuid::Uuid::new_v4())),
+            name: "E2E Test Company".to_string(),
+            full_address: Some("Jl. Testing No. 123".to_string()),
+            email: Some("e2e@test.com".to_string()),
+            phone: Some("+62811223344".to_string()),
+            fax: None,
+            website: Some("https://e2etest.com".to_string()),
+        };
+
+        let created = CompanyService::create(&state, None, input)
+            .await
+            .expect("CREATE should succeed");
+        assert_eq!(created.name, "E2E Test Company");
+        assert!(created.code.as_deref().unwrap_or("").contains("E2E-TEST-"), "code should contain E2E-TEST- prefix");
+        assert_eq!(created.website.as_deref(), Some("https://e2etest.com"));
+        eprintln!("CREATED company id={}", created.id);
+
+        // ── SEARCH ──
+        let search_results = CompanyService::search(&state, "E2E")
+            .await
+            .expect("SEARCH should succeed");
+        assert!(!search_results.is_empty(), "search should find results");
+        let found = search_results.iter().any(|c| c.id == created.id);
+        assert!(found, "created company should appear in search");
+
+        // ── UPDATE ──
+        let update_input = UpdateCompanyInput {
+            code: Some(format!("E2E-UPDATED-{}", uuid::Uuid::new_v4())),
+            name: Some("E2E Test Company (Updated)".to_string()),
+            full_address: None,
+            email: None,
+            phone: None,
+            fax: None,
+            website: Some("https://e2e-updated.com".to_string()),
+        };
+
+        let updated = CompanyService::update(&state, created.id, update_input)
+            .await
+            .expect("UPDATE should succeed");
+        assert_eq!(updated.name, "E2E Test Company (Updated)");
+        assert!(updated.code.as_deref().unwrap_or("").contains("E2E-UPDATED-"), "code should contain E2E-UPDATED- prefix");
+        assert_eq!(updated.website.as_deref(), Some("https://e2e-updated.com"));
+        eprintln!("UPDATED company id={}", updated.id);
+
+        // ── DELETE ──
+        let deleted = CompanyService::delete(&state, created.id)
+            .await
+            .expect("DELETE should succeed");
+        assert!(deleted, "delete should return true");
+
+        // ── VERIFY DELETION ──
+        let after_delete = CompanyService::find_by_id(&state, created.id).await;
+        assert!(after_delete.is_err(), "finding deleted company should fail");
+        eprintln!("DELETED company id={} — verified gone", created.id);
+
+        eprintln!("PASS: test_company_e2e_create_search_update_delete");
     }
 }
+

@@ -3,6 +3,7 @@
     import Button from "$lib/components/atoms/Button.svelte";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import Badge from "$lib/components/atoms/Badge.svelte";
+    import { t } from "$lib/utils/i18n";
 
     export interface FileItem {
         id?: string;
@@ -49,10 +50,10 @@
     >
         <DynamicIcon name="m-cloud" size={28} />
         {#if isUploading}
-            <span class="text-[13px] font-bold text-(--accent)">{uploadStatus || `Mengunggah... ${uploadProgress}%`}</span>
+            <span class="text-[13px] font-bold text-(--accent)">{uploadStatus || `${t('common.loading')} ${uploadProgress}%`}</span>
         {:else}
-            <span class="text-[13px] font-bold text-(--text-main)">Seret & lepas file ke sini, atau klik untuk unggah</span>
-            <span class="text-[11px] font-bold text-(--text-dim)">Mendukung PDF, XLSX, PNG, JPG, WEBP</span>
+            <span class="text-[13px] font-bold text-(--text-main)">{t('fileUploader.dropzone')}</span>
+            <span class="text-[11px] font-bold text-(--text-dim)">{t('fileUploader.supportedFormats')}</span>
         {/if}
     </div>
 
@@ -67,17 +68,16 @@
                         <div class="text-[11px] text-(--text-dim)">{file.size || ''} {file.uploadedAt ? `• ${file.uploadedAt}` : ''}</div>
                     {/if}
                 </div>
-                <div class="flex items-center gap-1">
-                    <Button variant="secondary" size="sm" onclick={() => onTogglePin(file)} title={file.isPinned ? "Unpin File" : "Pin File"}>
+                <div class="flex items-center gap-1">                        <Button variant="secondary" size="sm" onclick={() => onTogglePin(file)} title={file.isPinned ? t('fileUploader.unpin') || 'Unpin' : t('fileUploader.pin') || 'Pin'}>
                         <DynamicIcon name={file.isPinned ? "m-lock" : "m-unlock"} size={14} />
                     </Button>
-                    <Button variant="primary" size="sm" onclick={() => onOpenFile(file)} title="Buka Berkas">
+                    <Button variant="primary" size="sm" onclick={() => onOpenFile(file)} title={t('fileUploader.openFile')}>
                         <DynamicIcon name="m-file-pdf" size={14} />
                     </Button>
                 </div>
             </div>
         {:else}
-            <div class="text-center py-6 text-(--text-dim) font-bold text-[13px]">Belum ada dokumen yang diunggah.</div>
+            <div class="text-center py-6 text-(--text-dim) font-bold text-[13px]">{t('fileUploader.empty')}</div>
         {/each}
     </div>
 </Card>

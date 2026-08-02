@@ -281,3 +281,93 @@ impl TicketService {
         Ok(updated.into())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::redis::CacheClient;
+
+    fn get_db_url() -> String {
+        std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly".to_string())
+    }
+
+    async fn get_test_state() -> Option<AppState> {
+        let db = sea_orm::Database::connect(&get_db_url()).await.ok()?;
+        let redis_client = redis::Client::open("redis://127.0.0.1:6379").ok()?;
+        let cache = CacheClient::from_env();
+        let db_pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&get_db_url())
+            .await
+            .ok()?;
+        let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
+            .await
+            .ok()?;
+        Some(AppState {
+            redis_client,
+            cache,
+            db,
+            db_pool,
+            mongo_client,
+        })
+    }
+
+    #[rocket::async_test]
+    async fn test_ticket_e2e_create_update_delete() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let input = CreateTicketInput {
+            title: "E2E Test Ticket - Server Down".to_string(),
+            description: Some("Production server is down. Critical issue.".to_string()),
+            status: None,
+            priority: None,
+            company_id: None,
+            attachment_asset_ids: None,
+            created_by: Some("e2e-tester".to_string()),
+        };
+
+        let created = TicketService::create(&state, input)
+            .await
+            .expect("CREATE should succeed");
+        assert_eq!(&created.title, "E2E Test Ticket - Server Down");
+        assert_eq!(created.priority, TicketPriority::Critical);
+        assert_eq!(&created.created_by, "e2e-tester");
+        assert!(created.ticket_number.is_some());
+        eprintln!("CREATED ticket id={} number={:?}", created.id, created.ticket_number);
+
+        let fetched = TicketService::find_by_id(&state, created.id)
+            .await
+            .expect("READ should succeed");
+        assert_eq!(fetched.id, created.id);
+
+        let update_input = UpdateTicketInput {
+            title: Some("E2E Test Ticket - Server Restored".to_string()),
+            description: Some("Issue resolved. Server back online.".to_string()),
+            status: Some(TicketStatus::Resolved),
+            priority: None,
+            attachment_asset_ids: None,
+        };
+
+        let updated = TicketService::update(&state, created.id, update_input)
+            .await
+            .expect("UPDATE should succeed");
+        assert_eq!(&updated.title, "E2E Test Ticket - Server Restored");
+        assert_eq!(updated.status, TicketStatus::Resolved);
+        eprintln!("UPDATED ticket id={}", updated.id);
+
+        let deleted = TicketService::delete(&state, created.id)
+            .await
+            .expect("DELETE should succeed");
+        assert!(deleted);
+
+        let after_delete = TicketService::find_by_id(&state, created.id).await;
+        assert!(after_delete.is_err());
+        eprintln!("DELETED ticket id={} — verified gone", created.id);
+
+        eprintln!("PASS: test_ticket_e2e_create_update_delete");
+    }
+}

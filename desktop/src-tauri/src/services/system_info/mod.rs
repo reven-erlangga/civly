@@ -123,3 +123,99 @@ impl SystemInfoService {
         format!("{}:{}:{}", machine_uuid, motherboard_serial, cpu_id)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_new_service_does_not_panic() {
+        let svc = SystemInfoService::new();
+        // Both locks should be uninitialized
+        assert!(svc.details.get().is_none());
+        assert!(svc.fingerprint.get().is_none());
+    }
+
+    #[test]
+    fn test_clone_does_not_share_internal_state() {
+        let svc = SystemInfoService::new();
+        let cloned = svc.clone();
+        // Both should have separate Arc<OnceLock> refs pointing to same inner
+        // Actually they share the same OnceLock via Arc, which is correct
+        assert!(Arc::ptr_eq(&svc.details, &cloned.details));
+        assert!(Arc::ptr_eq(&svc.fingerprint, &cloned.fingerprint));
+    }
+
+    #[test]
+    fn test_computer_details_has_expected_fields() {
+        let svc = SystemInfoService::new();
+        let details = svc.get_computer_details();
+        // These fields should always be populated
+        assert!(!details.computer_name.is_empty());
+        assert!(!details.username.is_empty());
+        assert!(!details.os.is_empty());
+        assert!(!details.arch.is_empty());
+        assert!(details.cores > 0);
+        assert!(!details.cpu_model.is_empty());
+        assert!(!details.ram_gb.is_empty());
+        assert!(!details.device_type.is_empty());
+        assert!(!details.serial_number.is_empty());
+        assert!(!details.os_detail.is_empty());
+    }
+
+    #[test]
+    fn test_computer_details_is_cached() {
+        let svc = SystemInfoService::new();
+        let ptr1: *const ComputerDetails = svc.get_computer_details();
+        let ptr2: *const ComputerDetails = svc.get_computer_details();
+        // Both calls should return the same allocation (cached)
+        assert_eq!(ptr1, ptr2);
+    }
+
+    #[test]
+    fn test_fingerprint_is_cached() {
+        let svc = SystemInfoService::new();
+        let fp1: *const str = svc.get_device_fingerprint();
+        let fp2: *const str = svc.get_device_fingerprint();
+        // Both calls should return the same allocation (cached)
+        assert_eq!(fp1, fp2);
+    }
+
+    #[test]
+    fn test_fingerprint_format_has_colons() {
+        let svc = SystemInfoService::new();
+        let fp = svc.get_device_fingerprint();
+        // Fingerprint should contain at least 2 colons (triple-colon separated)
+        assert!(fp.contains(':'), "Fingerprint should have colon separators");
+    }
+
+    #[test]
+    fn test_multiple_services_independent() {
+        let svc1 = SystemInfoService::new();
+        let svc2 = SystemInfoService::new();
+        let d1 = svc1.get_computer_details();
+        let d2 = svc2.get_computer_details();
+        // Different services may share same machine, but both should be valid
+        assert_eq!(d1.computer_name, d2.computer_name);
+        assert_eq!(d1.cores, d2.cores);
+    }
+
+    #[test]
+    fn test_collect_computer_details_populates_all() {
+        // Directly invoke the private method via a helper
+        // Since collect_computer_details is private, we access it through get_computer_details
+        let svc = SystemInfoService::new();
+        // Reset by creating new service (OnceLock ensures single initialization)
+        let details = svc.get_computer_details();
+        // Verify all fields are populated with non-empty values
+        assert!(!details.computer_name.is_empty(), "computer_name should not be empty");
+        assert!(!details.username.is_empty(), "username should not be empty");
+        assert!(!details.os.is_empty(), "os should not be empty");
+        assert!(!details.arch.is_empty(), "arch should not be empty");
+        assert!(!details.cpu_model.is_empty(), "cpu_model should not be empty");
+        assert!(!details.ram_gb.is_empty(), "ram_gb should not be empty");
+        assert!(!details.device_type.is_empty(), "device_type should not be empty");
+        assert!(!details.serial_number.is_empty(), "serial_number should not be empty");
+        assert!(!details.os_detail.is_empty(), "os_detail should not be empty");
+    }
+}

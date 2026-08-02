@@ -1,29 +1,8 @@
 <script lang="ts">
     import { projectsState } from "$lib/stores/projects.svelte";
+import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     import { companiesState } from "$lib/stores/companies.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
-
-    // Mock ticket data for dashboard overview
-    const mockTickets = [
-        {
-            id: "TCK-001",
-            title: "Masalah Koneksi WiFi Lantai 2",
-            status: "In Progress",
-            priority: "High",
-        },
-        {
-            id: "TCK-002",
-            title: "AC Ruang Meeting Utama Mati",
-            status: "Open",
-            priority: "High",
-        },
-        {
-            id: "TCK-003",
-            title: "Lisensi Figma Expired",
-            status: "Resolved",
-            priority: "Medium",
-        },
-    ];
 
     // Derived stats from live stores
     let totalProjects = $derived(projectsState.projects.length);
@@ -70,51 +49,52 @@
             "m-project",
         );
     }
+
+    import { t } from "$lib/utils/i18n";
 </script>
 
 <div class="dashboard-view animate-up">
     <!-- Header Section -->
     <div class="header-section">
-        <h1>Overview</h1>
+        <h1>{t('dashboard.overview')}</h1>
         <p class="subtitle">
-            Monitor ekosistem proyek sipil, kontraktor, dan kendala operasional
-            Anda.
+            {t('dashboard.subtitle')}
         </p>
     </div>
 
     <!-- Live Stats Grid -->
     <div class="stats-grid">
         <div class="stat-card glass-card">
-            <span class="label">Total Proyek</span>
+            <span class="label">{t('dashboard.totalProjects')}</span>
             <div class="val-row">
                 <span class="value">{totalProjects}</span>
-                <span class="trend up">Live</span>
+                <span class="trend up">{t('dashboard.live')}</span>
             </div>
-            <p class="stat-desc">Semua proyek konstruksi yang tercatat.</p>
+            <p class="stat-desc">{t('dashboard.totalProjects')}.</p>
         </div>
         <div class="stat-card glass-card">
-            <span class="label">Proyek Aktif</span>
+            <span class="label">{t('dashboard.activeProjects')}</span>
             <div class="val-row">
                 <span class="value">{activeProjects}</span>
-                <span class="trend progress-trend">Running</span>
+                <span class="trend progress-trend">{t('dashboard.running')}</span>
             </div>
-            <p class="stat-desc">Proyek berstatus In Progress atau Planning.</p>
+            <p class="stat-desc">{t('dashboard.activeProjects')}.</p>
         </div>
         <div class="stat-card glass-card">
-            <span class="label">Kontraktor Mitra</span>
+            <span class="label">{t('dashboard.contractorPartners')}</span>
             <div class="val-row">
                 <span class="value">{totalCompanies}</span>
-                <span class="trend partner-trend">Aktif</span>
+                <span class="trend partner-trend">{t('dashboard.active')}</span>
             </div>
-            <p class="stat-desc">Perusahaan konstruksi terintegrasi.</p>
+            <p class="stat-desc">{t('dashboard.contractorPartners')}.</p>
         </div>
         <div class="stat-card glass-card">
-            <span class="label">Support Tickets</span>
+            <span class="label">{t('dashboard.supportTickets')}</span>
             <div class="val-row">
                 <span class="value">2</span>
-                <span class="trend ticket-trend">Outstanding</span>
+                <span class="trend ticket-trend">{t('dashboard.outstanding')}</span>
             </div>
-            <p class="stat-desc">Laporan fasilitas & kendala belum selesai.</p>
+            <p class="stat-desc">{t('dashboard.supportTickets')}.</p>
         </div>
     </div>
 
@@ -124,19 +104,19 @@
         <div class="left-section">
             <!-- Project Status Analytics Card -->
             <div class="glass-card panel-card">
-                <h3>Analisis Distribusi Proyek</h3>
+                <h3>{t('dashboard.projectDistribution')}</h3>
                 <p class="panel-desc">
-                    Perkembangan status seluruh proyek berjalan.
+                    {t('dashboard.distributionDesc')}
                 </p>
 
                 <div class="status-distribution-list">
                     <div class="dist-row">
                         <div class="dist-labels">
                             <span class="status-name text-progress"
-                                >In Progress</span
+                                >{t('dashboard.inProgress')}</span
                             >
                             <span class="status-count"
-                                >{inProgressCount} proyek</span
+                                >{inProgressCount} {t('dashboard.projectsLabel')}</span
                             >
                         </div>
                         <div class="progress-track">
@@ -152,10 +132,10 @@
                     <div class="dist-row">
                         <div class="dist-labels">
                             <span class="status-name text-planning"
-                                >Planning</span
+                                >{t('dashboard.planning')}</span
                             >
                             <span class="status-count"
-                                >{planningCount} proyek</span
+                                >{planningCount} {t('dashboard.projectsLabel')}</span
                             >
                         </div>
                         <div class="progress-track">
@@ -171,10 +151,10 @@
                     <div class="dist-row">
                         <div class="dist-labels">
                             <span class="status-name text-completed"
-                                >Completed</span
+                                >{t('dashboard.completed')}</span
                             >
                             <span class="status-count"
-                                >{completedProjectsCount} proyek</span
+                                >{completedProjectsCount} {t('dashboard.projectsLabel')}</span
                             >
                         </div>
                         <div class="progress-track">
@@ -190,9 +170,9 @@
 
                     <div class="dist-row">
                         <div class="dist-labels">
-                            <span class="status-name text-onhold">On Hold</span>
+                            <span class="status-name text-onhold">{t('dashboard.onHold')}</span>
                             <span class="status-count"
-                                >{onHoldCount} proyek</span
+                                >{onHoldCount} {t('dashboard.projectsLabel')}</span
                             >
                         </div>
                         <div class="progress-track">
@@ -209,7 +189,7 @@
 
             <!-- Quick Actions Panel -->
             <div class="glass-card panel-card">
-                <h3>Quick Actions</h3>
+                <h3>{t('dashboard.quickActions')}</h3>
                 <div class="quick-actions-grid">
                     <button
                         class="action-btn"
@@ -221,8 +201,8 @@
                                 "m-project",
                             )}
                     >
-                        <div class="action-icon project">🏢</div>
-                        <span>Kelola Proyek</span>
+                        <div class="action-icon project"><Building size={20} /></div>
+                        <span>{t('dashboard.manageProjects')}</span>
                     </button>
                     <button
                         class="action-btn"
@@ -234,8 +214,8 @@
                                 "m-box",
                             )}
                     >
-                        <div class="action-icon contractor">👷</div>
-                        <span>Tambah Kontraktor</span>
+                        <div class="action-icon contractor"><Building size={20} /></div>
+                        <span>{t('dashboard.addContractor')}</span>
                     </button>
                     <button
                         class="action-btn"
@@ -247,8 +227,8 @@
                                 "m-ticket",
                             )}
                     >
-                        <div class="action-icon ticket">🎫</div>
-                        <span>Buat Ticket Support</span>
+                        <div class="action-icon ticket"><Ticket size={20} /></div>
+                        <span>{t('dashboard.createTicket')}</span>
                     </button>
                 </div>
             </div>
@@ -259,7 +239,7 @@
             <!-- Recent Projects List -->
             <div class="glass-card panel-card">
                 <div class="section-header-row">
-                    <h3>Proyek Terbaru</h3>
+                    <h3>{t('dashboard.recentProjects')}</h3>
                     <button
                         class="view-all-btn"
                         onclick={() =>
@@ -268,7 +248,7 @@
                                 "Projects",
                                 "/projects",
                                 "m-project",
-                            )}>Lihat Semua</button
+                            )}>{t('dashboard.viewAll')}</button
                     >
                 </div>
 
@@ -279,7 +259,7 @@
                                 class="list-item"
                                 onclick={() => openProjectDetail(p)}
                             >
-                                <div class="item-visual">🏗️</div>
+                                <div class="item-visual"><Building size={20} /></div>
                                 <div class="item-meta">
                                     <span class="item-title">{p.name}</span>
                                     <span class="item-subtitle"
@@ -290,16 +270,7 @@
                                     >
                                 </div>
                                 <div class="item-arrow">
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        width="14"
-                                        height="14"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="2.5"
-                                        ><polyline points="9 18 15 12 9 6"
-                                        ></polyline></svg
-                                    >
+                                    <ChevronRight size={14} />
                                 </div>
                             </button>
                         {/each}
@@ -314,7 +285,7 @@
             <!-- Support Tickets Overview -->
             <div class="glass-card panel-card">
                 <div class="section-header-row">
-                    <h3>Tiket Kendala Aktif</h3>
+                    <h3>{t('dashboard.activeTickets')}</h3>
                     <button
                         class="view-all-btn"
                         onclick={() =>
@@ -323,30 +294,14 @@
                                 "Tickets",
                                 "/maintenance",
                                 "m-ticket",
-                            )}>Kelola Tiket</button
+                            )}>{t('dashboard.manageTickets')}</button
                     >
                 </div>
 
                 <div class="recent-list">
-                    {#each mockTickets as t}
-                        <div class="list-item non-clickable">
-                            <div class="item-visual ticket">🎫</div>
-                            <div class="item-meta">
-                                <span class="item-title">{t.title}</span>
-                                <span class="item-subtitle"
-                                    >Prioritas: <span
-                                        class="p-color-{t.priority.toLowerCase()}"
-                                        >{t.priority}</span
-                                    ></span
-                                >
-                            </div>
-                            <span
-                                class="status-pill status-{t.status
-                                    .toLowerCase()
-                                    .replace(' ', '-')}">{t.status}</span
-                            >
-                        </div>
-                    {/each}
+                    <p class="empty-text">
+                        {t('dashboard.noTickets') || 'Tidak ada tiket maintenance aktif.'}
+                    </p>
                 </div>
             </div>
         </div>
@@ -360,6 +315,16 @@
         gap: 32px;
         max-width: 1000px;
         width: 100%;
+    }
+
+    /* Full layout mode: wider layout only at large viewports */
+    @media (min-width: 901px) {
+        :global(.layout-mode-full) .dashboard-view {
+            max-width: 100%;
+        }
+        :global(.layout-mode-full) .dashboard-layout {
+            grid-template-columns: 1.3fr 0.9fr;
+        }
     }
 
     .header-section h1 {
@@ -659,13 +624,9 @@
         cursor: pointer;
     }
 
-    .list-item:hover:not(.non-clickable) {
+    .list-item:hover {
         background: rgba(255, 255, 255, 0.08);
         transform: translateX(4px);
-    }
-
-    .list-item.non-clickable {
-        cursor: default;
     }
 
     .item-visual {
@@ -677,10 +638,6 @@
         align-items: center;
         justify-content: center;
         font-size: 14px;
-    }
-
-    .item-visual.ticket {
-        background: rgba(255, 159, 10, 0.1);
     }
 
     .item-meta {
@@ -707,41 +664,6 @@
 
     .item-arrow {
         color: var(--text-dim);
-    }
-
-    .status-pill {
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-size: 10px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .status-pill.status-open {
-        background: rgba(10, 132, 255, 0.1);
-        color: #0a84ff;
-    }
-    .status-pill.status-in-progress {
-        background: rgba(255, 159, 10, 0.1);
-        color: #ff9f0a;
-    }
-    .status-pill.status-resolved {
-        background: rgba(48, 209, 88, 0.1);
-        color: #30d158;
-    }
-
-    .p-color-high {
-        color: #ff453a;
-        font-weight: 750;
-    }
-    .p-color-medium {
-        color: #ff9f0a;
-        font-weight: 750;
-    }
-    .p-color-low {
-        color: #30d158;
-        font-weight: 750;
     }
 
     .empty-text {

@@ -12,3 +12,6 @@ pub use mutation::TokenMutation;
 pub use service::{refresh_license_token, token_activate_license};
 pub use token::AuthBearer;
 pub use types::{RefreshTokenRow, TokenResult};
+
+#[cfg(test)]
+mod tests;

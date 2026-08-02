@@ -1,3 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
+import { uiState } from "./ui.svelte";
+
 export interface Company {
     id: string;
     name: string;
@@ -5,34 +8,51 @@ export interface Company {
     phone?: string;
     address?: string;
     description?: string;
-    status?: "active" | "inactive";
+    status?: string;
     pic?: string;
     logo?: string;
     is_store?: boolean;
+    created_at?: string;
+    updated_at?: string;
+}
+
+interface CompanyFull {
+    company: Company;
+    locations: any[];
+    contacts: any[];
 }
 
 class CompaniesState {
-    companies = $state<Company[]>([
-        { id: "COM-001", name: "PT. Wijaya Karya (Persero) Tbk" },
-        { id: "COM-002", name: "PT. Solusi Teknologi Nusantara" },
-        { id: "COM-003", name: "CV. Bangun Cipta Pratama" }
-    ]);
+    companies = $state<Company[]>([]);
+    loaded = $state(false);
 
     constructor() {
-        if (typeof window === "undefined") return;
-        const raw = localStorage.getItem("companies_state");
-        if (!raw) return;
-        try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-                this.companies = parsed.filter((c) => c && typeof c.id === "string" && typeof c.name === "string");
-            }
-        } catch {}
+        // Load companies from Tauri SQLite on init
+        this.load().catch(() => {});
     }
 
-    private save() {
-        if (typeof window === "undefined") return;
-        localStorage.setItem("companies_state", JSON.stringify(this.companies));
+    /**
+     * Load companies from Tauri local SQLite.
+     */
+    async load() {
+        if (this.loaded) return;
+        try {
+            const items = await invoke<CompanyFull[]>("list_companies");
+            this.companies = (items || []).map((cf) => ({
+                id: cf.company.id,
+                name: cf.company.name,
+                description: cf.company.description || undefined,
+                pic: cf.company.pic || undefined,
+                status: cf.company.status || undefined,
+                logo: cf.company.logo || undefined,
+                is_store: cf.company.is_store,
+                created_at: cf.company.created_at || undefined,
+                updated_at: cf.company.updated_at || undefined,
+            }));
+            this.loaded = true;
+        } catch (e) {
+            console.warn("Failed to load companies from SQLite:", e);
+        }
     }
 
     getCompanyName(id: string | null | undefined, fallback?: string) {
@@ -41,37 +61,66 @@ class CompaniesState {
     }
 
     addCompany(input: Omit<Company, "id">) {
-        const nextNum = this.companies
-            .map((c) => Number(String(c.id).replace(/\D/g, "")))
-            .filter((n) => Number.isFinite(n))
-            .reduce((a, b) => Math.max(a, b), 0) + 1;
-        const id = `COM-${String(nextNum).padStart(3, "0")}`;
-        const company: Company = { id, ...input };
-        this.companies = [company, ...this.companies];
-        this.save();
-        this.syncToBackend("create", company);
-        return company;
+        this.load();
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        
+        invoke<CompanyFull>("create_company", {
+            payload: {
+                name: input.name,
+                description: input.description || null,
+                pic: input.pic || null,
+                status: input.status || "active",
+                logo: input.logo || null,
+            }
+        })
+            .then((cf) => {
+                const company: Company = {
+                    id: cf.company.id,
+                    name: cf.company.name,
+                    description: cf.company.description || undefined,
+                    pic: cf.company.pic || undefined,
+                    status: cf.company.status || undefined,
+                    logo: cf.company.logo || undefined,
+                    is_store: cf.company.is_store,
+                    created_at: cf.company.created_at || undefined,
+                    updated_at: cf.company.updated_at || undefined,
+                };
+                this.companies = [company, ...this.companies];
+                import("@shared/utils/sync.util").then(({ enqueueAndSync }) => {
+                    enqueueAndSync("company", "create", company, serverUrl).catch(() => {});
+                });
+            })
+            .catch(console.error);
     }
 
     updateCompany(id: string, patch: Partial<Omit<Company, "id">>) {
-        const idx = this.companies.findIndex((c) => c.id === id);
-        if (idx === -1) return;
-        this.companies[idx] = { ...this.companies[idx], ...patch };
-        this.companies = [...this.companies];
-        this.save();
-        this.syncToBackend("update", { id, ...patch });
+        this.load();
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        
+        invoke<CompanyFull>("update_company", { id, payload: patch })
+            .then(() => {
+                this.companies = this.companies.map((c) =>
+                    c.id === id ? { ...c, ...patch } : c
+                );
+                import("@shared/utils/sync.util").then(({ enqueueAndSync }) => {
+                    enqueueAndSync("company", "update", { id, ...patch }, serverUrl).catch(() => {});
+                });
+            })
+            .catch(console.error);
     }
 
     deleteCompany(id: string) {
-        this.companies = this.companies.filter((c) => c.id !== id);
-        this.save();
-        this.syncToBackend("delete", { id });
-    }
-
-    private syncToBackend(action: string, data: object) {
-        import("../../shared/utils/sync.util").then(({ enqueueAndSync }) => {
-            enqueueAndSync("company", action, data, "").catch(() => {});
-        });
+        this.load();
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        
+        invoke("delete_company", { id })
+            .then(() => {
+                this.companies = this.companies.filter((c) => c.id !== id);
+                import("@shared/utils/sync.util").then(({ enqueueAndSync }) => {
+                    enqueueAndSync("company", "delete", { id }, serverUrl).catch(() => {});
+                });
+            })
+            .catch(console.error);
     }
 }
 

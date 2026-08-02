@@ -126,3 +126,94 @@ where
         total_pages,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_paginated_response_construction() {
+        let data: Vec<String> = vec!["a".to_string(), "b".to_string()];
+        let resp = PaginatedResponse {
+            data: data.clone(),
+            page: 1,
+            limit: 10,
+            total: 2,
+            total_pages: 1,
+        };
+        assert_eq!(resp.data.len(), 2);
+        assert_eq!(resp.page, 1);
+        assert_eq!(resp.total, 2);
+        assert_eq!(resp.total_pages, 1);
+        assert_eq!(resp.limit, 10);
+    }
+
+    #[test]
+    fn test_pagination_params_defaults() {
+        let params = PaginationParams {
+            page: 1,
+            limit: 20,
+            sort_field: None,
+            sort_desc: true,
+            filters: vec![],
+        };
+        assert_eq!(params.page, 1);
+        assert_eq!(params.limit, 20);
+        assert!(params.sort_desc);
+        assert!(params.filters.is_empty());
+    }
+
+    #[test]
+    fn test_pagination_params_with_filters() {
+        let params = PaginationParams {
+            page: 2,
+            limit: 10,
+            sort_field: Some("created_at".to_string()),
+            sort_desc: false,
+            filters: vec![
+                FilterClause {
+                    field: "status".to_string(),
+                    op: FilterOp::Eq,
+                    value: "open".to_string(),
+                },
+            ],
+        };
+        assert_eq!(params.page, 2);
+        assert_eq!(params.sort_field.as_deref(), Some("created_at"));
+        assert!(!params.sort_desc);
+        assert_eq!(params.filters.len(), 1);
+    }
+
+    #[test]
+    fn test_pagination_total_pages_calculation() {
+        // 50 items with limit 20 = 3 pages
+        let resp_50: PaginatedResponse<String> = PaginatedResponse {
+            data: vec![],
+            page: 1,
+            limit: 20,
+            total: 50,
+            total_pages: 3,
+        };
+        assert_eq!(resp_50.total_pages, 3);
+
+        // 20 items with limit 20 = 1 page
+        let resp_20: PaginatedResponse<String> = PaginatedResponse {
+            data: vec![],
+            page: 1,
+            limit: 20,
+            total: 20,
+            total_pages: 1,
+        };
+        assert_eq!(resp_20.total_pages, 1);
+
+        // 0 items = 0 pages
+        let resp_0: PaginatedResponse<String> = PaginatedResponse {
+            data: vec![],
+            page: 1,
+            limit: 20,
+            total: 0,
+            total_pages: 0,
+        };
+        assert_eq!(resp_0.total_pages, 0);
+    }
+}

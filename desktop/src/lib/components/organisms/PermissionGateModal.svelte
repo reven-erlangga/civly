@@ -2,6 +2,7 @@
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade, scale } from "svelte/transition";
     import { tabsState } from "$lib/stores/tabs.svelte";
+    import { t } from "$lib/utils/i18n";
 
     let isBusy = $state(false);
     let lastError = $state("");
@@ -138,44 +139,44 @@
         <div class="gate-modal" in:scale={{ start: 0.96 }} out:scale={{ start: 0.98 }}>
             <div class="gate-header">
                 <div class="title-block">
-                    <h3>Permissions Required</h3>
-                    <p>Izinkan atau tolak permintaan berikut. Setelah dipilih, bisa diubah lagi di Preferences.</p>
+                    <h3>{t('permissions.title') || 'Permissions Required'}</h3>
+                    <p>{t('permissions.requiredDesc') || 'Allow or deny the following requests. You can change these later in Preferences.'}</p>
                 </div>
-                <button class="pref-link" onclick={openPreferences}>Preferences</button>
+                <button class="pref-link" onclick={openPreferences}>{t('sidebar.preferences')}</button>
             </div>
 
             <div class="gate-body">
                 <div class="perm-row">
                     <div class="perm-left">
-                        <div class="perm-title">Microphone</div>
-                        <div class="perm-desc">Dibutuhkan untuk rekam komentar suara.</div>
+                        <div class="perm-title">{t('permissions.microphone')}</div>
+                        <div class="perm-desc">{t('permissions.microphoneDesc')}</div>
                         <div class="perm-meta">
-                            <span class="pill {micPermission}">Status: {micPermission}</span>
+                            <span class="pill {micPermission}">{t('permissions.status')} {micPermission}</span>
                             <span class="pill decision">
-                                Keputusan: {uiState.microphonePermissionDecision === null ? "pending" : uiState.microphonePermissionDecision ? "allow" : "deny"}
+                                {t('permissions.decisionLabel')}: {uiState.microphonePermissionDecision === null ? "pending" : uiState.microphonePermissionDecision ? "allow" : "deny"}
                             </span>
                         </div>
                     </div>
                     <div class="perm-actions">
-                        <button class="btn" onclick={denyMicrophone} disabled={isBusy || uiState.microphonePermissionDecision !== null}>Deny</button>
-                        <button class="btn primary" onclick={allowMicrophone} disabled={isBusy || uiState.microphonePermissionDecision !== null}>Allow</button>
+                        <button class="btn" onclick={denyMicrophone} disabled={isBusy || uiState.microphonePermissionDecision !== null}>{t('permissions.deny') || 'Deny'}</button>
+                        <button class="btn primary" onclick={allowMicrophone} disabled={isBusy || uiState.microphonePermissionDecision !== null}>{t('permissions.allow') || 'Allow'}</button>
                     </div>
                 </div>
 
                 <div class="perm-row">
                     <div class="perm-left">
-                        <div class="perm-title">Notifications</div>
-                        <div class="perm-desc">Dibutuhkan untuk test notifikasi di Windows.</div>
+                        <div class="perm-title">{t('permissions.notifications')}</div>
+                        <div class="perm-desc">{t('permissions.notificationsDesc')}</div>
                         <div class="perm-meta">
-                            <span class="pill {notificationPermission}">Status: {notificationPermission}</span>
+                            <span class="pill {notificationPermission}">{t('permissions.status')} {notificationPermission}</span>
                             <span class="pill decision">
-                                Keputusan: {uiState.notificationPermissionDecision === null ? "pending" : uiState.notificationPermissionDecision ? "allow" : "deny"}
+                                {t('permissions.decisionLabel')}: {uiState.notificationPermissionDecision === null ? "pending" : uiState.notificationPermissionDecision ? "allow" : "deny"}
                             </span>
                         </div>
                     </div>
                     <div class="perm-actions">
-                        <button class="btn" onclick={denyNotifications} disabled={isBusy || uiState.notificationPermissionDecision !== null}>Deny</button>
-                        <button class="btn primary" onclick={allowNotifications} disabled={isBusy || uiState.notificationPermissionDecision !== null}>Allow</button>
+                        <button class="btn" onclick={denyNotifications} disabled={isBusy || uiState.notificationPermissionDecision !== null}>{t('permissions.deny') || 'Deny'}</button>
+                        <button class="btn primary" onclick={allowNotifications} disabled={isBusy || uiState.notificationPermissionDecision !== null}>{t('permissions.allow') || 'Allow'}</button>
                     </div>
                 </div>
 

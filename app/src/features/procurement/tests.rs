@@ -10,10 +10,11 @@ mod tests {
         UpdateProcurementAssetInput, UpdateProcurementInput, UpdateProcurementMilestoneInput,
     };
     use crate::AppState;
+    use sea_orm::ConnectionTrait;
 
-    async fn get_test_db() -> sea_orm::DatabaseConnection {
+    async fn get_test_state() -> AppState {
         let db_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://postgres:postgres@db:5432/civly_db".to_string());
+            .unwrap_or_else(|_| "postgres://postgres:postgres@db:5432/civly".to_string());
 
         let db = sea_orm::Database::connect(&db_url)
             .await
@@ -27,16 +28,38 @@ mod tests {
             ))
             .await;
 
-        db
+        let redis_client = redis::Client::open(
+            std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string()),
+        )
+        .expect("Failed to create redis client");
+        let cache = crate::services::redis::CacheClient::from_env();
+        let mongo_client = mongodb::Client::with_uri_str(
+            std::env::var("MONGO_URI").unwrap_or_else(|_| "mongodb://localhost:27017".to_string()),
+        )
+        .await
+        .expect("Failed to create mongo client for tests");
+        let db_pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .connect(&db_url)
+            .await
+            .expect("Failed to connect PgPool for test migrations");
+
+        AppState {
+            redis_client,
+            cache,
+            db,
+            db_pool,
+            mongo_client,
+        }
     }
 
     #[tokio::test]
     async fn test_multi_tenant_boundaries() {
-        let db = get_test_db().await;
+        let state = get_test_state().await;
 
         // 1. Setup Client Types and Clients
         let client_type = ProcurementService::create_client_type(
-            &db,
+            &state,
             CreateClientTypeInput {
                 name: format!("Type-{}", uuid::Uuid::new_v4()),
                 description: Some("Test description".to_string()),
@@ -46,7 +69,7 @@ mod tests {
         .expect("Failed to create client type");
 
         let client1 = ProcurementService::create_client(
-            &db,
+            &state,
             CreateClientInput {
                 name: format!("Client-{}", uuid::Uuid::new_v4()),
                 client_type_id: Some(client_type.id),
@@ -56,7 +79,7 @@ mod tests {
         .expect("Failed to create client 1");
 
         let client2 = ProcurementService::create_client(
-            &db,
+            &state,
             CreateClientInput {
                 name: format!("Client-{}", uuid::Uuid::new_v4()),
                 client_type_id: Some(client_type.id),
@@ -67,8 +90,8 @@ mod tests {
 
         // 2. Setup Admin Users
         let admin1_id = uuid::Uuid::new_v4();
-        let backend = db.get_database_backend();
-        db.execute(sea_orm::Statement::from_sql_and_values(
+        let backend = state.db.get_database_backend();
+        state.db.execute(sea_orm::Statement::from_sql_and_values(
             backend,
             "INSERT INTO admin_users (id, username, client_id, role) VALUES ($1, $2, $3, $4)",
             [
@@ -82,7 +105,7 @@ mod tests {
         .expect("Failed to insert admin 1");
 
         let admin2_id = uuid::Uuid::new_v4();
-        db.execute(sea_orm::Statement::from_sql_and_values(
+        state.db.execute(sea_orm::Statement::from_sql_and_values(
             backend,
             "INSERT INTO admin_users (id, username, client_id, role) VALUES ($1, $2, $3, $4)",
             [
@@ -96,7 +119,7 @@ mod tests {
         .expect("Failed to insert admin 2");
 
         let super_id = uuid::Uuid::new_v4();
-        db.execute(sea_orm::Statement::from_sql_and_values(
+        state.db.execute(sea_orm::Statement::from_sql_and_values(
             backend,
             "INSERT INTO admin_users (id, username, client_id, role) VALUES ($1, $2, $3, $4)",
             [
@@ -132,7 +155,7 @@ mod tests {
 
         // 3. Create Procurement Type and Form
         let proc_type = ProcurementService::create_procurement_type(
-            &db,
+            &state,
             CreateProcurementTypeInput {
                 name: format!("Type-{}", uuid::Uuid::new_v4()),
                 code_prefix: "TPL".to_string(),
@@ -143,7 +166,7 @@ mod tests {
         .expect("Failed to create procurement type");
 
         let proc_form = ProcurementService::create_procurement_form(
-            &db,
+            &state,
             CreateProcurementFormInput {
                 name: "Test Form".to_string(),
                 procurement_type_id: proc_type.id,
@@ -156,7 +179,6 @@ mod tests {
         .expect("Failed to create procurement form");
 
         // 4. Create Procurement under Client 1 using Admin 1
-        let state = build_app_state(&db).await;
         let name_val = format!("Proc-{}", uuid::Uuid::new_v4());
 
         let p1 = ProcurementService::create_procurement(
@@ -311,323 +333,12 @@ mod tests {
         assert!(!list_admin1.iter().any(|p| p.id == p1.id));
     }
 
-    #[tokio::test]
-    async fn test_document_crud() {
-        let db = get_test_db().await;
-        let (proc_id, _client_id, state) = create_test_procurement(&db).await;
-
-        // Add document
-        let doc = ProcurementService::add_document(
-            &db,
-            proc_id,
-            CreateProcurementDocumentInput {
-                identity: Some("test_file_id".to_string()),
-                url: "https://cdn.imagekit.io/test/contract.webp".to_string(),
-                meta: async_graphql::Json(serde_json::json!({
-                    "file_name": "Contract.pdf",
-                    "file_size": 1024,
-                    "mime_type": "application/pdf",
-                })),
-            },
-        )
-        .await
-        .expect("Failed to add document");
-
-        assert_eq!(doc.procurement_id, proc_id);
-
-        // Find by procurement
-        let docs = ProcurementService::find_documents_by_procurement(&db, proc_id)
-            .await
-            .expect("Failed to list documents");
-        assert_eq!(docs.len(), 1);
-        assert_eq!(docs[0].id, doc.id);
-
-        // Delete
-        let deleted = ProcurementService::delete_document(&db, doc.id)
-            .await
-            .expect("Failed to delete document");
-        assert!(deleted);
-
-        // Verify gone
-        let docs_after = ProcurementService::find_documents_by_procurement(&db, proc_id)
-            .await
-            .expect("Failed to list");
-        assert!(docs_after.is_empty());
-    }
-
-    #[tokio::test]
-    async fn test_milestone_progress() {
-        let db = get_test_db().await;
-        let (proc_id, _, state) = create_test_procurement(&db).await;
-
-        // Add milestone
-        let ms = ProcurementService::add_milestone(
-            &db,
-            proc_id,
-            CreateProcurementMilestoneInput {
-                name: "Planning Phase".to_string(),
-                description: Some("Initial planning".to_string()),
-                target_date: Some(chrono::NaiveDate::from_ymd_opt(2026, 8, 1).unwrap()),
-                actual_date: None,
-                progress: Some(0),
-                status: Some("pending".to_string()),
-            },
-        )
-        .await
-        .expect("Failed to add milestone");
-
-        assert_eq!(ms.name, "Planning Phase");
-        assert_eq!(ms.progress, Some(0));
-
-        // Update progress to 50%
-        let ms_updated = ProcurementService::update_milestone(
-            &db,
-            ms.id,
-            UpdateProcurementMilestoneInput {
-                name: None,
-                description: None,
-                target_date: None,
-                actual_date: None,
-                progress: Some(50),
-                status: Some("in_progress".to_string()),
-            },
-        )
-        .await
-        .expect("Failed to update milestone");
-        assert_eq!(ms_updated.progress, Some(50));
-        assert_eq!(ms_updated.status.as_deref(), Some("in_progress"));
-
-        // Complete milestone
-        let ms_complete = ProcurementService::update_milestone(
-            &db,
-            ms.id,
-            UpdateProcurementMilestoneInput {
-                name: None,
-                description: None,
-                target_date: None,
-                actual_date: Some(Some(chrono::NaiveDate::from_ymd_opt(2026, 7, 28).unwrap())),
-                progress: Some(100),
-                status: Some("completed".to_string()),
-            },
-        )
-        .await
-        .expect("Failed to complete milestone");
-        assert_eq!(ms_complete.progress, Some(100));
-        assert!(ms_complete.actual_date.is_some());
-
-        // Delete
-        let del = ProcurementService::delete_milestone(&db, ms.id)
-            .await
-            .expect("Failed to delete");
-        assert!(del);
-    }
-
-    #[tokio::test]
-    async fn test_asset_crud() {
-        let db = get_test_db().await;
-        let (proc_id, _, state) = create_test_procurement(&db).await;
-
-        // Add asset
-        let asset = ProcurementService::add_asset(
-            &db,
-            proc_id,
-            CreateProcurementAssetInput {
-                asset_name: "Server Rack".to_string(),
-                specification: Some("42U, 19-inch".to_string()),
-                quantity: Some(2),
-                unit: Some("unit".to_string()),
-            },
-        )
-        .await
-        .expect("Failed to add asset");
-
-        assert_eq!(asset.asset_name, "Server Rack");
-        assert_eq!(asset.quantity, Some(2));
-
-        // List by procurement
-        let assets = ProcurementService::find_assets_by_procurement(&db, proc_id)
-            .await
-            .expect("Failed to list assets");
-        assert_eq!(assets.len(), 1);
-
-        // Update quantity
-        let updated = ProcurementService::update_asset(
-            &db,
-            asset.id,
-            UpdateProcurementAssetInput {
-                asset_name: None,
-                specification: None,
-                quantity: Some(5),
-                unit: None,
-            },
-        )
-        .await
-        .expect("Failed to update asset");
-        assert_eq!(updated.quantity, Some(5));
-        assert_eq!(updated.asset_name, "Server Rack"); // unchanged
-
-        // Delete
-        let del = ProcurementService::delete_asset(&db, asset.id)
-            .await
-            .expect("Failed to delete");
-        assert!(del);
-
-        let assets_after = ProcurementService::find_assets_by_procurement(&db, proc_id)
-            .await
-            .expect("Failed to list");
-        assert!(assets_after.is_empty());
-    }
-
-    #[tokio::test]
-    async fn test_procurement_cascade() {
-        let db = get_test_db().await;
-        let (proc_id, _, state) = create_test_procurement(&db).await;
-
-        // Add doc + milestone + asset
-        let _doc = ProcurementService::add_document(
-            &db,
-            proc_id,
-            CreateProcurementDocumentInput {
-                identity: Some("Spec.pdf".to_string()),
-                url: "https://cdn.test/spec.webp".to_string(),
-                meta: async_graphql::Json(serde_json::json!({
-                    "document_type": null,
-                    "file_size": 0,
-                    "mime_type": null,
-                    "uploaded_by": null,
-                })),
-            },
-        )
-        .await
-        .expect("Failed to add doc");
-
-        let _ms = ProcurementService::add_milestone(
-            &db,
-            proc_id,
-            CreateProcurementMilestoneInput {
-                name: "Delivery".to_string(),
-                description: None,
-                target_date: None,
-                actual_date: None,
-                progress: None,
-                status: None,
-            },
-        )
-        .await
-        .expect("Failed to add milestone");
-
-        let _asset = ProcurementService::add_asset(
-            &db,
-            proc_id,
-            CreateProcurementAssetInput {
-                asset_name: "Router".to_string(),
-                specification: None,
-                quantity: None,
-                unit: None,
-            },
-        )
-        .await
-        .expect("Failed to add asset");
-
-        // Verify all exist
-        assert_eq!(
-            ProcurementService::find_documents_by_procurement(&db, proc_id)
-                .await
-                .unwrap()
-                .len(),
-            1
-        );
-        assert_eq!(
-            ProcurementService::find_milestones_by_procurement(&db, proc_id)
-                .await
-                .unwrap()
-                .len(),
-            1
-        );
-        assert_eq!(
-            ProcurementService::find_assets_by_procurement(&db, proc_id)
-                .await
-                .unwrap()
-                .len(),
-            1
-        );
-
-        // Hard delete procurement (to trigger CASCADE)
-        let backend = db.get_database_backend();
-        let _ = db
-            .execute(sea_orm::Statement::from_sql_and_values(
-                backend,
-                "DELETE FROM procurements WHERE id = $1",
-                [proc_id.into()],
-            ))
-            .await;
-
-        // Verify cascade
-        assert!(
-            ProcurementService::find_documents_by_procurement(&db, proc_id)
-                .await
-                .unwrap()
-                .is_empty()
-        );
-        assert!(
-            ProcurementService::find_milestones_by_procurement(&db, proc_id)
-                .await
-                .unwrap()
-                .is_empty()
-        );
-        assert!(ProcurementService::find_assets_by_procurement(&db, proc_id)
-            .await
-            .unwrap()
-            .is_empty());
-    }
-
-    #[tokio::test]
-    async fn test_document_invalid_procurement() {
-        let db = get_test_db().await;
-        let fake_id = uuid::Uuid::new_v4();
-
-        let err = ProcurementService::add_document(
-            &db,
-            fake_id,
-            CreateProcurementDocumentInput {
-                identity: Some("test.pdf".to_string()),
-                url: "https://cdn.test/test.webp".to_string(),
-                meta: async_graphql::Json(serde_json::json!({
-                    "document_type": null,
-                    "file_size": 0,
-                    "mime_type": null,
-                    "uploaded_by": null,
-                })),
-            },
-        )
-        .await;
-        assert!(err.is_err());
-        assert!(err.unwrap_err().message.contains("Procurement not found"));
-    }
-
-    // Helper: create an AppState from a DatabaseConnection
-    async fn build_app_state(db: &sea_orm::DatabaseConnection) -> AppState {
-        let redis_client = redis::Client::open("redis://127.0.0.1/").unwrap();
-        let cache = crate::services::redis::CacheClient::from_env();
-        let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
-            .await
-            .unwrap();
-        AppState {
-            redis_client,
-            cache,
-            db: db.clone(),
-            mongo_client,
-        }
-    }
-
     // Helper: create a test procurement with all dependencies
     async fn create_test_procurement(
-        db: &sea_orm::DatabaseConnection,
-    ) -> (uuid::Uuid, uuid::Uuid, AppState) {
-        let state = build_app_state(db).await;
-
+        state: &AppState,
+    ) -> (uuid::Uuid, uuid::Uuid) {
         let client_type = ProcurementService::create_client_type(
-            db,
+            state,
             CreateClientTypeInput {
                 name: format!("CT-{}", uuid::Uuid::new_v4()),
                 description: None,
@@ -637,7 +348,7 @@ mod tests {
         .expect("Failed to create client type");
 
         let client = ProcurementService::create_client(
-            db,
+            state,
             CreateClientInput {
                 name: format!("C-{}", uuid::Uuid::new_v4()),
                 client_type_id: Some(client_type.id),
@@ -647,8 +358,8 @@ mod tests {
         .expect("Failed to create client");
 
         let admin_id = uuid::Uuid::new_v4();
-        let backend = db.get_database_backend();
-        db.execute(sea_orm::Statement::from_sql_and_values(
+        let backend = state.db.get_database_backend();
+        state.db.execute(sea_orm::Statement::from_sql_and_values(
             backend,
             "INSERT INTO admin_users (id, username, client_id, role) VALUES ($1, $2, $3, $4)",
             [
@@ -669,7 +380,7 @@ mod tests {
         };
 
         let proc = ProcurementService::create_procurement(
-            &state,
+            state,
             &admin,
             CreateProcurementInput {
                 service_provider: None,
@@ -698,16 +409,310 @@ mod tests {
         .await
         .expect("Failed to create procurement");
 
-        (proc.id, client.id, state)
+        (proc.id, client.id)
+    }
+
+    #[tokio::test]
+    async fn test_document_crud() {
+        let state = get_test_state().await;
+        let (proc_id, _client_id) = create_test_procurement(&state).await;
+
+        // Add document
+        let doc = ProcurementService::add_document(
+            &state,
+            proc_id,
+            CreateProcurementDocumentInput {
+                identity: Some("test_file_id".to_string()),
+                url: "https://cdn.imagekit.io/test/contract.webp".to_string(),
+                meta: async_graphql::Json(serde_json::json!({
+                    "file_name": "Contract.pdf",
+                    "file_size": 1024,
+                    "mime_type": "application/pdf",
+                })),
+            },
+        )
+        .await
+        .expect("Failed to add document");
+
+        assert_eq!(doc.procurement_id, proc_id);
+
+        // Find by procurement
+        let docs = ProcurementService::find_documents_by_procurement(&state, proc_id)
+            .await
+            .expect("Failed to list documents");
+        assert_eq!(docs.len(), 1);
+        assert_eq!(docs[0].id, doc.id);
+
+        // Delete
+        let deleted = ProcurementService::delete_document(&state, doc.id)
+            .await
+            .expect("Failed to delete document");
+        assert!(deleted);
+
+        // Verify gone
+        let docs_after = ProcurementService::find_documents_by_procurement(&state, proc_id)
+            .await
+            .expect("Failed to list");
+        assert!(docs_after.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_milestone_progress() {
+        let state = get_test_state().await;
+        let (proc_id, _) = create_test_procurement(&state).await;
+
+        // Add milestone
+        let ms = ProcurementService::add_milestone(
+            &state,
+            proc_id,
+            CreateProcurementMilestoneInput {
+                name: "Planning Phase".to_string(),
+                description: Some("Initial planning".to_string()),
+                target_date: Some(chrono::NaiveDate::from_ymd_opt(2026, 8, 1).unwrap()),
+                actual_date: None,
+                progress: Some(0),
+                status: Some("pending".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to add milestone");
+
+        assert_eq!(ms.name, "Planning Phase");
+        assert_eq!(ms.progress, Some(0));
+
+        // Update progress to 50%
+        let ms_updated = ProcurementService::update_milestone(
+            &state,
+            ms.id,
+            UpdateProcurementMilestoneInput {
+                name: None,
+                description: None,
+                target_date: None,
+                actual_date: None,
+                progress: Some(50),
+                status: Some("in_progress".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to update milestone");
+        assert_eq!(ms_updated.progress, Some(50));
+        assert_eq!(ms_updated.status.as_deref(), Some("in_progress"));
+
+        // Complete milestone
+        let ms_complete = ProcurementService::update_milestone(
+            &state,
+            ms.id,
+            UpdateProcurementMilestoneInput {
+                name: None,
+                description: None,
+                target_date: None,
+                actual_date: Some(Some(chrono::NaiveDate::from_ymd_opt(2026, 7, 28).unwrap())),
+                progress: Some(100),
+                status: Some("completed".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to complete milestone");
+        assert_eq!(ms_complete.progress, Some(100));
+        assert!(ms_complete.actual_date.is_some());
+
+        // Delete
+        let del = ProcurementService::delete_milestone(&state, ms.id)
+            .await
+            .expect("Failed to delete");
+        assert!(del);
+    }
+
+    #[tokio::test]
+    async fn test_asset_crud() {
+        let state = get_test_state().await;
+        let (proc_id, _) = create_test_procurement(&state).await;
+
+        // Add asset
+        let asset = ProcurementService::add_asset(
+            &state,
+            proc_id,
+            CreateProcurementAssetInput {
+                asset_name: "Server Rack".to_string(),
+                specification: Some("42U, 19-inch".to_string()),
+                quantity: Some(2),
+                unit: Some("unit".to_string()),
+            },
+        )
+        .await
+        .expect("Failed to add asset");
+
+        assert_eq!(asset.asset_name, "Server Rack");
+        assert_eq!(asset.quantity, Some(2));
+
+        // List by procurement
+        let assets = ProcurementService::find_assets_by_procurement(&state, proc_id)
+            .await
+            .expect("Failed to list assets");
+        assert_eq!(assets.len(), 1);
+
+        // Update quantity
+        let updated = ProcurementService::update_asset(
+            &state,
+            asset.id,
+            UpdateProcurementAssetInput {
+                asset_name: None,
+                specification: None,
+                quantity: Some(5),
+                unit: None,
+            },
+        )
+        .await
+        .expect("Failed to update asset");
+        assert_eq!(updated.quantity, Some(5));
+        assert_eq!(updated.asset_name, "Server Rack"); // unchanged
+
+        // Delete
+        let del = ProcurementService::delete_asset(&state, asset.id)
+            .await
+            .expect("Failed to delete");
+        assert!(del);
+
+        let assets_after = ProcurementService::find_assets_by_procurement(&state, proc_id)
+            .await
+            .expect("Failed to list");
+        assert!(assets_after.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_procurement_cascade() {
+        let state = get_test_state().await;
+        let (proc_id, _) = create_test_procurement(&state).await;
+
+        // Add doc + milestone + asset
+        let _doc = ProcurementService::add_document(
+            &state,
+            proc_id,
+            CreateProcurementDocumentInput {
+                identity: Some("Spec.pdf".to_string()),
+                url: "https://cdn.test/spec.webp".to_string(),
+                meta: async_graphql::Json(serde_json::json!({
+                    "document_type": null,
+                    "file_size": 0,
+                    "mime_type": null,
+                    "uploaded_by": null,
+                })),
+            },
+        )
+        .await
+        .expect("Failed to add doc");
+
+        let _ms = ProcurementService::add_milestone(
+            &state,
+            proc_id,
+            CreateProcurementMilestoneInput {
+                name: "Delivery".to_string(),
+                description: None,
+                target_date: None,
+                actual_date: None,
+                progress: None,
+                status: None,
+            },
+        )
+        .await
+        .expect("Failed to add milestone");
+
+        let _asset = ProcurementService::add_asset(
+            &state,
+            proc_id,
+            CreateProcurementAssetInput {
+                asset_name: "Router".to_string(),
+                specification: None,
+                quantity: None,
+                unit: None,
+            },
+        )
+        .await
+        .expect("Failed to add asset");
+
+        // Verify all exist
+        assert_eq!(
+            ProcurementService::find_documents_by_procurement(&state, proc_id)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            ProcurementService::find_milestones_by_procurement(&state, proc_id)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            ProcurementService::find_assets_by_procurement(&state, proc_id)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+
+        // Hard delete procurement (to trigger CASCADE)
+        let backend = state.db.get_database_backend();
+        let _ = state.db
+            .execute(sea_orm::Statement::from_sql_and_values(
+                backend,
+                "DELETE FROM procurements WHERE id = $1",
+                [proc_id.into()],
+            ))
+            .await;
+
+        // Verify cascade
+        assert!(
+            ProcurementService::find_documents_by_procurement(&state, proc_id)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            ProcurementService::find_milestones_by_procurement(&state, proc_id)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert!(ProcurementService::find_assets_by_procurement(&state, proc_id)
+            .await
+            .unwrap()
+            .is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_document_invalid_procurement() {
+        let state = get_test_state().await;
+        let fake_id = uuid::Uuid::new_v4();
+
+        let err = ProcurementService::add_document(
+            &state,
+            fake_id,
+            CreateProcurementDocumentInput {
+                identity: Some("test.pdf".to_string()),
+                url: "https://cdn.test/test.webp".to_string(),
+                meta: async_graphql::Json(serde_json::json!({
+                    "document_type": null,
+                    "file_size": 0,
+                    "mime_type": null,
+                    "uploaded_by": null,
+                })),
+            },
+        )
+        .await;
+        assert!(err.is_err());
+        assert!(err.unwrap_err().message.contains("Procurement not found"));
     }
 
     #[tokio::test]
     async fn test_activity_tracking() {
-        let db = get_test_db().await;
-        let (proc_id, _, state) = create_test_procurement(&db).await;
+        let state = get_test_state().await;
+        let (proc_id, _) = create_test_procurement(&state).await;
 
         // 1. Verify CREATE activity was logged
-        let activities = ActivityService::find_by_procurement(&db, proc_id)
+        let activities = ActivityService::find_by_procurement(&state, proc_id)
             .await
             .expect("Failed to fetch activities");
         assert!(
@@ -719,7 +724,7 @@ mod tests {
 
         // 2. Add a document — should log CREATE
         let doc = ProcurementService::add_document(
-            &db,
+            &state,
             proc_id,
             CreateProcurementDocumentInput {
                 identity: Some("Contract.pdf".to_string()),
@@ -737,7 +742,7 @@ mod tests {
 
         // 3. Add a milestone — should log CREATE
         let ms = ProcurementService::add_milestone(
-            &db,
+            &state,
             proc_id,
             CreateProcurementMilestoneInput {
                 name: "Planning".to_string(),
@@ -753,7 +758,7 @@ mod tests {
 
         // 4. Update milestone — should log UPDATE with field changes
         let ms_updated = ProcurementService::update_milestone(
-            &db,
+            &state,
             ms.id,
             UpdateProcurementMilestoneInput {
                 name: None,
@@ -769,7 +774,7 @@ mod tests {
 
         // 5. Add an asset — should log CREATE
         let _asset = ProcurementService::add_asset(
-            &db,
+            &state,
             proc_id,
             CreateProcurementAssetInput {
                 asset_name: "Router".to_string(),
@@ -782,12 +787,12 @@ mod tests {
         .expect("Failed to add asset");
 
         // 6. Delete document — should log DELETE
-        ProcurementService::delete_document(&db, doc.id)
+        ProcurementService::delete_document(&state, doc.id)
             .await
             .expect("Failed to delete doc");
 
         // 7. Fetch all activities — should have all tracked events
-        let activities = ActivityService::find_by_procurement(&db, proc_id)
+        let activities = ActivityService::find_by_procurement(&state, proc_id)
             .await
             .expect("Failed to fetch activities");
 

@@ -2,6 +2,8 @@
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade, fly, scale } from "svelte/transition";
     import { elasticOut } from "svelte/easing";
+    import { Upload } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
 
     let zoneEl = $state<HTMLElement | null>(null);
     let isMagnetic = $derived.by(() => {
@@ -40,21 +42,21 @@
             {#if uiState.stagedItems.length === 0}
                 <div class="empty-prompt" in:fade>
                     <div class="icon-wiggle">
-                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <Upload size={28} stroke-width={2.5} />
                     </div>
-                    <span>Drop to stage items</span>
+                    <span>{t('dropZone.dropHint') || 'Drop to stage items'}</span>
                 </div>
             {:else}
                 <div class="staged-content" in:scale={{ start: 0.9 }}>
                     <div class="count-pill">{uiState.stagedItems.length}</div>
                     <div class="meta">
-                        <span class="title">Items Staged</span>
-                        <span class="subtitle">Ready for action</span>
+                        <span class="title">{t('dropZone.title')}</span>
+                        <span class="subtitle">{t('dropZone.subtitle')}</span>
                     </div>
                     <div class="actions">
-                        <button class="btn-action primary" onclick={() => alert('Moving items...')}>Move</button>
-                        <button class="btn-action" onclick={() => alert('Copying items...')}>Copy</button>
-                        <button class="btn-action danger" onclick={() => uiState.clearStaging()}>Clear</button>
+                        <button class="btn-action primary" onclick={() => alert(t('dropZone.moving') || 'Moving items...')}>{t('dropZone.move') || 'Move'}</button>
+                        <button class="btn-action" onclick={() => alert(t('dropZone.copying') || 'Copying items...')}>{t('dropZone.copy') || 'Copy'}</button>
+                        <button class="btn-action danger" onclick={() => uiState.clearStaging()}>{t('dropZone.clear') || 'Clear'}</button>
                     </div>
                 </div>
             {/if}

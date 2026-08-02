@@ -74,6 +74,12 @@ pub fn run() {
             commands::procurement::save_procurement_sync,
             commands::sync::add_sync_history,
             commands::sync::list_sync_history,
+            commands::sticky_note::create_sticky_note,
+            commands::sticky_note::list_sticky_notes,
+            commands::sticky_note::update_sticky_note,
+            commands::sticky_note::delete_sticky_note,
+            commands::sticky_note::delete_all_sticky_notes,
+            commands::sticky_note::mark_sticky_note_stored,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

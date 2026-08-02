@@ -1,4 +1,5 @@
 use crate::features::activation::{ActivationService, PcFingerprint, Tier};
+use crate::features::auth::TokenGuard;
 use crate::features::chatbot::service::ChatbotService;
 use crate::features::chatbot::types::{ChatMessage, UploadedDocument, UploadedDocumentInput};
 use crate::AppState;
@@ -7,7 +8,7 @@ use async_graphql::{Context, Object, Result as FieldResult};
 #[derive(Default)]
 pub struct ChatbotQuery;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl ChatbotQuery {
     async fn chat_history(&self, ctx: &Context<'_>) -> FieldResult<Vec<ChatMessage>> {
         let state = ctx.data::<AppState>()?;
@@ -59,7 +60,7 @@ impl ChatbotQuery {
 #[derive(Default)]
 pub struct ChatbotMutation;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl ChatbotMutation {
     async fn save_document(
         &self,

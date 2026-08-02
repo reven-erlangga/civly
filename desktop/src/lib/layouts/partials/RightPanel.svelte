@@ -1,13 +1,27 @@
 <script lang="ts">
     import Expanded from "$lib/components/atoms/Expanded.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
-    import { Bell, Package, Pencil, Activity, Trash2, Info, RotateCw } from "@lucide/svelte";
-    import AssistantIndex from "../../../features/assistant/Index.svelte";
-    import { activityState } from "../../../features/activity-indicator/stores/activity-indicator.store.svelte";
-    import SyncHistoryModal from "../../../features/activity-indicator/components/SyncHistoryModal.svelte";
+    import { Bell, Activity, RotateCw } from "@lucide/svelte";
+    import AssistantIndex from "../../../features/ai/assistant/Index.svelte";
+    import { activityState } from "../../../features/core/activity-indicator/stores/activity-indicator.stores.svelte";
+    import SyncHistoryModal from "../../../features/core/activity-indicator/components/SyncHistoryModal.svelte";
     import Properties from "$lib/components/molecules/Properties.svelte";
+    import { t } from "$lib/utils/i18n";
 
     let showHistoryModal = $state(false);
+
+    let panelTitle = $derived(
+        uiState.showNotificationsPanel ? t('rightPanel.notifications') :
+        uiState.showAiAssistant ? t('rightPanel.aiAssistant') :
+        uiState.showActivityPanel ? t('rightPanel.activity') :
+        t('rightPanel.properties')
+    );
+
+    let panelSubtitle = $derived(
+        uiState.showNotificationsPanel ? t('rightPanel.notificationsDesc') :
+        uiState.showActivityPanel ? `${activityState.pending} ${t('rightPanel.pendingItems')}` :
+        ""
+    );
 
     function closeExpandedPanel() {
         if (uiState.showNotificationsPanel) {
@@ -20,35 +34,45 @@
             uiState.closeProperties();
         }
     }
+
+    function statusLabel(status: string) {
+        switch (status) {
+            case 'synced': return t('common.synced');
+            case 'syncing': return t('rightPanel.syncing');
+            case 'pending': return t('common.pending');
+            case 'error': return t('common.failed');
+            default: return t('common.pending');
+        }
+    }
 </script>
 
 <aside class="w-full h-full flex" class:visible={uiState.showProperties || uiState.showAiAssistant || uiState.showNotificationsPanel || uiState.showActivityPanel}>
     <Expanded
-        title={uiState.showNotificationsPanel ? "Notifikasi" : uiState.showAiAssistant ? "AI Assistant" : uiState.showActivityPanel ? "Activity" : "Properties"}
-        subtitle={uiState.showNotificationsPanel ? "Pesan dan Peringatan Sistem" : uiState.showActivityPanel ? `${activityState.pending} item pending` : ""}
+        title={panelTitle}
+        subtitle={panelSubtitle}
         onClose={closeExpandedPanel}
-        closeLabel="Close panel"
+        closeLabel={t('rightPanel.closePanel')}
     >
         {#snippet children()}
             <div class="flex-1 flex flex-col gap-8 overflow-y-auto no-scrollbar">
                 {#if uiState.showNotificationsPanel}
                     <div class="h-full flex flex-col items-center justify-center gap-5 text-(--text-dim) text-center p-10">
                         <Bell size="48" strokeWidth="1" opacity="0.2" />
-                        <p class="text-[13px] leading-[1.5]">Tidak ada notifikasi baru.</p>
+                        <p class="text-[13px] leading-[1.5]">{t('rightPanel.noNotifications')}</p>
                     </div>
                 {:else if uiState.showAiAssistant}
                     <AssistantIndex />
                 {:else if uiState.showActivityPanel}
                     <div class="flex items-center justify-between pb-2.5 border-b border-(--glass-border) shrink-0 w-full mb-3 px-1">
-                        <span class="text-[12px] font-extrabold text-(--text-dim) uppercase tracking-wider">Queue</span>
+                        <span class="text-[12px] font-extrabold text-(--text-dim) uppercase tracking-wider">{t('rightPanel.queue')}</span>
                         <button onclick={() => showHistoryModal = true} class="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[11px] font-extrabold border border-(--glass-border) bg-(--bg-card) text-(--accent) hover:bg-(--accent-dim) cursor-pointer transition-colors">
-                            <Activity size="13" /> Histories
+                            <Activity size="13" /> {t('rightPanel.history')}
                         </button>
                     </div>
                     {#if activityState.items.length === 0}
                         <div class="h-full flex flex-col items-center justify-center gap-5 text-(--text-dim) text-center p-10">
                             <RotateCw size="48" strokeWidth="1" opacity="0.2" />
-                            <p class="text-[13px] leading-[1.5]">Tidak ada aktivitas</p>
+                            <p class="text-[13px] leading-[1.5]">{t('rightPanel.noActivity')}</p>
                         </div>
                     {:else}
                         <div class="flex flex-col gap-1">
@@ -61,13 +85,7 @@
                                     <div class="flex flex-col gap-0.5 min-w-0 flex-1">
                                         <span class="text-[12px] font-semibold text-(--text-main) truncate">{item.name}</span>
                                         <span class="text-[10px] text-(--text-dim)">
-                                            {item.status === "synced"
-                                                ? "Tersimpan"
-                                                : item.status === "syncing"
-                                                  ? "Menyimpan..."
-                                                  : item.status === "error"
-                                                    ? "Gagal"
-                                                    : "Menunggu"}
+                                            {statusLabel(item.status)}
                                         </span>
                                         {#if item.error}
                                             <span class="text-[10px] text-[#ff3b30] mt-0.5">{item.error}</span>

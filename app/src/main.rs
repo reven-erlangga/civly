@@ -10,6 +10,9 @@ pub mod pagination;
 pub mod repository;
 pub mod services;
 
+#[cfg(test)]
+pub mod test_helpers;
+
 use rocket::serde::json::Json;
 
 // Shared AppState untuk seluruh endpoint
@@ -39,14 +42,47 @@ fn health() -> Json<serde_json::Value> {
     }))
 }
 
-// Rocket entrypoint/launch handler
-#[launch]
-async fn rocket() -> _ {
-    // Ambil URL Redis & Database dari env
+/// Build a Rocket instance from an AppState.
+pub fn build_rocket(state: AppState) -> rocket::Rocket<rocket::Build> {
+    let schema = async_graphql::Schema::build(
+        graphql::QueryRoot::default(),
+        graphql::MutationRoot::default(),
+        graphql::SubscriptionRoot::default(),
+    )
+    .data(state.clone())
+    .finish();
+
+    // Start background auto backup worker
+    features::backup::BackupService::start_background_worker(state.clone());
+
+    rocket::build()
+        .attach(cors::CORS)
+        .manage(state)
+        .manage(schema)
+        .mount(
+            "/",
+            routes![
+                index,
+                health,
+                cors::cors_preflight,
+                cors::cors_preflight_graphql,
+                graphql::graphql_handler,
+                graphql::graphql_playground,
+                graphql::graphql_ws,
+            ],
+        )
+        .mount("/", features::ticket::rest::routes())
+        .mount("/", features::activation::rest::routes())
+        .mount("/", features::chatbot::rest::routes())
+        .mount("/", features::upload::rest::routes())
+}
+
+/// Create AppState by connecting to all services.
+pub async fn create_app_state() -> AppState {
     let redis_url =
         std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string());
     let db_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@127.0.0.1:5432/civly_db".to_string());
+        .unwrap_or_else(|_| "postgres://postgres:postgres@127.0.0.1:5432/civly".to_string());
     let mongo_url =
         std::env::var("MONGO_URL").unwrap_or_else(|_| "mongodb://127.0.0.1:27017".to_string());
 
@@ -70,55 +106,33 @@ async fn rocket() -> _ {
         .await
         .expect("Failed to connect to MongoDB");
 
-    // Seed initial AI document
-    if let Err(e) =
-        features::chatbot::service::ChatbotService::seed_initial_ai_document(&mongo_client).await
-    {
-        rocket::error!("Failed to seed initial-ai.md document: {:?}", e);
-    }
-
-    // Jalankan migrasi database
-    run_migrations(&db_pool).await;
-
-    let app_state = AppState {
+    AppState {
         redis_client,
         cache,
         db,
         db_pool,
         mongo_client,
-    };
+    }
+}
 
-    let schema = async_graphql::Schema::build(
-        graphql::QueryRoot::default(),
-        graphql::MutationRoot::default(),
-        graphql::SubscriptionRoot::default(),
+// Rocket entrypoint/launch handler
+#[launch]
+async fn rocket() -> _ {
+    let app_state = create_app_state().await;
+
+    // Seed initial AI document
+    if let Err(e) = features::chatbot::service::ChatbotService::seed_initial_ai_document(
+        &app_state.mongo_client,
     )
-    .data(app_state.clone())
-    .finish();
+    .await
+    {
+        rocket::error!("Failed to seed initial-ai.md document: {:?}", e);
+    }
 
-    // Start background auto backup worker
-    features::backup::BackupService::start_background_worker(app_state.clone());
+    // Jalankan migrasi database
+    run_migrations(&app_state.db_pool).await;
 
-    rocket::build()
-        .attach(cors::CORS)
-        .manage(app_state)
-        .manage(schema)
-        .mount(
-            "/",
-            routes![
-                index,
-                health,
-                cors::cors_preflight,
-                cors::cors_preflight_graphql,
-                graphql::graphql_handler,
-                graphql::graphql_playground,
-                graphql::graphql_ws,
-            ],
-        )
-        .mount("/", features::ticket::rest::routes())
-        .mount("/", features::activation::rest::routes())
-        .mount("/", features::chatbot::rest::routes())
-        .mount("/", features::upload::rest::routes())
+    build_rocket(app_state)
 }
 
 /// Run database migrations using sqlx's built-in migration runner.

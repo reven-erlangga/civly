@@ -6,6 +6,9 @@ pub mod types;
 mod tests;
 
 use crate::features::activity::{Activity, ActivityService};
+use crate::features::auth::token::verify_access_token;
+use crate::features::auth::AuthBearer;
+use crate::features::auth::TokenGuard;
 use crate::idempotency::IdempotencyKey;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -23,19 +26,37 @@ pub use types::{
     UpdateProcurementMilestoneInput,
 };
 
-fn resolve_admin(ctx: &Context<'_>) -> AdminUser {
-    ctx.data::<AdminUser>().cloned().unwrap_or(AdminUser {
-        id: uuid::Uuid::nil(),
-        username: "system".into(),
-        client_id: None,
-        role: "superadmin".into(),
-    })
+fn resolve_admin(ctx: &Context<'_>) -> FieldResult<AdminUser> {
+    // Try to get AdminUser from context (injected by REST handler)
+    if let Ok(admin) = ctx.data::<AdminUser>() {
+        return Ok(admin.clone());
+    }
+
+    // Try to extract from JWT in context (for GraphQL requests)
+    if let Ok(auth) = ctx.data::<AuthBearer>() {
+        if let Some(ref bearer) = auth.0 {
+            if let Some(token) = bearer.strip_prefix("Bearer ") {
+                if let Some(claims) = verify_access_token(token) {
+                    return Ok(AdminUser {
+                        id: claims.sub,
+                        username: format!("license-{}", claims.sub),
+                        client_id: None,
+                        role: "superadmin".into(),
+                    });
+                }
+            }
+        }
+    }
+
+    Err(async_graphql::Error::new(
+        "Authentication required. Provide Authorization header.",
+    ))
 }
 
 #[derive(Default)]
 pub struct ProcurementQuery;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl ProcurementQuery {
     async fn client_types(&self, ctx: &Context<'_>) -> FieldResult<Vec<ClientType>> {
         let state = ctx.data::<AppState>()?;
@@ -59,7 +80,7 @@ impl ProcurementQuery {
 
     async fn procurements(&self, ctx: &Context<'_>) -> FieldResult<Vec<Procurement>> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_all_procurements(state, &admin_user).await
     }
 
@@ -69,7 +90,7 @@ impl ProcurementQuery {
         id: uuid::Uuid,
     ) -> FieldResult<Procurement> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, id).await
     }
 
@@ -89,7 +110,7 @@ impl ProcurementQuery {
         procurement_id: uuid::Uuid,
     ) -> FieldResult<Vec<ProcurementDocument>> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ProcurementService::find_documents_by_procurement(state, procurement_id).await
     }
@@ -100,7 +121,7 @@ impl ProcurementQuery {
         procurement_id: uuid::Uuid,
     ) -> FieldResult<Vec<ProcurementMilestone>> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ProcurementService::find_milestones_by_procurement(state, procurement_id).await
     }
@@ -111,7 +132,7 @@ impl ProcurementQuery {
         procurement_id: uuid::Uuid,
     ) -> FieldResult<Vec<ProcurementAsset>> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ProcurementService::find_assets_by_procurement(state, procurement_id).await
     }
@@ -122,7 +143,7 @@ impl ProcurementQuery {
         procurement_id: uuid::Uuid,
     ) -> FieldResult<Vec<Activity>> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ActivityService::find_by_procurement(state, procurement_id)
             .await
@@ -133,7 +154,7 @@ impl ProcurementQuery {
 #[derive(Default)]
 pub struct ProcurementMutation;
 
-#[Object]
+#[Object(guard = "TokenGuard::new()")]
 impl ProcurementMutation {
     async fn create_client_type(
         &self,
@@ -186,7 +207,7 @@ impl ProcurementMutation {
         input: CreateProcurementInput,
     ) -> FieldResult<Procurement> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         let idempotency = ctx.data::<IdempotencyKey>()?;
 
         if let Some(ref key) = idempotency.0 {
@@ -223,7 +244,7 @@ impl ProcurementMutation {
         input: UpdateProcurementInput,
     ) -> FieldResult<Procurement> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::update_procurement(state, &admin_user, id, input).await
     }
 
@@ -233,7 +254,7 @@ impl ProcurementMutation {
         id: uuid::Uuid,
     ) -> FieldResult<Procurement> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::delete_procurement(state, &admin_user, id).await
     }
 
@@ -244,7 +265,7 @@ impl ProcurementMutation {
         input: CreateProcurementDocumentInput,
     ) -> FieldResult<ProcurementDocument> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ProcurementService::add_document(state, procurement_id, input).await
     }
@@ -265,7 +286,7 @@ impl ProcurementMutation {
         input: CreateProcurementMilestoneInput,
     ) -> FieldResult<ProcurementMilestone> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ProcurementService::add_milestone(state, procurement_id, input).await
     }
@@ -296,7 +317,7 @@ impl ProcurementMutation {
         input: CreateProcurementAssetInput,
     ) -> FieldResult<ProcurementAsset> {
         let state = ctx.data::<AppState>()?;
-        let admin_user = resolve_admin(ctx);
+        let admin_user = resolve_admin(ctx)?;
         ProcurementService::find_procurement_by_id(state, &admin_user, procurement_id).await?;
         ProcurementService::add_asset(state, procurement_id, input).await
     }

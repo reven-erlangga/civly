@@ -1,5 +1,6 @@
 <script lang="ts">
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { t } from "$lib/utils/i18n";
 
     interface Props {
         item?: any;
@@ -19,7 +20,7 @@
     <div class="flex flex-col gap-8 w-full">
         <!-- Identity Card -->
         <div class="flex flex-col gap-4">
-            <span class="text-[10px] font-extrabold text-(--text-dim) uppercase tracking-wider">Identitas</span>
+            <span class="text-[10px] font-extrabold text-(--text-dim) uppercase tracking-wider">{t('properties.identity')}</span>
             <div class="flex items-center gap-4 p-4 bg-(--bg-card) border border-(--glass-border) rounded-[12px]">
                 <div class="w-11 h-11 bg-(--accent-dim) rounded-[12px] flex items-center justify-center shrink-0">
                     <DynamicIcon name="m-project" size={20} />
@@ -35,41 +36,41 @@
 
         <!-- Details Grid -->
         <div class="flex flex-col gap-4">
-            <span class="text-[10px] font-extrabold text-(--text-dim) uppercase tracking-wider">Informasi Detail</span>
+            <span class="text-[10px] font-extrabold text-(--text-dim) uppercase tracking-wider">{t('properties.detailInfo')}</span>
             <div class="flex flex-col gap-3">
                 {#if item.description}
                     <div class="flex flex-col items-start gap-1">
-                        <span class="text-[12px] text-(--text-dim)">Deskripsi</span>
+                        <span class="text-[12px] text-(--text-dim)">{t('properties.description')}</span>
                         <span class="text-[12px] font-semibold text-(--text-main) text-justify break-all leading-normal opacity-90">{item.description}</span>
                     </div>
                 {/if}
                 {#if item.user || item.officer?.name || item.manager?.name}
                     <div class="flex justify-between items-baseline">
-                        <span class="text-[12px] text-(--text-dim)">Penanggung Jawab</span>
+                        <span class="text-[12px] text-(--text-dim)">{t('properties.personInCharge')}</span>
                         <span class="text-[12px] font-semibold text-(--text-main)">{item.user || item.officer?.name || item.manager?.name || 'None'}</span>
                     </div>
                 {/if}
                 {#if item.status}
                     <div class="flex justify-between items-baseline">
-                        <span class="text-[12px] text-(--text-dim)">Status</span>
+                        <span class="text-[12px] text-(--text-dim)">{t('properties.status')}</span>
                         <span class="font-extrabold uppercase text-[10px] px-2 py-0.5 rounded-[20px]" style={getStatusStyle(item.status)}>{item.status}</span>
                     </div>
                 {/if}
                 {#if item.priority}
                     <div class="flex justify-between items-baseline">
-                        <span class="text-[12px] text-(--text-dim)">Prioritas</span>
+                        <span class="text-[12px] text-(--text-dim)">{t('properties.priority')}</span>
                         <span class="text-[12px] font-semibold text-(--text-main)">{item.priority}</span>
                     </div>
                 {/if}
                 {#if item.budget || item.value}
                     <div class="flex justify-between items-baseline">
-                        <span class="text-[12px] text-(--text-dim)">Budget / Nilai</span>
+                        <span class="text-[12px] text-(--text-dim)">{t('properties.budget')}</span>
                         <span class="text-[12px] font-semibold text-(--text-main)">{item.budget || item.value}</span>
                     </div>
                 {/if}
                 {#if item.deadline || item.dueDate}
                     <div class="flex justify-between items-baseline">
-                        <span class="text-[12px] text-(--text-dim)">Tenggat Waktu</span>
+                        <span class="text-[12px] text-(--text-dim)">{t('properties.deadline')}</span>
                         <span class="text-[12px] font-semibold text-(--text-main)">{item.deadline || item.dueDate}</span>
                     </div>
                 {/if}
@@ -80,7 +81,7 @@
 
         <!-- Lifecycle Actions -->
         <div class="flex flex-col gap-4">
-            <span class="text-[10px] font-extrabold text-(--text-dim) uppercase tracking-wider">Aksi Proyek</span>
+            <span class="text-[10px] font-extrabold text-(--text-dim) uppercase tracking-wider">{t('properties.actions')}</span>
             <div class="flex flex-col gap-2">
                 <button class="w-full flex items-center gap-2.5 p-3 bg-(--accent) border border-(--accent) rounded-[10px] text-[13px] font-semibold text-white text-left transition-all hover:bg-(--accent)/90 hover:-translate-y-[1px] cursor-pointer">
                     <DynamicIcon name="m-pencil" size={14} />

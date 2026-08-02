@@ -35,9 +35,3 @@
     {/each}
   </div>
 </div>
-
-<style>
-  .virtual-list {
-    /* optional custom styling */
-  }
-</style>

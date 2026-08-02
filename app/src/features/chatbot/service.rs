@@ -221,7 +221,7 @@ pub struct ChatbotService;
 
 impl ChatbotService {
     pub async fn seed_initial_ai_document(mongo_client: &mongodb::Client) -> FieldResult<()> {
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
         let doc_collection = db.collection::<BsonDocument>("documents");
         let chunks_collection = db.collection::<BsonDocument>("document_chunks");
 
@@ -275,7 +275,7 @@ impl ChatbotService {
     }
 
     pub async fn get_chat_history(mongo_client: &mongodb::Client) -> FieldResult<Vec<ChatMessage>> {
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
         let history_collection = db.collection::<BsonDocument>("chat_history");
 
         use mongodb::options::FindOptions;
@@ -310,7 +310,7 @@ impl ChatbotService {
     pub async fn get_documents(
         mongo_client: &mongodb::Client,
     ) -> FieldResult<Vec<UploadedDocument>> {
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
         let collection = db.collection::<BsonDocument>("documents");
 
         use mongodb::options::FindOptions;
@@ -359,7 +359,7 @@ impl ChatbotService {
         mongo_client: &mongodb::Client,
         doc_data: UploadedDocumentInput,
     ) -> FieldResult<bool> {
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
 
         let doc_collection = db.collection::<BsonDocument>("documents");
         let doc_to_insert = doc! {
@@ -422,7 +422,7 @@ impl ChatbotService {
         file_name: String,
         content: String,
     ) -> FieldResult<crate::features::chatbot::rest::TrainDocumentResponse> {
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
         let file_id = uuid::Uuid::new_v4().to_string();
 
         let doc_collection = db.collection::<BsonDocument>("documents");
@@ -479,7 +479,7 @@ impl ChatbotService {
         mongo_client: &mongodb::Client,
         message: String,
     ) -> FieldResult<String> {
-        let db = mongo_client.database("civly_chatbot");
+        let db = mongo_client.database("civly");
 
         let history_collection = db.collection::<BsonDocument>("chat_history");
         let user_msg_doc = doc! {

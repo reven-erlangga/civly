@@ -27,6 +27,7 @@
     import { cubicIn, cubicOut } from "svelte/easing";
     import { onDestroy } from "svelte";
     import type { Snippet } from "svelte";
+import { X } from "@lucide/svelte";
 
     function portal(node: HTMLElement) {
         document.body.appendChild(node);
@@ -161,9 +162,7 @@
                             onclick={onClose}
                             aria-label="Close modal"
                         >
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
-                                <path d="M18 6L6 18M6 6l12 12"></path>
-                            </svg>
+                            <X size={18} />
                         </button>
                     {/if}
                 </div>

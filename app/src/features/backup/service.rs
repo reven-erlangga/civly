@@ -237,21 +237,3 @@ impl BackupService {
         });
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Tests require a running PostgreSQL with DATABASE_URL set.
-    // run_backup now expects &AppState with a valid sea_orm::DatabaseConnection.
-    // Uncomment and configure as needed.
-    //
-    // #[rocket::async_test]
-    // async fn test_backup_and_restore_flow() {
-    //     use sea_orm::Database;
-    //     let db_url = std::env::var("DATABASE_URL")
-    //         .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly_db".to_string());
-    //     let db = Database::connect(&db_url).await.unwrap();
-    //     // ...
-    // }
-}

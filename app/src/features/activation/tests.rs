@@ -3,11 +3,11 @@ mod tests {
     use crate::features::activation::service::ActivationService;
     use crate::features::activation::{CreateLicenseKeyInput, Tier};
     use crate::AppState;
-    use sea_orm::{Statement, TryGetable};
+    use sea_orm::{ConnectionTrait, Statement, TryGetable};
 
     async fn get_test_state() -> AppState {
         let db_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://postgres:postgres@db:5432/civly_db".to_string());
+            .unwrap_or_else(|_| "postgres://postgres:postgres@db:5432/civly".to_string());
 
         if let Some(pos) = db_url.rfind('/') {
             let base_url = &db_url[..pos + 1];
@@ -41,6 +41,7 @@ mod tests {
             .await
             .expect("Failed to connect to test DB");
 
+        // Drop check constraint that causes issues
         let _ = db
             .execute(Statement::from_string(
                 db.get_database_backend(),
@@ -48,14 +49,19 @@ mod tests {
             ))
             .await;
 
-        // Run migrations manually
-        let _ = crate::run_migrations(&db).await;
+        // Run sqlx migrations
+        let db_pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .connect(&db_url)
+            .await
+            .expect("Failed to connect PgPool for test migrations");
+        crate::run_migrations(&db_pool).await;
 
         let redis_client = redis::Client::open(
             std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string()),
         )
         .expect("Failed to create redis client");
-        let cache = crate::services::redis::CacheClient::new(redis_client.clone());
+        let cache = crate::services::redis::CacheClient::from_env();
         let mongo_client = mongodb::Client::with_uri_str(
             std::env::var("MONGO_URI").unwrap_or_else(|_| "mongodb://localhost:27017".to_string()),
         )
@@ -66,7 +72,7 @@ mod tests {
             redis_client,
             cache,
             db,
-            db_pool: todo!(),
+            db_pool,
             mongo_client,
         }
     }
@@ -129,7 +135,7 @@ mod tests {
             Tier::Subscription
         );
 
-        // 4. Re-activate with same fingerprint → success (update tracking)
+        // 4. Re-activate with same fingerprint -> success (update tracking)
         let act2 = ActivationService::activate_license(
             &state,
             lk.code.clone(),
@@ -141,7 +147,7 @@ mod tests {
         .expect("Failed to re-activate");
         assert_eq!(act2.status, "success");
 
-        // 5. Different fingerprint → rejected
+        // 5. Different fingerprint -> rejected
         let act3 = ActivationService::activate_license(
             &state,
             lk.code.clone(),
@@ -154,7 +160,7 @@ mod tests {
         assert_eq!(act3.status, "failed");
         assert_eq!(act3.error_code, Some("key_already_bound".to_string()));
 
-        // 6. Heartbeat — matching fingerprint
+        // 6. Heartbeat - matching fingerprint
         let hb1 = ActivationService::heartbeat_license(
             &state,
             lk.code.clone(),
@@ -166,7 +172,7 @@ mod tests {
         .expect("Failed heartbeat");
         assert_eq!(hb1.status, "success");
 
-        // Heartbeat — wrong fingerprint
+        // Heartbeat - wrong fingerprint
         let hb2 = ActivationService::heartbeat_license(
             &state,
             lk.code.clone(),
@@ -236,7 +242,8 @@ mod tests {
         let api_key = "test_rest_api_key_123";
         std::env::set_var("CLIENT_MANAGEMENT_API_KEY", api_key);
 
-        let rocket_inst = crate::rocket().await;
+        let state = get_test_state().await;
+        let rocket_inst = crate::build_rocket(state);
         let client = Client::tracked(rocket_inst)
             .await
             .expect("valid rocket client");

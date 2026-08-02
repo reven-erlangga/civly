@@ -12,7 +12,41 @@ pub fn get_windows_system_info() -> Option<WindowsSystemInfo> {
         $battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue;
         $baseboard = Get-CimInstance Win32_BaseBoard;
         $csprod = Get-CimInstance Win32_ComputerSystemProduct;
+
+        # Try multiple methods to find the actual wallpaper file
+        $wp = $null;
+
+        # Method 1: Registry key (standard)
         $wp = (Get-ItemProperty -Path 'HKCU:\Control Panel\Desktop\' -Name Wallpaper -ErrorAction SilentlyContinue).Wallpaper;
+        if ($wp -and (Test-Path $wp)) { $found = $wp } else { $found = $null }
+
+        # Method 2: TranscodedWallpaper (Windows 10/11 stores actual wallpaper here)
+        if (-not $found) {
+            $roamingTheme = [Environment]::GetFolderPath('ApplicationData') + '\Microsoft\Windows\Themes';
+            $twp = $roamingTheme + '\TranscodedWallpaper';
+            if (Test-Path $twp) { $found = $twp }
+        }
+
+        # Method 3: Cached theme files (hash-named files)
+        if (-not $found) {
+            $cacheDir = [Environment]::GetFolderPath('LocalApplicationData') + '\Microsoft\Windows\Themes\CachedFiles';
+            if (Test-Path $cacheDir) {
+                $cached = Get-ChildItem -Path $cacheDir -Recurse -Include '*.jpg','*.jpeg','*.png' -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending |
+                    Select-Object -First 1;
+                if ($cached) { $found = $cached.FullName }
+            }
+        }
+
+        # Method 4: Slideshow files
+        if (-not $found) {
+            $slideshow = Get-ItemProperty -Path 'HKCU:\Control Panel\Desktop\' -Name slideshowFiles -ErrorAction SilentlyContinue;
+            if ($slideshow -and $slideshow.slideshowFiles) {
+                $files = $slideshow.slideshowFiles -split '|' | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1;
+                if ($files) { $found = $files }
+            }
+        }
+
         @{
             cpu_model = if ($cpu) { $cpu.Name } else { $null };
             cpu_id = if ($cpu) { $cpu.ProcessorId } else { $null };
@@ -22,7 +56,7 @@ pub fn get_windows_system_info() -> Option<WindowsSystemInfo> {
             machine_uuid = if ($csprod) { $csprod.UUID } else { $null };
             motherboard_serial = if ($baseboard) { $baseboard.SerialNumber } else { $null };
             device_type = if ($battery) { 'laptop' } else { 'desktop' };
-            wallpaper_path = if ($wp) { $wp } else { $null }
+            wallpaper_path = if ($found) { $found } else { $null }
         } | ConvertTo-Json -Compress
     "#;
 
@@ -49,15 +83,19 @@ pub fn get_wallpaper_base64(wallpaper_path: &str) -> Option<String> {
     }
 
     let meta = std::fs::metadata(path).ok()?;
-    if meta.len() > 5 * 1024 * 1024 {
+    // Allow up to 10MB for high-res wallpapers
+    if meta.len() > 10 * 1024 * 1024 {
         return None;
     }
 
     let bytes = std::fs::read(path).ok()?;
-    let mime = match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    let mime = match ext.as_str() {
         "png" => "image/png",
         "gif" => "image/gif",
-        _ => "image/jpeg",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        _ => "image/jpeg", // jpg, jpeg, or no extension (TranscodedWallpaper has no ext)
     };
     Some(format!(
         "data:{};base64,{}",

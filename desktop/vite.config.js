@@ -23,6 +23,38 @@ if (origTransform) {
 export default defineConfig(async () => ({
   plugins: [tailwindPlugin, sveltekit()],
 
+  // https://vitest.dev/config/
+  test: {
+    include: ["src/**/*.{test,spec}.{js,ts}"],
+    environment: "jsdom",
+    setupFiles: ["src/shared/test/setup.ts"],
+    resolve: {
+      conditions: ["browser"],
+    },
+    server: {
+      deps: {
+        inline: [
+          "svelte",
+          "svelte/transition",
+          "svelte/easing",
+          "svelte/internal",
+          "@sveltejs/kit",
+          "@sveltejs/vite-plugin-svelte",
+        ],
+      },
+    },
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json"],
+      include: ["src/**/*.{ts,svelte}"],
+      exclude: ["src/**/*.{test,spec}.ts", "src/**/*.graphql.ts", "src-tauri/**"],
+    },
+  },
+
+  resolve: {
+    conditions: ["browser"],
+  },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

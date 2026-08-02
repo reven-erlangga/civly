@@ -1,1 +1,1 @@
-export { themeState } from "../../features/theme/stores/theme.svelte";
+export { themeState } from "../../features/core/theme/stores/theme.svelte";

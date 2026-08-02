@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use rusqlite::Connection;
 
 use crate::error::CommandError;
+use crate::models::sticky_note::{CreateStickyNotePayload, StickyNote, UpdateStickyNotePayload};
 use crate::models::sync::SyncItem;
 
 pub struct LocalDb {
@@ -102,6 +103,17 @@ impl LocalDb {
                 status TEXT NOT NULL,
                 error_message TEXT DEFAULT NULL,
                 created_at TEXT DEFAULT (datetime('now'))
+            );
+            
+            CREATE TABLE IF NOT EXISTS sticky_notes (
+                id TEXT PRIMARY KEY,
+                pc_fingerprint TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL DEFAULT '',
+                content TEXT NOT NULL DEFAULT '',
+                color TEXT DEFAULT '',
+                is_store INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now')),
+                updated_at TEXT DEFAULT (datetime('now'))
             );",
         )
                 .expect("Migration failed");
@@ -194,6 +206,100 @@ impl LocalDb {
             map.insert(k, v);
         }
         Ok(map)
+    }
+
+    // ---- Sticky Notes CRUD ---- //
+
+    pub fn create_sticky_note(
+        &self,
+        input: &CreateStickyNotePayload,
+        fingerprint: &str,
+    ) -> Result<StickyNote, CommandError> {
+        let id = input.id.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "INSERT INTO sticky_notes (id, pc_fingerprint, title, content, color, is_store) VALUES (?1, ?2, ?3, ?4, ?5, 0)",
+            rusqlite::params![
+                id,
+                fingerprint,
+                input.title,
+                input.content,
+                input.color.as_deref().unwrap_or(""),
+            ],
+        )?;
+        Ok(StickyNote {
+            id,
+            pc_fingerprint: fingerprint.to_string(),
+            title: input.title.clone(),
+            content: input.content.clone(),
+            color: input.color.clone(),
+            is_store: false,
+            created_at: None,
+            updated_at: None,
+        })
+    }
+
+    pub fn list_sticky_notes(&self, fingerprint: &str) -> Result<Vec<StickyNote>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, pc_fingerprint, title, content, color, is_store, created_at, updated_at FROM sticky_notes WHERE pc_fingerprint = ?1 ORDER BY created_at DESC"
+        )?;
+        let rows = stmt.query_map(rusqlite::params![fingerprint], |row| {
+            Ok(StickyNote {
+                id: row.get(0)?,
+                pc_fingerprint: row.get(1)?,
+                title: row.get(2)?,
+                content: row.get(3)?,
+                color: row.get(4)?,
+                is_store: row.get::<_, i32>(5)? != 0,
+                created_at: row.get(6)?,
+                updated_at: row.get(7)?,
+            })
+        })?;
+        let mut notes = Vec::new();
+        for row in rows {
+            notes.push(row?);
+        }
+        Ok(notes)
+    }
+
+    pub fn update_sticky_note(
+        &self,
+        id: &str,
+        input: &UpdateStickyNotePayload,
+    ) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE sticky_notes SET title = COALESCE(?1, title), content = COALESCE(?2, content), color = COALESCE(?3, color), updated_at = datetime('now') WHERE id = ?4",
+            rusqlite::params![
+                input.title,
+                input.content,
+                input.color,
+                id,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_sticky_note(&self, id: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute("DELETE FROM sticky_notes WHERE id = ?1", rusqlite::params![id])?;
+        Ok(())
+    }
+
+    pub fn delete_all_sticky_notes(&self, fingerprint: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute("DELETE FROM sticky_notes WHERE pc_fingerprint = ?1", rusqlite::params![fingerprint])?;
+        Ok(())
+    }
+
+    pub fn mark_sticky_note_stored(&self, id: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE sticky_notes SET is_store = 1 WHERE id = ?1",
+            rusqlite::params![id],
+        )?;
+        Ok(())
     }
 
     pub fn add_sync_history(

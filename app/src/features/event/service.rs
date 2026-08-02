@@ -2,6 +2,7 @@ use super::types::{CreateEventInput, Event};
 use crate::entity::event;
 use crate::features::activity::service::{ActivityLoggable, ActivityService};
 use crate::AppState;
+use redis::AsyncCommands;
 use sea_orm::*;
 
 pub trait Eventable {
@@ -25,9 +26,43 @@ pub struct EventService;
 impl EventService {
     pub async fn create(
         state: &AppState,
+        idempotency_key: Option<&str>,
         input: CreateEventInput,
     ) -> Result<Event, sea_orm::DbErr> {
-        let id = uuid::Uuid::new_v4();
+        // Redis-based idempotency check (best-effort, non-blocking)
+        if let Some(key) = idempotency_key {
+            let cache_key = format!("idempotency:event:{}", key);
+            if let Ok(mut conn) = state.redis_client.get_multiplexed_tokio_connection().await {
+                let cached_val: Result<String, redis::RedisError> = conn.get(&cache_key).await;
+                if let Ok(json_str) = cached_val {
+                    if let Ok(cached_event) = serde_json::from_str::<Event>(&json_str) {
+                        return Ok(cached_event);
+                    }
+                }
+            }
+        }
+
+        // Idempotency: if client provided an ID, check if entity already exists
+        let id = match input.id {
+            Some(client_id) => {
+                let existing = event::Entity::find_by_id(client_id)
+                    .one(&state.db)
+                    .await?;
+                if let Some(existing_event) = existing {
+                    return Ok(Event {
+                        id: existing_event.id,
+                        title: existing_event.title,
+                        description: existing_event.description,
+                        event_date: existing_event.event_date,
+                        project_id: existing_event.project_id,
+                        created_at: Some(existing_event.created_at),
+                    });
+                }
+                client_id
+            }
+            None => uuid::Uuid::new_v4(),
+        };
+
         let now = chrono::Utc::now();
         let model = event::ActiveModel {
             id: Set(id),
@@ -47,6 +82,17 @@ impl EventService {
             project_id: result.project_id,
             created_at: Some(result.created_at),
         };
+
+        // Cache for idempotency (24h TTL)
+        if let Some(key) = idempotency_key {
+            let cache_key = format!("idempotency:event:{}", key);
+            if let Ok(mut conn) = state.redis_client.get_multiplexed_tokio_connection().await {
+                if let Ok(json_str) = serde_json::to_string(&event) {
+                    let _: Result<(), redis::RedisError> =
+                        conn.set_ex(&cache_key, json_str, 86400).await;
+                }
+            }
+        }
 
         ActivityService::log_create(state, &event).await.ok();
         Ok(event)

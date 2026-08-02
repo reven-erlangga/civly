@@ -16,6 +16,8 @@ pub mod activation;
 pub mod auth;
 pub mod banner;
 pub mod sticky_note;
+pub mod search;
+pub mod project;
 
 
 

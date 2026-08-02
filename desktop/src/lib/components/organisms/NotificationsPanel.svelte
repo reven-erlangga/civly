@@ -1,6 +1,8 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui.svelte";
     import { fly } from "svelte/transition";
+    import { X } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
 </script>
 
 <div
@@ -11,30 +13,17 @@
 >
     <div class="panel-header">
         <div class="title-section">
-            <span class="panel-title">Notifikasi</span>
-            <span class="panel-subtitle">Pesan dan Peringatan Sistem</span>
+            <span class="panel-title">{t('notifications.title')}</span>
+            <span class="panel-subtitle">{t('notifications.subtitle')}</span>
         </div>
         <button class="close-btn" onclick={() => uiState.toggleNotificationsPanel()}>
-            <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                ><line x1="18" y1="6" x2="6" y2="18"></line><line
-                    x1="6"
-                    y1="6"
-                    x2="18"
-                    y2="18"
-                ></line></svg
-            >
+            <X size={18} />
         </button>
     </div>
 
     <div class="panel-content">
         <!-- Konten notifikasi akan muncul di sini -->
-        <p class="empty-state">Tidak ada notifikasi baru.</p>
+        <p class="empty-state">{t('notifications.empty')}</p>
     </div>
 </div>
 

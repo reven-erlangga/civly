@@ -1,0 +1,165 @@
+import type { FormStatus } from "@shared/type/response.type";
+
+export interface Contact {
+  id: string;
+  censored: string;
+  encrypted?: string;
+  type: string;
+  createdAt?: string;
+}
+
+export interface Officer {
+  id: string;
+  name: string;
+  title?: string;
+  division?: string;
+  emailContactId?: string;
+  phoneContactId?: string;
+  email?: Contact | null;
+  phone?: Contact | null;
+  nipIdentifierId?: string;
+  createdAt?: string;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  clientTypeId?: string;
+  createdAt?: string;
+}
+
+export enum ProcurementPriority {
+  Low = "Low",
+  Medium = "Medium",
+  High = "High",
+}
+
+export enum ProcurementStatus {
+  Draft = "Draft",
+  Active = "Active",
+  Completed = "Completed",
+  Cancelled = "Cancelled",
+}
+
+export interface Procurement {
+  id: string;
+  code: string;
+  serviceProvider?: string;
+  name: string;
+  description?: string;
+  budget: number;
+  deadline?: string;
+  status: ProcurementStatus;
+  priority: ProcurementPriority;
+  officerId?: string;
+  officer?: Officer | null;
+  clientId?: string;
+  client?: Client | null;
+  procurementTypeId?: string;
+  procurementFormId?: string;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateProcurementInput {
+  name: string;
+  description?: string;
+  budget: number;
+  deadline?: string;
+  priority?: ProcurementPriority;
+  officerName?: string;
+  officerTitle?: string;
+  officerPhone?: string;
+  officerEmail?: string;
+  clientId?: string;
+}
+
+export interface UpdateProcurementInput {
+  name?: string;
+  description?: string;
+  budget?: number;
+  deadline?: string;
+  priority?: ProcurementPriority;
+  status?: ProcurementStatus;
+  officerName?: string;
+  officerTitle?: string;
+  officerPhone?: string;
+  officerEmail?: string;
+  notes?: string;
+}
+
+// GraphQL response types
+export interface ListProcurementsData {
+  procurements: Procurement[];
+}
+
+export interface GetProcurementData {
+  procurementDetail: Procurement;
+}
+
+export interface GetProcurementVariables {
+  id: string;
+}
+
+export interface CreateProcurementData {
+  createProcurement: Procurement;
+}
+
+export interface CreateProcurementVariables {
+  input: CreateProcurementInput;
+}
+
+export interface UpdateProcurementData {
+  updateProcurement: Procurement;
+}
+
+export interface UpdateProcurementVariables {
+  id: string;
+  input: UpdateProcurementInput;
+}
+
+export interface ProcurementMilestone {
+  id: string;
+  procurementId: string;
+  name: string;
+  description?: string;
+  targetDate?: string;
+  actualDate?: string;
+  progress?: number;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Store state types
+export interface ProcurementListState {
+  data: Procurement[];
+  selected: Procurement | null;
+  meta: {
+    loading: boolean;
+    message: string;
+    status: FormStatus;
+  };
+  error: string | null;
+}
+
+export interface ProcurementFormState {
+  data: {
+    id?: string;
+    name: string;
+    description: string;
+    budget: number;
+    deadline: string;
+    priority: ProcurementPriority;
+    // Officer fields
+    officerName: string;
+    officerTitle: string;
+    officerPhone: string;
+    officerEmail: string;
+  };
+  step: number;
+  errors: Record<string, string>;
+  status: FormStatus;
+  message: string;
+}

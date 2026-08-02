@@ -3,6 +3,8 @@
     import Button from "$lib/components/atoms/Button.svelte";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import EmptyState from "$lib/components/atoms/EmptyState.svelte";
+    import { Check } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
 
     interface TaskItem { id: string; name: string; completed: boolean; }
     let { tasks = [] as TaskItem[], onToggle = (_id: string) => {}, onAddTask = () => {}, onContextMenu = (_e: MouseEvent, _task: TaskItem) => {}, title = "Tasks" } = $props<{
@@ -32,7 +34,7 @@
                 <span class="absolute inset-0 flex items-center justify-center text-[9px] font-extrabold text-(--text-dim)">{progress}%</span>
             </div>
             <!-- Add Task Button -->
-            <Button variant="ghost" size="sm" onclick={onAddTask} title="Add Task">
+            <Button variant="ghost" size="sm" onclick={onAddTask} title={t('taskList.addTask')}>
                 <DynamicIcon name="m-edit" size={14} />
             </Button>
         </div>
@@ -48,7 +50,7 @@
                     >
                         <div class="w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-colors" class:bg-(--accent)!={task.completed} class:border-(--accent)!={task.completed} class:border-(--glass-border)!={!task.completed}>
                             {#if task.completed}
-                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                                <Check size={12} color="white" stroke-width={3} />
                             {/if}
                         </div>
                         <span class="text-[13px] font-bold text-(--text-main)" class:line-through={task.completed} class:opacity-50={task.completed}>{task.name}</span>
@@ -59,8 +61,8 @@
         {:else}
             <EmptyState
                 icon="m-info"
-                title="Belum Ada Tugas"
-                subtitle="Tambahkan tugas baru untuk memulai checklist proyek."
+                title={t('taskList.emptyTitle')}
+                subtitle={t('taskList.emptySubtitle')}
                 class="h-full justify-center"
             />
         {/if}
