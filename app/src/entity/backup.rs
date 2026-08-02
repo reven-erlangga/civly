@@ -12,6 +12,7 @@ pub struct Model {
     pub status: String,
     #[sea_orm(column_type = "JsonBinary")]
     pub meta: serde_json::Value,
+    pub remote_url: Option<String>,
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     pub restored_at: Option<chrono::DateTime<chrono::Utc>>,
 }

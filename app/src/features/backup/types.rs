@@ -36,6 +36,7 @@ pub struct Backup {
     pub file_size: i64,
     pub status: BackupStatus,
     pub meta: serde_json::Value,
+    pub remote_url: Option<String>,
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     pub restored_at: Option<chrono::DateTime<chrono::Utc>>,
 }
@@ -49,6 +50,7 @@ impl From<crate::entity::backup::Model> for Backup {
             file_size: m.file_size,
             status: BackupStatus::from_str(&m.status).unwrap_or(BackupStatus::Failed),
             meta: m.meta,
+            remote_url: m.remote_url,
             created_at: m.created_at,
             restored_at: m.restored_at,
         }
@@ -67,4 +69,7 @@ pub struct DbDump {
     pub activities: Vec<serde_json::Value>,
     pub procurements: Vec<serde_json::Value>,
     pub tickets: Vec<serde_json::Value>,
+    pub license_keys: Vec<serde_json::Value>,
+    pub banners: Vec<serde_json::Value>,
+    pub banner_views: Vec<serde_json::Value>,
 }

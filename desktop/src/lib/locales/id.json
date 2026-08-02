@@ -493,5 +493,10 @@
   "backup.autoBackupEnabled": "Diaktifkan",
   "backup.autoBackupNA": "N/A",
   "backup.autoBackupCount": "snapshot otomatis",
-  "backup.manualMode": "Mode manual"
+  "backup.manualMode": "Mode manual",
+  "backup.remote": "Remote",
+  "backup.deleteBackup": "Hapus backup",
+  "backup.deleteTitle": "Hapus Snapshot?",
+  "backup.confirmDeleteDesc": "Anda akan menghapus <strong>{{filename}}</strong>. Tindakan ini tidak dapat dibatalkan.",
+  "backup.confirmDelete": "Konfirmasi Hapus"
 }

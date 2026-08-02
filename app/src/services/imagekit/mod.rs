@@ -89,6 +89,30 @@ impl ImageKitClient {
             .map_err(|e| ImageKitError::Parse(e.to_string()))
     }
 
+    /// Download a file from ImageKit by its URL as raw bytes.
+    pub async fn download(&self, url: &str) -> Result<Vec<u8>, ImageKitError> {
+        let resp = self
+            .client
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| ImageKitError::Network(e.to_string()))?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let body = resp.text().await.unwrap_or_default();
+            return Err(ImageKitError::Api {
+                status: status.as_u16(),
+                message: body,
+            });
+        }
+
+        resp.bytes()
+            .await
+            .map(|b| b.to_vec())
+            .map_err(|e| ImageKitError::Parse(e.to_string()))
+    }
+
     /// Delete a file from ImageKit by file ID.
     pub async fn delete(&self, file_id: &str) -> Result<(), ImageKitError> {
         let url = format!("https://upload.imagekit.io/api/v1/files/{}", file_id);

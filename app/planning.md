@@ -443,11 +443,11 @@ Sudah terimplementasi. Setiap resolver (`chat`, `chatHistory`, `documents`, `sav
 
 ---
 
-## Phase 6: Backup & Restore — Server Sync
+## Phase 6: Backup & Restore — Remote ImageKit Sync
 
-**Status**: 🔨 Dasar sudah ada (local file backup + tier gate), remote server sync belum
+**Status**: ✅ Selesai (remote sync via ImageKit + delete backup)
 
-Backup & Restore digunakan untuk mencadangkan dan memulihkan database sistem. Fitur ini **memerlukan aktivasi aktif** karena proses backup perlu terkoneksi ke **server backup remote** untuk menyimpan file cadangan secara aman.
+Backup & Restore digunakan untuk mencadangkan dan memulihkan database sistem. Fitur ini **memerlukan aktivasi aktif** (Subscription tier) dan file backup di-upload ke **ImageKit** sebagai penyimpanan remote agar tetap aman meski file lokal hilang.
 
 ### Alur Backup ke Server Remote
 
@@ -554,4 +554,4 @@ sequenceDiagram
 | 3 | Ticket Fingerprint Gate + REST API | ✅ Selesai | Phase 1 (fingerprint validation) |
 | 4 | Procurement Docs/Milestones/Assets | ✅ Selesai | Phase 1 (opsional), ImageKit |
 | 5 | Chatbot Fingerprint Validation | ✅ Selesai | Phase 1 (sudah terintegrasi) |
-| 6 | Backup & Restore Server Sync | 🔨 Perlu remote server + fingerprint fix | Phase 1 (fingerprint validation) |
+| 6 | Backup & Restore Remote ImageKit Sync | ✅ Selesai | Phase 1 (fingerprint validation), ImageKit |

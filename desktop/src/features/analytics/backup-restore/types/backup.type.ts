@@ -7,6 +7,7 @@ export interface Backup {
   fileSize: number;
   status: BackupStatus;
   meta: Record<string, unknown>;
+  remoteUrl: string | null;
   createdAt: string | null;
   restoredAt: string | null;
 }
@@ -27,12 +28,21 @@ export interface RestoreBackupMutationVariables {
   id: string;
 }
 
+export interface DeleteBackupMutationData {
+  deleteBackup: boolean;
+}
+
+export interface DeleteBackupMutationVariables {
+  id: string;
+}
+
 export interface BackupState {
   backups: Backup[];
   selectedBackup: Backup | null;
   searchQuery: string;
   isCreating: boolean;
   showRestoreModal: boolean;
+  showDeleteModal: boolean;
   meta: {
     loading: boolean;
     message: string;

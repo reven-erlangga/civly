@@ -9,6 +9,7 @@ export const TRIGGER_BACKUP_MUTATION = gql`
       fileSize
       status
       meta
+      remoteUrl
       createdAt
       restoredAt
     }

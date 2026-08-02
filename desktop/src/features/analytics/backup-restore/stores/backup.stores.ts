@@ -4,6 +4,7 @@ import {
   fetchBackups,
   triggerBackup,
   restoreBackup,
+  deleteBackup,
 } from "../services/backup-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
 import { FormStatus } from "@shared/type/response.type";
@@ -14,6 +15,7 @@ const initialState: BackupState = {
   searchQuery: "",
   isCreating: false,
   showRestoreModal: false,
+  showDeleteModal: false,
   meta: {
     loading: false,
     message: "",
@@ -47,6 +49,7 @@ function createBackupStoreInternal() {
   const searchQuery = derived(state, ($state) => $state.searchQuery);
   const isCreating = derived(state, ($state) => $state.isCreating);
   const showRestoreModal = derived(state, ($state) => $state.showRestoreModal);
+  const showDeleteModal = derived(state, ($state) => $state.showDeleteModal);
   const isLoading = derived(state, ($state) => $state.meta.loading);
   const status = derived(state, ($state) => $state.meta.status);
   const message = derived(state, ($state) => $state.meta.message);
@@ -98,6 +101,22 @@ function createBackupStoreInternal() {
       ...curr,
       selectedBackup: null,
       showRestoreModal: false,
+    }));
+  }
+
+  function openDeleteModal(backup: Backup) {
+    state.update((curr) => ({
+      ...curr,
+      selectedBackup: backup,
+      showDeleteModal: true,
+    }));
+  }
+
+  function closeDeleteModal() {
+    state.update((curr) => ({
+      ...curr,
+      selectedBackup: null,
+      showDeleteModal: false,
     }));
   }
 
@@ -191,6 +210,38 @@ function createBackupStoreInternal() {
     }
   }
 
+  async function doDelete(id: string): Promise<boolean> {
+    try {
+      const serverUrl = resolveServerUrl();
+      const success = await deleteBackup(serverUrl, id);
+
+      if (success) {
+        state.update((curr) => ({
+          ...curr,
+          backups: curr.backups.filter((b) => b.id !== id),
+          showDeleteModal: false,
+          selectedBackup: null,
+          meta: {
+            loading: false,
+            status: FormStatus.success,
+            message: "Backup berhasil dihapus.",
+          },
+        }));
+      }
+      return success;
+    } catch (error: any) {
+      state.update((curr) => ({
+        ...curr,
+        meta: {
+          loading: false,
+          status: FormStatus.error,
+          message: error.message || "Gagal menghapus backup.",
+        },
+      }));
+      return false;
+    }
+  }
+
   function dismissAlert() {
     state.update((curr) => ({
       ...curr,
@@ -209,6 +260,7 @@ function createBackupStoreInternal() {
     searchQuery,
     isCreating,
     showRestoreModal,
+    showDeleteModal,
     isLoading,
     status,
     message,
@@ -218,9 +270,12 @@ function createBackupStoreInternal() {
     setSearchQuery,
     openRestoreModal,
     closeRestoreModal,
+    openDeleteModal,
+    closeDeleteModal,
     loadBackups,
     createBackup,
     doRestore,
+    doDelete,
     dismissAlert,
     _reset,
   };

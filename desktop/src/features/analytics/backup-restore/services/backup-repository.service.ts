@@ -6,12 +6,15 @@ import {
 import { LIST_BACKUPS_QUERY } from "../graphql/list-backups.graphql";
 import { TRIGGER_BACKUP_MUTATION } from "../graphql/trigger-backup.graphql";
 import { RESTORE_BACKUP_MUTATION } from "../graphql/restore-backup.graphql";
+import { DELETE_BACKUP_MUTATION } from "../graphql/delete-backup.graphql";
 import type {
   Backup,
   ListBackupsQueryData,
   TriggerBackupMutationData,
   RestoreBackupMutationData,
   RestoreBackupMutationVariables,
+  DeleteBackupMutationData,
+  DeleteBackupMutationVariables,
 } from "../types/backup.type";
 
 function normalizeError(error: unknown, endpoint: string): Error {
@@ -95,6 +98,36 @@ export async function restoreBackup(
     const data = result.data?.restoreBackup;
     if (data === undefined || data === null) {
       throw new Error("Gagal melakukan restore.");
+    }
+    return data;
+  } catch (error) {
+    throw normalizeError(error, endpoint);
+  }
+}
+
+export async function deleteBackup(
+  serverUrl: string,
+  id: string,
+): Promise<boolean> {
+  if (!serverUrl || !id)
+    throw new Error("URL Server dan ID backup wajib diisi.");
+  const endpoint = formatGraphqlUrl(serverUrl);
+  const headers = await getDeviceHeaders();
+  const client = getApolloClient(endpoint, headers);
+
+  try {
+    const result = await client.mutate<
+      DeleteBackupMutationData,
+      DeleteBackupMutationVariables
+    >({
+      mutation: DELETE_BACKUP_MUTATION,
+      variables: { id },
+      context: { headers },
+    });
+
+    const data = result.data?.deleteBackup;
+    if (data === undefined || data === null) {
+      throw new Error("Gagal menghapus backup.");
     }
     return data;
   } catch (error) {

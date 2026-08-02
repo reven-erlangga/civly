@@ -9,6 +9,7 @@ export const LIST_BACKUPS_QUERY = gql`
       fileSize
       status
       meta
+      remoteUrl
       createdAt
       restoredAt
     }

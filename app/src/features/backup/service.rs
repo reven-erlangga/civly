@@ -1,4 +1,5 @@
 use super::types::{Backup, BackupStatus, DbDump};
+use crate::services::imagekit::ImageKitClient;
 use crate::AppState;
 use async_graphql::Result as FieldResult;
 use sea_orm::*;
@@ -48,7 +49,8 @@ impl BackupService {
     pub async fn run_backup(state: &AppState) -> FieldResult<Backup> {
         let id = uuid::Uuid::new_v4();
         let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
-        let filename = format!("backup_{}.json", timestamp);
+        // Include the id so concurrent backups never collide on the same filename.
+        let filename = format!("backup_{}_{}.json", id, timestamp);
         #[allow(deprecated)]
         let dir_path = std::env::var("CARGO_MANIFEST_DIR")
             .map(|p| format!("{}/backups", p.replace('\\', "/")))
@@ -88,6 +90,38 @@ impl BackupService {
             return Err(async_graphql::Error::new(err_msg));
         }
 
+        // Upload to ImageKit remote storage (best-effort). When ImageKit is not
+        // configured, the backup still succeeds as local-only.
+        let imagekit = ImageKitClient::from_env();
+        let mut meta = serde_json::json!({});
+        let mut remote_url: Option<String> = None;
+        if !imagekit.public_key.is_empty() {
+            match imagekit
+                .upload(&bytes, &filename, Some("backups"))
+                .await
+            {
+                Ok(uploaded) => {
+                    remote_url = Some(uploaded.url);
+                    meta = serde_json::json!({
+                        "fileId": uploaded.file_id,
+                        "remote": true,
+                    });
+                }
+                Err(e) => {
+                    rocket::warn!("ImageKit upload failed for backup {}: {}", id, e);
+                    meta = serde_json::json!({
+                        "remote": false,
+                        "uploadError": e.to_string(),
+                    });
+                }
+            }
+        } else {
+            rocket::info!(
+                "ImageKit not configured; keeping backup {} local-only",
+                id
+            );
+        }
+
         let file_size = bytes.len() as i64;
         // status column is the Postgres enum `backup_status`, so cast the string value.
         let backend = state.db.get_database_backend();
@@ -95,15 +129,16 @@ impl BackupService {
             .db
             .execute(Statement::from_sql_and_values(
                 backend,
-                "INSERT INTO backups (id, filename, file_path, file_size, status, meta, created_at, restored_at)
-                 VALUES ($1, $2, $3, $4, $5::backup_status, $6, $7, NULL)",
+                "INSERT INTO backups (id, filename, file_path, file_size, status, meta, remote_url, created_at, restored_at)
+                 VALUES ($1, $2, $3, $4, $5::backup_status, $6, $7, $8, NULL)",
                 vec![
                     id.into(),
                     filename.clone().into(),
                     file_path.clone().into(),
                     file_size.into(),
                     BackupStatus::Success.as_str().into(),
-                    serde_json::json!({}).into(),
+                    meta.clone().into(),
+                    remote_url.clone().into(),
                     chrono::Utc::now().into(),
                 ],
             ))
@@ -115,7 +150,8 @@ impl BackupService {
             file_path,
             file_size,
             status: BackupStatus::Success,
-            meta: serde_json::json!({}),
+            meta,
+            remote_url,
             created_at: Some(chrono::Utc::now()),
             restored_at: None,
         })
@@ -147,6 +183,15 @@ impl BackupService {
                 .await
                 .unwrap_or_default(),
             tickets: Self::query_table(state, "tickets")
+                .await
+                .unwrap_or_default(),
+            license_keys: Self::query_table(state, "license_keys")
+                .await
+                .unwrap_or_default(),
+            banners: Self::query_table(state, "banners")
+                .await
+                .unwrap_or_default(),
+            banner_views: Self::query_table(state, "banner_views")
                 .await
                 .unwrap_or_default(),
         })
@@ -191,12 +236,23 @@ impl BackupService {
             .await?
             .ok_or_else(|| async_graphql::Error::new("Backup not found"))?;
 
-        if !Path::new(&backup.file_path).exists() {
+        let content = if Path::new(&backup.file_path).exists() {
+            fs::read_to_string(&backup.file_path).map_err(|e| {
+                async_graphql::Error::new(format!("Failed to read backup file: {}", e))
+            })?
+        } else if let Some(remote_url) = &backup.remote_url {
+            // Local file is gone; fetch the backup from ImageKit remote storage.
+            let imagekit = ImageKitClient::from_env();
+            let bytes = imagekit
+                .download(remote_url)
+                .await
+                .map_err(|e| async_graphql::Error::new(format!("Failed to download remote backup: {}", e)))?;
+            String::from_utf8(bytes).map_err(|e| {
+                async_graphql::Error::new(format!("Remote backup is not valid UTF-8: {}", e))
+            })?
+        } else {
             return Err(async_graphql::Error::new("Backup file not found on disk"));
-        }
-
-        let content = fs::read_to_string(&backup.file_path)
-            .map_err(|e| async_graphql::Error::new(format!("Failed to read backup file: {}", e)))?;
+        };
 
         let dump: DbDump = serde_json::from_str(&content)
             .map_err(|e| async_graphql::Error::new(format!("Invalid backup file schema: {}", e)))?;
@@ -207,7 +263,7 @@ impl BackupService {
         let db_backend = tx.get_database_backend();
         tx.execute(Statement::from_string(
             db_backend,
-            "TRUNCATE tickets, procurements, activities, documents, events, assets, officers, companies, identifiers, contacts CASCADE".to_owned(),
+            "TRUNCATE tickets, procurements, activities, documents, events, assets, officers, companies, identifiers, contacts, banner_views, banners, license_keys CASCADE".to_owned(),
         ))
         .await?;
 
@@ -222,6 +278,9 @@ impl BackupService {
         Self::insert_rows_from_json(&tx, "activities", &dump.activities).await?;
         Self::insert_rows_from_json(&tx, "procurements", &dump.procurements).await?;
         Self::insert_rows_from_json(&tx, "tickets", &dump.tickets).await?;
+        Self::insert_rows_from_json(&tx, "banners", &dump.banners).await?;
+        Self::insert_rows_from_json(&tx, "banner_views", &dump.banner_views).await?;
+        Self::insert_rows_from_json(&tx, "license_keys", &dump.license_keys).await?;
 
         // Update backup status to Restored (cast to the backup_status enum).
         let backend = tx.get_database_backend();
@@ -246,7 +305,7 @@ impl BackupService {
         let backend = state.db.get_database_backend();
         let stmt = Statement::from_sql_and_values(
             backend,
-            "SELECT id, filename, file_path, file_size, status::text, meta, created_at, restored_at
+            "SELECT id, filename, file_path, file_size, status::text, meta, remote_url, created_at, restored_at
              FROM backups WHERE id = $1",
             vec![id.into()],
         );
@@ -263,8 +322,9 @@ impl BackupService {
                     file_size: r.try_get_by_index(3)?,
                     status: BackupStatus::from_str(&status_raw).unwrap_or(BackupStatus::Failed),
                     meta: r.try_get_by_index(5)?,
-                    created_at: r.try_get_by_index(6)?,
-                    restored_at: r.try_get_by_index(7)?,
+                    remote_url: r.try_get_by_index(6)?,
+                    created_at: r.try_get_by_index(7)?,
+                    restored_at: r.try_get_by_index(8)?,
                 }))
             }
             None => Ok(None),
@@ -275,7 +335,7 @@ impl BackupService {
         let backend = state.db.get_database_backend();
         let stmt = Statement::from_string(
             backend,
-            "SELECT id, filename, file_path, file_size, status::text, meta, created_at, restored_at
+            "SELECT id, filename, file_path, file_size, status::text, meta, remote_url, created_at, restored_at
              FROM backups ORDER BY created_at DESC".to_owned(),
         );
         let rows = state.db.query_all(stmt).await?;
@@ -291,11 +351,45 @@ impl BackupService {
                 file_size: r.try_get_by_index(3)?,
                 status: BackupStatus::from_str(&status_raw).unwrap_or(BackupStatus::Failed),
                 meta: r.try_get_by_index(5)?,
-                created_at: r.try_get_by_index(6)?,
-                restored_at: r.try_get_by_index(7)?,
+                remote_url: r.try_get_by_index(6)?,
+                created_at: r.try_get_by_index(7)?,
+                restored_at: r.try_get_by_index(8)?,
             });
         }
         Ok(list)
+    }
+
+    /// Delete a backup from local disk, remote ImageKit storage, and the DB.
+    pub async fn delete_backup(state: &AppState, id: uuid::Uuid) -> FieldResult<bool> {
+        let backup = Self::find_by_id(state, id)
+            .await?
+            .ok_or_else(|| async_graphql::Error::new("Backup not found"))?;
+
+        // Remove remote file from ImageKit (best-effort) if one exists.
+        if let Some(file_id) = backup.meta.get("fileId").and_then(|v| v.as_str()) {
+            let imagekit = ImageKitClient::from_env();
+            if let Err(e) = imagekit.delete(file_id).await {
+                rocket::warn!("Failed to delete remote backup {}: {}", id, e);
+            }
+        }
+
+        // Remove the local file if present.
+        if Path::new(&backup.file_path).exists() {
+            let _ = fs::remove_file(&backup.file_path);
+        }
+
+        // Delete the DB record.
+        let backend = state.db.get_database_backend();
+        state
+            .db
+            .execute(Statement::from_sql_and_values(
+                backend,
+                "DELETE FROM backups WHERE id = $1",
+                vec![id.into()],
+            ))
+            .await?;
+
+        Ok(true)
     }
 
     pub fn start_background_worker(state: AppState) {

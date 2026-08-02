@@ -7,6 +7,7 @@ const mockTriggerBackup = vi.fn().mockResolvedValue({
   status: "success", meta: {}, createdAt: "2026-01-01", restoredAt: null,
 });
 const mockRestoreBackup = vi.fn().mockResolvedValue(true);
+const mockDeleteBackup = vi.fn().mockResolvedValue(true);
 
 vi.mock("$lib/stores/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
@@ -19,6 +20,7 @@ vi.mock("../services/backup-repository.service", () => ({
   fetchBackups: (...args: any[]) => mockFetchBackups(...args),
   triggerBackup: (...args: any[]) => mockTriggerBackup(...args),
   restoreBackup: (...args: any[]) => mockRestoreBackup(...args),
+  deleteBackup: (...args: any[]) => mockDeleteBackup(...args),
 }));
 
 import { createBackupStore, _resetTestInstance } from "./backup.stores";
@@ -73,7 +75,7 @@ describe("BackupStore", () => {
 
   describe("openRestoreModal", () => {
     it("sets selectedBackup and shows modal", () => {
-      const backup = { id: "b1", filename: "test.zip", filePath: "/", fileSize: 0, status: "success" as const, meta: {}, createdAt: null, restoredAt: null };
+      const backup = { id: "b1", filename: "test.zip", filePath: "/", fileSize: 0, status: "success" as const, meta: {}, remoteUrl: null, createdAt: null, restoredAt: null };
       store.openRestoreModal(backup);
       expect(get(store.selectedBackup)).toEqual(backup);
       expect(get(store.showRestoreModal)).toBe(true);
@@ -82,7 +84,7 @@ describe("BackupStore", () => {
 
   describe("closeRestoreModal", () => {
     it("clears selectedBackup and hides modal", () => {
-      const backup = { id: "b1", filename: "test.zip", filePath: "/", fileSize: 0, status: "success" as const, meta: {}, createdAt: null, restoredAt: null };
+      const backup = { id: "b1", filename: "test.zip", filePath: "/", fileSize: 0, status: "success" as const, meta: {}, remoteUrl: null, createdAt: null, restoredAt: null };
       store.openRestoreModal(backup);
       store.closeRestoreModal();
       expect(get(store.selectedBackup)).toBeNull();
@@ -191,6 +193,32 @@ describe("BackupStore", () => {
       const result = await store.doRestore("b1");
       expect(result).toBe(false);
       expect(get(store.message)).toBe("Gagal melakukan restore.");
+    });
+  });
+
+  describe("doDelete", () => {
+    it("removes the backup and hides the modal on success", async () => {
+      const backups = [
+        { id: "b1", filename: "a.zip", filePath: "/", fileSize: 0, status: "success" as const, meta: {}, remoteUrl: null, createdAt: null, restoredAt: null },
+        { id: "b2", filename: "b.zip", filePath: "/", fileSize: 0, status: "success" as const, meta: {}, remoteUrl: null, createdAt: null, restoredAt: null },
+      ];
+      mockFetchBackups.mockResolvedValue(backups);
+      await store.loadBackups();
+      const result = await store.doDelete("b1");
+      expect(result).toBe(true);
+      expect(get(store.backups)).toHaveLength(1);
+      expect(get(store.backups)[0].id).toBe("b2");
+      expect(get(store.showDeleteModal)).toBe(false);
+      expect(get(store.status)).toBe(FormStatus.success);
+      expect(get(store.message)).toBe("Backup berhasil dihapus.");
+    });
+
+    it("returns false and sets error on delete failure", async () => {
+      mockDeleteBackup.mockRejectedValue(new Error("Delete failed"));
+      const result = await store.doDelete("b1");
+      expect(result).toBe(false);
+      expect(get(store.status)).toBe(FormStatus.error);
+      expect(get(store.message)).toBe("Delete failed");
     });
   });
 

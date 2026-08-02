@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { fade, fly, scale } from "svelte/transition";
-  import { Upload, Download, Trash2, RefreshCw } from "@lucide/svelte";
+  import { Upload, Download, Trash2, RefreshCw, Cloud } from "@lucide/svelte";
   import { createBackupStore } from "../stores/backup.stores";
     import { t } from "$lib/utils/i18n";
 
@@ -12,6 +12,7 @@
     searchQuery,
     isCreating,
     showRestoreModal,
+    showDeleteModal,
     selectedBackup,
     storageUsed,
     isLoading,
@@ -21,9 +22,12 @@
     setSearchQuery,
     openRestoreModal,
     closeRestoreModal,
+    openDeleteModal,
+    closeDeleteModal,
     loadBackups,
     createBackup,
     doRestore,
+    doDelete,
     dismissAlert,
   } = $derived(backupStore);
 
@@ -39,6 +43,13 @@
     const backup = $selectedBackup;
     if (backup) {
       doRestore(backup.id);
+    }
+  }
+
+  function handleDelete() {
+    const backup = $selectedBackup;
+    if (backup) {
+      doDelete(backup.id);
     }
   }
 
@@ -166,6 +177,12 @@
                       <Download size="14" />
                     </div>
                     <span class="name">{backup.filename}</span>
+                    {#if backup.remoteUrl}
+                      <span class="remote-badge" title={backup.remoteUrl}>
+                        <Cloud size="12" />
+                        {t('backup.remote')}
+                      </span>
+                    {/if}
                   </div>
                 </td>
                 <td>{formatDate(backup.createdAt)}</td>
@@ -183,8 +200,12 @@
                   >
                     {t('backup.restore')}
                   </button>
-                  <button class="action-btn icon" aria-label={t('backup.downloadBackup')}>
-                    <Download size="16" />
+                  <button
+                    class="action-btn icon danger"
+                    onclick={() => openDeleteModal(backup)}
+                    aria-label={t('backup.deleteBackup')}
+                  >
+                    <Trash2 size="16" />
                   </button>
                 </td>
               </tr>
@@ -214,6 +235,23 @@
       <div class="modal-footer">
         <button class="btn-cancel" onclick={closeRestoreModal}>{t('backup.cancel')}</button>
         <button class="btn-restore" onclick={handleRestore}>{t('backup.confirmRestore')}</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if $showDeleteModal}
+  <div class="modal-overlay" transition:fade onclick={closeDeleteModal} role="presentation">
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div class="modal-content glass-card" transition:scale={{ start: 0.95 }} onclick={e => e.stopPropagation()} onkeydown={e => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="0">
+      <div class="modal-header-box">
+        <div class="warning-icon">!</div>
+        <h2>{t('backup.deleteTitle')}</h2>
+        <p>{t('backup.confirmDeleteDesc', { filename: $selectedBackup?.filename ?? '' })}</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick={closeDeleteModal}>{t('backup.cancel')}</button>
+        <button class="btn-restore" onclick={handleDelete}>{t('backup.confirmDelete')}</button>
       </div>
     </div>
   </div>
@@ -326,6 +364,19 @@
   .icon-bg { width: 28px; height: 28px; background: var(--accent-dim); color: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
   .name { font-weight: 600; }
 
+  .remote-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(10, 132, 255, 0.1);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
   .badge { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
   .badge-success { background: #d4edda; color: #155724; }
   .badge-danger { background: #f8d7da; color: #721c24; }
@@ -336,6 +387,8 @@
   .action-btn.restore { background: var(--accent); color: #fff; }
   .action-btn.restore:disabled { opacity: 0.5; cursor: not-allowed; }
   .action-btn.icon { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.05); color: var(--text-dim); }
+  .action-btn.icon.danger { background: rgba(255, 59, 48, 0.08); color: #ff3b30; }
+  .action-btn.icon.danger:hover { background: rgba(255, 59, 48, 0.15); }
 
   .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
   .spinner-lg { width: 32px; height: 32px; border: 3px solid var(--glass-border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }

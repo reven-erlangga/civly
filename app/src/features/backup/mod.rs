@@ -61,4 +61,10 @@ impl BackupMutation {
         let state = ctx.data::<AppState>()?;
         BackupService::run_restore(state, id).await
     }
+
+    async fn delete_backup(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<bool> {
+        require_subscription(ctx).await?;
+        let state = ctx.data::<AppState>()?;
+        BackupService::delete_backup(state, id).await
+    }
 }

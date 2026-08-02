@@ -172,4 +172,80 @@ mod tests {
         assert!(err.is_err(), "restore of missing backup should fail");
         eprintln!("PASS: test_backup_restore_not_found");
     }
+
+    /// Backup without ImageKit configured stays local-only and reports no remote URL.
+    #[tokio::test]
+    async fn test_backup_local_only_when_no_imagekit() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        cleanup_tables(&state).await;
+
+        // Ensure ImageKit keys are empty so the upload path is skipped.
+        std::env::remove_var("IMAGEKIT_PUBLIC_KEY");
+        std::env::remove_var("IMAGEKIT_PRIVATE_KEY");
+        std::env::remove_var("IMAGEKIT_URL_ENDPOINT");
+
+        let backup = BackupService::run_backup(&state)
+            .await
+            .expect("backup should succeed even without ImageKit");
+        assert_eq!(backup.status, BackupStatus::Success);
+        assert!(
+            backup.remote_url.is_none(),
+            "remote_url should be None when ImageKit not configured"
+        );
+
+        // Listed backup must round-trip remote_url as None.
+        let backups = BackupService::find_all(&state).await.expect("list backups");
+        let listed = backups
+            .iter()
+            .find(|b| b.id == backup.id)
+            .expect("backup should be in list");
+        assert!(listed.remote_url.is_none());
+
+        cleanup_tables(&state).await;
+        eprintln!("PASS: test_backup_local_only_when_no_imagekit");
+    }
+
+    /// Deleting a backup removes the DB record; deleting a missing id errors.
+    #[tokio::test]
+    async fn test_backup_delete() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        cleanup_tables(&state).await;
+
+        // Delete of a missing id should error.
+        let missing = uuid::Uuid::new_v4();
+        assert!(
+            BackupService::delete_backup(&state, missing).await.is_err(),
+            "deleting a missing backup should fail"
+        );
+
+        // Create a backup (local-only, no ImageKit) then delete it.
+        std::env::remove_var("IMAGEKIT_PUBLIC_KEY");
+        std::env::remove_var("IMAGEKIT_PRIVATE_KEY");
+        let backup = BackupService::run_backup(&state)
+            .await
+            .expect("backup should succeed");
+        assert!(
+            BackupService::delete_backup(&state, backup.id)
+                .await
+                .expect("delete should succeed")
+        );
+
+        // Confirm the record is gone.
+        let backups = BackupService::find_all(&state).await.expect("list backups");
+        assert!(
+            !backups.iter().any(|b| b.id == backup.id),
+            "backup should be removed after delete"
+        );
+
+        cleanup_tables(&state).await;
+        eprintln!("PASS: test_backup_delete");
+    }
 }

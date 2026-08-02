@@ -25,6 +25,7 @@ describe("Backup interface", () => {
       fileSize: 1024,
       status: "success",
       meta: { type: "automatic" },
+      remoteUrl: "https://ik.imagekit.io/x/backup.zip",
       createdAt: "2026-01-01T00:00:00Z",
       restoredAt: null,
     };
@@ -41,6 +42,7 @@ describe("Backup interface", () => {
       fileSize: 0,
       status: "failed",
       meta: {},
+      remoteUrl: null,
       createdAt: null,
       restoredAt: null,
     };
@@ -59,7 +61,7 @@ describe("ListBackupsQueryData", () => {
 describe("TriggerBackupMutationData", () => {
   it("shapes mutation data", () => {
     const data: TriggerBackupMutationData = {
-      triggerBackup: { id: "b-1", filename: "b.zip", filePath: "/", fileSize: 0, status: "success", meta: {}, createdAt: null, restoredAt: null },
+      triggerBackup: { id: "b-1", filename: "b.zip", filePath: "/", fileSize: 0, status: "success", meta: {}, remoteUrl: null, createdAt: null, restoredAt: null },
     };
     expect(data.triggerBackup.id).toBe("b-1");
   });
@@ -87,6 +89,7 @@ describe("BackupState interface", () => {
       searchQuery: "",
       isCreating: false,
       showRestoreModal: false,
+      showDeleteModal: false,
       meta: { loading: false, message: "", status: "idle" },
     };
     expect(state.meta.status).toBe("idle");
@@ -99,6 +102,7 @@ describe("BackupState interface", () => {
       searchQuery: "",
       isCreating: true,
       showRestoreModal: true,
+      showDeleteModal: false,
       meta: { loading: true, message: "Loading...", status: "loading" },
     };
     expect(state.isCreating).toBe(true);
