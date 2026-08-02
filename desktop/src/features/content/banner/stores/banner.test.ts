@@ -13,7 +13,7 @@ vi.mock("../../../../shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => mockFormatGraphqlUrl(url),
   getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
 }));
-vi.mock("../../services/banner-repository.service", () => ({
+vi.mock("../services/banner-repository.service", () => ({
   fetchActiveBanners: (...args: any[]) => mockFetchActiveBanners(...args),
   fetchBannerById: (...args: any[]) => mockFetchBannerById(...args),
   subscribeBannersStream: (...args: any[]) => mockSubscribeBannersStream(...args),

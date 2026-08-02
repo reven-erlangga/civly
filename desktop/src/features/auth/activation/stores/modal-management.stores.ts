@@ -6,6 +6,11 @@ import { activateLicense } from "../services/activation-repository.service";
 class ModalManagementStore {
     #closeTimeoutId: number | null = null;
 
+    /** Expose the internal timeout id for tests/inspection. */
+    get closeTimeoutId(): number | null {
+        return this.#closeTimeoutId;
+    }
+
     clearTimeout() {
         if (this.#closeTimeoutId !== null) {
             window.clearTimeout(this.#closeTimeoutId);

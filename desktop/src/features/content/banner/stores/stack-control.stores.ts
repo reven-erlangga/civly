@@ -22,7 +22,7 @@ const initialState: StackControlState = {
     showDetail: false
 };
 
-function clampIndex(index: number, itemCount: number) {
+export function clampIndex(index: number, itemCount: number) {
     if (itemCount <= 0) return 0;
     return Math.min(index, itemCount - 1);
 }
@@ -141,6 +141,7 @@ export function createStackControlStore() {
     return {
         state,
         syncItemCount,
+        moveActive,
         startRotation,
         setHovered,
         openDetail,

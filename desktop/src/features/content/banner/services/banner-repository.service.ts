@@ -18,7 +18,7 @@ import type {
     BannersStreamSubscriptionVariables
 } from "../types/banner.type";
 
-function isWithinSchedule(banner: Banner, nowMs: number): boolean {
+export function isWithinSchedule(banner: Banner, nowMs: number): boolean {
     const startMs = banner.startAt ? Date.parse(banner.startAt) : null;
     const endMs = banner.endAt ? Date.parse(banner.endAt) : null;
 
@@ -31,7 +31,7 @@ function isWithinSchedule(banner: Banner, nowMs: number): boolean {
     return afterStart && beforeEnd;
 }
 
-function sortBanners(a: Banner, b: Banner): number {
+export function sortBanners(a: Banner, b: Banner): number {
     const aStart = a.startAt ? Date.parse(a.startAt) : Number.POSITIVE_INFINITY;
     const bStart = b.startAt ? Date.parse(b.startAt) : Number.POSITIVE_INFINITY;
 
@@ -96,35 +96,41 @@ export async function fetchBannerById(
     }
 }
 
-export async function subscribeBannersStream(
+export function subscribeBannersStream(
     serverUrl: string,
     onNext: (banner: Banner) => void,
     onError?: (error: any) => void
 ) {
     if (!serverUrl) return () => {};
     const endpoint = formatGraphqlUrl(serverUrl);
-    const headers = await getDeviceHeaders();
-    const client = getApolloClient(endpoint, headers);
+    let subscription: { unsubscribe: () => void } | null = null;
+    let cancelled = false;
 
-    const observable = client.subscribe<BannersStreamSubscriptionData, BannersStreamSubscriptionVariables>({
-        query: BANNERS_STREAM_SUBSCRIPTION_GRAPHQL,
-        variables: { isActive: true },
-        context: { headers }
-    });
+    // Set up the stream asynchronously (device headers + Apollo), but return the
+    // unsubscribe function synchronously so callers can cancel immediately.
+    getDeviceHeaders().then(async (headers) => {
+        if (cancelled) return;
+        const client = getApolloClient(endpoint, headers);
+        const observable = client.subscribe<BannersStreamSubscriptionData, BannersStreamSubscriptionVariables>({
+            query: BANNERS_STREAM_SUBSCRIPTION_GRAPHQL,
+            variables: { isActive: true },
+            context: { headers }
+        });
 
-    const subscription = observable.subscribe({
-        next(result) {
-            if (result.data?.bannersStream) {
-                onNext(result.data.bannersStream);
+        subscription = observable.subscribe({
+            next(result) {
+                if (result.data?.bannersStream) {
+                    onNext(result.data.bannersStream);
+                }
+            },
+            error(err) {
+                if (onError) onError(err);
             }
-        },
-        error(err) {
-            if (onError) onError(err);
-        }
+        });
     });
 
     return () => {
-        subscription.unsubscribe();
+        cancelled = true;
+        subscription?.unsubscribe();
     };
 }
-

@@ -9,10 +9,10 @@ const mockGetApolloClient = vi.fn(() => ({
 const mockFormatGraphqlUrl = vi.fn((url: string) => `${url}/graphql`);
 const mockGetDeviceHeaders = vi.fn(() => Promise.resolve({ "X-Device": "test" }));
 
-vi.mock("../../../../shared/graphql/apollo-client.graphql", () => ({
+vi.mock("@shared/graphql/apollo-client.graphql", () => ({
   getApolloClient: (...args: any[]) => mockGetApolloClient(...args),
 }));
-vi.mock("../../../../shared/utils/sync.util", () => ({
+vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => mockFormatGraphqlUrl(url),
   getDeviceHeaders: () => mockGetDeviceHeaders(),
 }));
