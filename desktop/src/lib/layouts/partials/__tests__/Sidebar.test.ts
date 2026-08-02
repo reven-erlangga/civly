@@ -6,7 +6,12 @@ import Sidebar from "../Sidebar.svelte";
 // Mock i18n module — provides `t` as a plain function for Svelte 5
 vi.mock("$lib/utils/i18n", () => {
   return {
-    t: (key: string) => key,
+    t: (key: string) => {
+      const map: Record<string, string> = {
+        "sidebar.appTitle": "Civly Desktop",
+      };
+      return map[key] ?? key;
+    },
     setLanguage: vi.fn(),
     getCurrentLocale: () => "id",
   };
@@ -45,7 +50,7 @@ describe("Sidebar", () => {
 
   it("should show logo and brand name when not collapsed", () => {
     render(Sidebar, { props: { collapsed: false } });
-    const logoText = screen.getByText("AssetMaster");
+    const logoText = screen.getByText("Civly Desktop");
     expect(logoText).toBeTruthy();
   });
 

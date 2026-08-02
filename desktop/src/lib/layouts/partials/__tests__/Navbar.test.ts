@@ -6,7 +6,15 @@ import Navbar from "../Navbar.svelte";
 // Mock i18n module — provides `t` as a plain function for Svelte 5
 vi.mock("$lib/utils/i18n", () => {
   return {
-    t: (key: string) => key,
+    t: (key: string) => {
+      const map: Record<string, string> = {
+        "navbar.notifications": "Notifications",
+        "navbar.moreActions": "More Actions",
+        "navbar.quickActions": "Quick Actions",
+        "navbar.searchPlaceholder": "Smart Quick Search",
+      };
+      return map[key] ?? key;
+    },
     setLanguage: vi.fn(),
     getCurrentLocale: () => "id",
   };
@@ -71,8 +79,8 @@ describe("Navbar", () => {
     window.dispatchEvent(new Event("resize"));
     await tick();
 
-    // The overflow button uses MoreHorizontal icon with title "navbar.moreActions"
-    const moreBtn = screen.getByTitle("navbar.moreActions");
+    // The overflow button uses MoreHorizontal icon with title "More Actions"
+    const moreBtn = screen.getByTitle("More Actions");
     expect(moreBtn).toBeTruthy();
   });
 });

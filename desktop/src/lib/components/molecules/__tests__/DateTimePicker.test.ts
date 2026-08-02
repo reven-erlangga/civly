@@ -43,8 +43,9 @@ describe("DateTimePicker", () => {
     await fireEvent.click(trigger);
     await tick();
 
-    // Dropdown should now be visible - header text is "Juli 2026"
-    expect(getByText((content) => content.includes("Juli"))).toBeTruthy();
+    // Dropdown should now be visible - header text is the current month/year
+    const months = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    expect(getByText((content) => months.some((m) => content.includes(m)))).toBeTruthy();
   });
 
   it("shows calendar grid when in date mode", async () => {

@@ -16,6 +16,9 @@ vi.mock("@shared/graphql/apollo-client.graphql", () => ({
 vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: vi.fn((url: string) => url + "/graphql"),
   getDeviceHeaders: vi.fn(() => Promise.resolve({ "device-id": "test-device" })),
+  syncMutation: vi.fn(),
+  registerSyncMutation: vi.fn(),
+  enqueueAndSync: vi.fn(),
 }));
 
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
