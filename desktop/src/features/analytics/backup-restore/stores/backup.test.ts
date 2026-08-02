@@ -27,8 +27,10 @@ import { FormStatus } from "@shared/type/response.type";
 describe("BackupStore", () => {
   let store: ReturnType<typeof createBackupStore>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    // Restore the configured server URL so tests don't leak state into each other.
+    vi.mocked(await import("$lib/stores/ui.svelte")).uiState.serverUrl = "http://test:8000";
     _resetTestInstance();
     store = createBackupStore();
     store._reset();
@@ -107,11 +109,20 @@ describe("BackupStore", () => {
       expect(get(store.status)).toBe(FormStatus.success);
     });
 
-    it("uses default serverUrl when uiState.serverUrl is empty", async () => {
-      vi.mocked(await import("$lib/stores/ui.svelte")).uiState.serverUrl = "";
+    it("uses uiState.serverUrl when configured", async () => {
+      vi.mocked(await import("$lib/stores/ui.svelte")).uiState.serverUrl = "http://test:8000";
       mockFetchBackups.mockResolvedValue([]);
       await store.loadBackups();
-      expect(mockFetchBackups).toHaveBeenCalledWith("http://127.0.0.1:8000/graphql");
+      expect(mockFetchBackups).toHaveBeenCalledWith("http://test:8000");
+    });
+
+    it("sets a clear error when serverUrl is not configured", async () => {
+      vi.mocked(await import("$lib/stores/ui.svelte")).uiState.serverUrl = "";
+      await store.loadBackups();
+      expect(mockFetchBackups).not.toHaveBeenCalled();
+      expect(get(store.isLoading)).toBe(false);
+      expect(get(store.status)).toBe(FormStatus.error);
+      expect(get(store.message)).toContain("Server backend belum dikonfigurasi");
     });
 
     it("sets error status on failure", async () => {

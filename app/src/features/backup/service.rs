@@ -1,5 +1,4 @@
 use super::types::{Backup, BackupStatus, DbDump};
-use crate::entity::backup;
 use crate::AppState;
 use async_graphql::Result as FieldResult;
 use sea_orm::*;
@@ -90,20 +89,36 @@ impl BackupService {
         }
 
         let file_size = bytes.len() as i64;
-        let saved = backup::ActiveModel {
-            id: Set(id),
-            filename: Set(filename),
-            file_path: Set(file_path),
-            file_size: Set(file_size),
-            status: Set(BackupStatus::Success.as_str().to_string()),
-            meta: Set(serde_json::json!({})),
-            created_at: Set(Some(chrono::Utc::now())),
-            restored_at: Set(None),
-        }
-        .insert(&state.db)
-        .await?;
+        // status column is the Postgres enum `backup_status`, so cast the string value.
+        let backend = state.db.get_database_backend();
+        state
+            .db
+            .execute(Statement::from_sql_and_values(
+                backend,
+                "INSERT INTO backups (id, filename, file_path, file_size, status, meta, created_at, restored_at)
+                 VALUES ($1, $2, $3, $4, $5::backup_status, $6, $7, NULL)",
+                vec![
+                    id.into(),
+                    filename.clone().into(),
+                    file_path.clone().into(),
+                    file_size.into(),
+                    BackupStatus::Success.as_str().into(),
+                    serde_json::json!({}).into(),
+                    chrono::Utc::now().into(),
+                ],
+            ))
+            .await?;
 
-        Ok(saved.into())
+        Ok(Backup {
+            id,
+            filename,
+            file_path,
+            file_size,
+            status: BackupStatus::Success,
+            meta: serde_json::json!({}),
+            created_at: Some(chrono::Utc::now()),
+            restored_at: None,
+        })
     }
 
     async fn export_all_tables(state: &AppState) -> Result<DbDump, sea_orm::DbErr> {
@@ -150,24 +165,29 @@ impl BackupService {
                 "timestamp": chrono::Utc::now().to_rfc3339()
             }
         });
-        backup::ActiveModel {
-            id: Set(id),
-            filename: Set(filename.to_string()),
-            file_path: Set(file_path.to_string()),
-            file_size: Set(0),
-            status: Set(BackupStatus::Failed.as_str().to_string()),
-            meta: Set(meta),
-            created_at: Set(Some(chrono::Utc::now())),
-            restored_at: Set(None),
-        }
-        .insert(&state.db)
-        .await?;
+        let backend = state.db.get_database_backend();
+        state
+            .db
+            .execute(Statement::from_sql_and_values(
+                backend,
+                "INSERT INTO backups (id, filename, file_path, file_size, status, meta, created_at, restored_at)
+                 VALUES ($1, $2, $3, $4, $5::backup_status, $6, $7, NULL)",
+                vec![
+                    id.into(),
+                    filename.to_string().into(),
+                    file_path.to_string().into(),
+                    0i64.into(),
+                    BackupStatus::Failed.as_str().into(),
+                    meta.into(),
+                    chrono::Utc::now().into(),
+                ],
+            ))
+            .await?;
         Ok(())
     }
 
     pub async fn run_restore(state: &AppState, id: uuid::Uuid) -> FieldResult<bool> {
-        let backup = backup::Entity::find_by_id(id)
-            .one(&state.db)
+        let backup = Self::find_by_id(state, id)
             .await?
             .ok_or_else(|| async_graphql::Error::new("Backup not found"))?;
 
@@ -203,23 +223,79 @@ impl BackupService {
         Self::insert_rows_from_json(&tx, "procurements", &dump.procurements).await?;
         Self::insert_rows_from_json(&tx, "tickets", &dump.tickets).await?;
 
-        // Update backup status to Restored
-        let mut active: backup::ActiveModel = backup.into();
-        active.restored_at = Set(Some(chrono::Utc::now()));
-        active.status = Set(BackupStatus::Restored.as_str().to_string());
-        active.update(&tx).await?;
+        // Update backup status to Restored (cast to the backup_status enum).
+        let backend = tx.get_database_backend();
+        tx.execute(Statement::from_sql_and_values(
+            backend,
+            "UPDATE backups SET restored_at = $1, status = $2::backup_status WHERE id = $3",
+            vec![
+                chrono::Utc::now().into(),
+                BackupStatus::Restored.as_str().into(),
+                backup.id.into(),
+            ],
+        ))
+        .await?;
 
         tx.commit().await?;
 
         Ok(true)
     }
 
+    /// Fetch a single backup by id, casting the status enum to text for decoding.
+    async fn find_by_id(state: &AppState, id: uuid::Uuid) -> Result<Option<Backup>, sea_orm::DbErr> {
+        let backend = state.db.get_database_backend();
+        let stmt = Statement::from_sql_and_values(
+            backend,
+            "SELECT id, filename, file_path, file_size, status::text, meta, created_at, restored_at
+             FROM backups WHERE id = $1",
+            vec![id.into()],
+        );
+        let row = state.db.query_one(stmt).await?;
+        match row {
+            Some(r) => {
+                let status_raw: String = r
+                    .try_get_by_index(4)
+                    .unwrap_or_else(|_| "failed".to_string());
+                Ok(Some(Backup {
+                    id: r.try_get_by_index(0)?,
+                    filename: r.try_get_by_index(1)?,
+                    file_path: r.try_get_by_index(2)?,
+                    file_size: r.try_get_by_index(3)?,
+                    status: BackupStatus::from_str(&status_raw).unwrap_or(BackupStatus::Failed),
+                    meta: r.try_get_by_index(5)?,
+                    created_at: r.try_get_by_index(6)?,
+                    restored_at: r.try_get_by_index(7)?,
+                }))
+            }
+            None => Ok(None),
+        }
+    }
+
     pub async fn find_all(state: &AppState) -> FieldResult<Vec<Backup>> {
-        let list = backup::Entity::find()
-            .order_by(backup::Column::CreatedAt, Order::Desc)
-            .all(&state.db)
-            .await?;
-        Ok(list.into_iter().map(Into::into).collect())
+        let backend = state.db.get_database_backend();
+        let stmt = Statement::from_string(
+            backend,
+            "SELECT id, filename, file_path, file_size, status::text, meta, created_at, restored_at
+             FROM backups ORDER BY created_at DESC".to_owned(),
+        );
+        let rows = state.db.query_all(stmt).await?;
+        let mut list = Vec::with_capacity(rows.len());
+        for r in rows {
+            let status_raw: String = r
+                .try_get_by_index(4)
+                .unwrap_or_else(|_| "failed".to_string());
+            list.push(Backup {
+                id: r.try_get_by_index(0)?,
+                filename: r.try_get_by_index(1)?,
+                file_path: r.try_get_by_index(2)?,
+                file_size: r.try_get_by_index(3)?,
+                status: BackupStatus::from_str(&status_raw).unwrap_or(BackupStatus::Failed),
+                meta: r.try_get_by_index(5)?,
+                created_at: r.try_get_by_index(6)?,
+                restored_at: r.try_get_by_index(7)?,
+            });
+        }
+        Ok(list)
     }
 
     pub fn start_background_worker(state: AppState) {

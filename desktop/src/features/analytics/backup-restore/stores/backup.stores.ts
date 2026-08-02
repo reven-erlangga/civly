@@ -21,6 +21,22 @@ const initialState: BackupState = {
   },
 };
 
+/**
+ * Resolve the backend GraphQL URL from the configured server URL.
+ * Throws a clear, actionable error when the server is not configured yet so
+ * the UI can guide the user instead of silently hitting a stale fallback.
+ */
+function resolveServerUrl(): string {
+  const url = uiState.serverUrl?.trim();
+  if (!url) {
+    throw new Error(
+      "Server backend belum dikonfigurasi. Buka Settings untuk mengatur alamat server.",
+    );
+  }
+  return url;
+}
+
+
 let instance: ReturnType<typeof createBackupStoreInternal> | null = null;
 
 function createBackupStoreInternal() {
@@ -91,8 +107,7 @@ function createBackupStoreInternal() {
       meta: { ...curr.meta, loading: true, status: FormStatus.loading },
     }));
     try {
-      const serverUrl =
-        uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = resolveServerUrl();
       const remoteData = await fetchBackups(serverUrl);
 
       state.update((curr) => ({
@@ -118,8 +133,7 @@ function createBackupStoreInternal() {
       isCreating: true,
     }));
     try {
-      const serverUrl =
-        uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = resolveServerUrl();
       const newBackup = await triggerBackup(serverUrl);
 
       state.update((curr) => ({
@@ -144,8 +158,7 @@ function createBackupStoreInternal() {
 
   async function doRestore(id: string): Promise<boolean> {
     try {
-      const serverUrl =
-        uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = resolveServerUrl();
       const success = await restoreBackup(serverUrl, id);
 
       if (success) {
