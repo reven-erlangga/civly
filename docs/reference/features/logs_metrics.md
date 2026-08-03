@@ -38,6 +38,46 @@ query ViewSystemMetrics {
 }
 ```
 
+---
+
+## `allActivitiesFiltered`
+Fetches activity/audit log entries with optional server-side filters and pagination, newest first.
+
+### Request
+```graphql
+query AllActivitiesFiltered($filter: ActivityFilterInput!, $limit: Int, $offset: Int) {
+  allActivitiesFiltered(filter: $filter, limit: $limit, offset: $offset) {
+    id
+    entityId
+    entityType
+    action
+    description
+    procurementId
+    createdAt
+  }
+}
+```
+
+### Filter input (`ActivityFilterInput`)
+| Field | Type | Description |
+|-------|------|-------------|
+| `action` | `String` | Filter by action (e.g. `CREATE`, `UPDATE`, `DELETE`). Uppercased server-side. |
+| `entityType` | `String` | Filter by entity type (e.g. `Procurement`, `Milestone`). |
+| `createdAfter` | `DateTime` | Only entries on/after this time. |
+| `createdBefore` | `DateTime` | Only entries on/before this time. |
+
+### Example — filter by action
+```graphql
+query Deletes {
+  allActivitiesFiltered(filter: { action: "DELETE" }) {
+    id
+    action
+    description
+    createdAt
+  }
+}
+```
+
 
 # Logs & Metrics Features Mutations
 

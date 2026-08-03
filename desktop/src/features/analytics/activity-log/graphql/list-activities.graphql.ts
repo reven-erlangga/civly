@@ -14,6 +14,20 @@ export const LIST_ACTIVITIES_QUERY = gql`
     }
 `;
 
+export const ALL_ACTIVITIES_FILTERED_QUERY = gql`
+    query AllActivitiesFiltered($filter: ActivityFilterInput!, $limit: Int, $offset: Int) {
+        allActivitiesFiltered(filter: $filter, limit: $limit, offset: $offset) {
+            id
+            entityId
+            entityType
+            action
+            description
+            procurementId
+            createdAt
+        }
+    }
+`;
+
 export const ACTIVITIES_BY_ENTITY_QUERY = gql`
     query ActivitiesByEntity($entityId: UUID!, $entityType: String!) {
         activities(entityId: $entityId, entityType: $entityType) {

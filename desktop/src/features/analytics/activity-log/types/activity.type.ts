@@ -17,6 +17,23 @@ export interface ListActivitiesQueryVariables {
     offset?: number;
 }
 
+export interface ActivityFilterInput {
+    action?: string | null;
+    entityType?: string | null;
+    createdAfter?: string | null;
+    createdBefore?: string | null;
+}
+
+export interface ListActivitiesFilteredQueryData {
+    allActivitiesFiltered: Activity[];
+}
+
+export interface ListActivitiesFilteredQueryVariables {
+    filter: ActivityFilterInput;
+    limit?: number;
+    offset?: number;
+}
+
 export interface ActivitiesByEntityQueryData {
     activities: Activity[];
 }

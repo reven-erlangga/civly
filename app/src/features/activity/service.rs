@@ -290,6 +290,43 @@ impl ActivityService {
             .await?;
         Ok(results.into_iter().map(Into::into).collect())
     }
+
+    /// Fetch activities with optional server-side filters + pagination, newest first.
+    pub async fn find_all_filtered(
+        state: &AppState,
+        filter: &super::types::ActivityFilterInput,
+        limit: i32,
+        offset: i32,
+    ) -> Result<Vec<Activity>, sea_orm::DbErr> {
+        let mut cond = sea_orm::Condition::all();
+        if let Some(action) = &filter.action {
+            let action = action.trim().to_uppercase();
+            if !action.is_empty() {
+                cond = cond.add(activity::Column::Action.eq(action));
+            }
+        }
+        if let Some(et) = &filter.entity_type {
+            let et = et.trim();
+            if !et.is_empty() {
+                cond = cond.add(activity::Column::EntityType.eq(et));
+            }
+        }
+        if let Some(after) = filter.created_after {
+            cond = cond.add(activity::Column::CreatedAt.gte(after));
+        }
+        if let Some(before) = filter.created_before {
+            cond = cond.add(activity::Column::CreatedAt.lte(before));
+        }
+
+        let results = activity::Entity::find()
+            .filter(cond)
+            .order_by(activity::Column::CreatedAt, sea_orm::Order::Desc)
+            .limit(limit as u64)
+            .offset(offset as u64)
+            .all(&state.db)
+            .await?;
+        Ok(results.into_iter().map(Into::into).collect())
+    }
 }
 
 #[cfg(test)]
@@ -490,5 +527,69 @@ mod tests {
             .exec(&state.db)
             .await
             .expect("cleanup should succeed");
+    }
+
+    #[rocket::async_test]
+    async fn test_activity_find_all_filtered() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let entity = TestEntity {
+            id: uuid::Uuid::new_v4(),
+            name: "Filtered Test".to_string(),
+        };
+
+        let a1 = ActivityService::log_create(&state, &entity)
+            .await
+            .expect("log_create should succeed");
+        let a2 = ActivityService::log_delete(&state, &entity)
+            .await
+            .expect("log_delete should succeed");
+
+        // Filter by action CREATE -> only the create activity.
+        let create_filter = crate::features::activity::types::ActivityFilterInput {
+            action: Some("CREATE".to_string()),
+            entity_type: None,
+            created_after: None,
+            created_before: None,
+        };
+        let creates = ActivityService::find_all_filtered(&state, &create_filter, 50, 0)
+            .await
+            .expect("find_all_filtered should succeed");
+        assert!(
+            creates.iter().any(|a| a.id == a1.id),
+            "create activity should appear when filtering by CREATE"
+        );
+        assert!(
+            !creates.iter().any(|a| a.id == a2.id),
+            "delete activity should not appear when filtering by CREATE"
+        );
+
+        // Filter by entity type -> should include both.
+        let entity_filter = crate::features::activity::types::ActivityFilterInput {
+            action: None,
+            entity_type: Some("TestEntity".to_string()),
+            created_after: None,
+            created_before: None,
+        };
+        let by_entity = ActivityService::find_all_filtered(&state, &entity_filter, 50, 0)
+            .await
+            .expect("find_all_filtered should succeed");
+        assert!(
+            by_entity.iter().any(|a| a.id == a1.id) && by_entity.iter().any(|a| a.id == a2.id),
+            "both activities should appear when filtering by entity type"
+        );
+
+        crate::entity::activity::Entity::delete_by_id(a1.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+        crate::entity::activity::Entity::delete_by_id(a2.id)
+            .exec(&state.db)
+            .await
+            .expect("cleanup should succeed");
+        eprintln!("PASS: test_activity_find_all_filtered");
     }
 }

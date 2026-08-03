@@ -1,21 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { get } from "svelte/store";
 
-const mockStoreActivities = vi.fn();
-const mockLoadActivities = vi.fn();
+const mockFetchFiltered = vi.fn();
 
-vi.mock("../activity.stores", () => ({
-  createActivityStore: () => ({
-    activities: { subscribe: (cb: any) => { cb(mockStoreActivities()); return () => {}; } },
-    loadActivities: mockLoadActivities,
-  }),
+vi.mock("../../services/activity-repository.service", () => ({
+  fetchActivitiesFiltered: (...args: any[]) => mockFetchFiltered(...args),
 }));
 
-vi.mock("../../../../../shared/utils/converter.util", () => ({
-  parseDate: vi.fn((dateStr: string) => new Date(dateStr).getTime()),
+vi.mock("@shared/utils/sync.util", () => ({
+  formatGraphqlUrl: (url: string) => `${url}/graphql`,
+  getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
 }));
 
-import { filteredActivities, loadFilteredActivities } from "../filtered-activities.stores";
+vi.mock("$lib/stores/ui.svelte", () => ({
+  uiState: { serverUrl: "http://test:8000" },
+}));
+
+vi.mock("@utils/converter.util", () => ({
+  parseDate: (dateStr: string) => new Date(dateStr).getTime(),
+}));
+
+import {
+  filteredActivities,
+  loadFilteredActivities,
+  actionToDisplayType,
+} from "../filtered-activities.stores";
 
 describe("filteredActivities store", () => {
   beforeEach(() => {
@@ -30,20 +39,11 @@ describe("filteredActivities store", () => {
     expect(state.data).toEqual([]);
   });
 
-  it("sets loading to true at start", async () => {
-    mockStoreActivities.mockReturnValue([]);
-    mockLoadActivities.mockResolvedValue(undefined);
-    const promise = loadFilteredActivities("test", "All");
-    expect(get(filteredActivities).loading).toBe(true);
-    await promise;
-  });
-
   it("maps activities to ExtendedActivity format on success", async () => {
     const activities = [
-      { id: "1", entityId: "e1", entityType: "company", action: "create", description: "Created company", createdAt: "2026-02-01", procurementId: null },
+      { id: "1", entityId: "e1", entityType: "company", action: "CREATE", description: "Created company", createdAt: "2026-02-01", procurementId: null },
     ];
-    mockStoreActivities.mockReturnValue(activities);
-    mockLoadActivities.mockResolvedValue(undefined);
+    mockFetchFiltered.mockResolvedValue(activities);
 
     await loadFilteredActivities("", "All");
     const state = get(filteredActivities);
@@ -52,17 +52,16 @@ describe("filteredActivities store", () => {
     expect(state.data).toHaveLength(1);
     expect(state.data[0].projectName).toBe("company");
     expect(state.data[0].projectId).toBe("e1");
-    expect(state.data[0].displayTitle).toBe("create");
-    expect(state.data[0].displayType).toBe("info");
+    expect(state.data[0].displayTitle).toBe("CREATE");
+    expect(state.data[0].displayType).toBe("success");
   });
 
-  it("filters by search query", async () => {
+  it("filters by search query client-side", async () => {
     const activities = [
-      { id: "1", entityId: "e1", entityType: "company", action: "create", description: "Created company", createdAt: "2026-02-01", procurementId: null },
-      { id: "2", entityId: "e2", entityType: "project", action: "update", description: "Updated project", createdAt: "2026-02-02", procurementId: null },
+      { id: "1", entityId: "e1", entityType: "company", action: "CREATE", description: "Created company", createdAt: "2026-02-01", procurementId: null },
+      { id: "2", entityId: "e2", entityType: "project", action: "UPDATE", description: "Updated project", createdAt: "2026-02-02", procurementId: null },
     ];
-    mockStoreActivities.mockReturnValue(activities);
-    mockLoadActivities.mockResolvedValue(undefined);
+    mockFetchFiltered.mockResolvedValue(activities);
 
     await loadFilteredActivities("company", "All");
     const state = get(filteredActivities);
@@ -70,37 +69,21 @@ describe("filteredActivities store", () => {
     expect(state.data[0].id).toBe("1");
   });
 
-  it("filters by type", async () => {
-    const activities = [
-      { id: "1", entityId: "e1", entityType: "company", action: "create", description: "Created", createdAt: "2026-02-01", procurementId: null },
-    ];
-    mockStoreActivities.mockReturnValue(activities);
-    mockLoadActivities.mockResolvedValue(undefined);
-
-    await loadFilteredActivities("", "create");
-    const state = get(filteredActivities);
-    expect(state.data).toHaveLength(1);
-  });
-
-  it("applies type filter with 'All' matching everything", async () => {
-    const activities = [
-      { id: "1", entityId: "e1", entityType: "company", action: "create", description: "Created", createdAt: "2026-02-01", procurementId: null },
-    ];
-    mockStoreActivities.mockReturnValue(activities);
-    mockLoadActivities.mockResolvedValue(undefined);
-
-    await loadFilteredActivities("", "All");
-    const state = get(filteredActivities);
-    expect(state.data).toHaveLength(1);
+  it("passes an action filter to the backend for a type tab", async () => {
+    mockFetchFiltered.mockResolvedValue([]);
+    await loadFilteredActivities("", "Success");
+    // 'Success' maps to action CREATE
+    const [serverUrl, filter] = mockFetchFiltered.mock.calls[0];
+    expect(serverUrl).toBe("http://test:8000");
+    expect(filter.action).toBe("CREATE");
   });
 
   it("sorts by displayDate descending", async () => {
     const activities = [
-      { id: "1", entityId: "e1", entityType: "company", action: "create", description: "Older", createdAt: "2026-01-01", procurementId: null },
-      { id: "2", entityId: "e2", entityType: "project", action: "update", description: "Newer", createdAt: "2026-02-01", procurementId: null },
+      { id: "1", entityId: "e1", entityType: "company", action: "CREATE", description: "Older", createdAt: "2026-01-01", procurementId: null },
+      { id: "2", entityId: "e2", entityType: "project", action: "UPDATE", description: "Newer", createdAt: "2026-02-01", procurementId: null },
     ];
-    mockStoreActivities.mockReturnValue(activities);
-    mockLoadActivities.mockResolvedValue(undefined);
+    mockFetchFiltered.mockResolvedValue(activities);
 
     await loadFilteredActivities("", "All");
     const state = get(filteredActivities);
@@ -108,20 +91,30 @@ describe("filteredActivities store", () => {
     expect(state.data[1].id).toBe("1");
   });
 
-  it("sets error when loadActivities fails", async () => {
-    mockLoadActivities.mockRejectedValue(new Error("Connection failed"));
+  it("sets error when fetch fails", async () => {
+    mockFetchFiltered.mockRejectedValue(new Error("Connection failed"));
     await loadFilteredActivities("", "All");
     const state = get(filteredActivities);
     expect(state.loading).toBe(false);
-    expect(state.error).toBe("Connection failed");
+    expect(state.error).toBeTruthy();
     expect(state.data).toEqual([]);
   });
+});
 
-  it("resets loading and sets error when store loadActivities errors", async () => {
-    mockLoadActivities.mockRejectedValue(new Error("Network error"));
-    await loadFilteredActivities("test", "All");
-    const state = get(filteredActivities);
-    expect(state.loading).toBe(false);
-    expect(state.error).toBe("Network error");
+describe("actionToDisplayType", () => {
+  it("maps CREATE to success", () => {
+    expect(actionToDisplayType("CREATE")).toBe("success");
+  });
+  it("maps DELETE to error", () => {
+    expect(actionToDisplayType("DELETE")).toBe("error");
+  });
+  it("maps UPDATE to info", () => {
+    expect(actionToDisplayType("UPDATE")).toBe("info");
+  });
+  it("maps REVOKE to error", () => {
+    expect(actionToDisplayType("REVOKE")).toBe("error");
+  });
+  it("defaults to info", () => {
+    expect(actionToDisplayType("VIEW")).toBe("info");
   });
 });

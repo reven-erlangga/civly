@@ -1,6 +1,20 @@
 use crate::entity::activity;
 use rocket::serde::{Deserialize, Serialize};
 
+/// Input filter for the `allActivities` query (audit log).
+#[derive(Deserialize, Clone, Debug, async_graphql::InputObject)]
+#[serde(crate = "rocket::serde")]
+pub struct ActivityFilterInput {
+    /// Filter by action (e.g. CREATE, UPDATE, DELETE).
+    pub action: Option<String>,
+    /// Filter by entity type (e.g. Procurement, Milestone, ...).
+    pub entity_type: Option<String>,
+    /// Only activities on or after this time.
+    pub created_after: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only activities on or before this time.
+    pub created_before: Option<chrono::DateTime<chrono::Utc>>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(crate = "rocket::serde")]
 pub struct Activity {

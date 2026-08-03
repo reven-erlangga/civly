@@ -1,5 +1,5 @@
 use crate::features::activity::service::ActivityService;
-use crate::features::activity::types::Activity;
+use crate::features::activity::types::{Activity, ActivityFilterInput};
 use crate::features::auth::TokenGuard;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -45,5 +45,24 @@ impl ActivityQuery {
         ActivityService::find_all(state, limit.unwrap_or(50), offset.unwrap_or(0))
             .await
             .map_err(|e| async_graphql::Error::new(format!("Database error: {}", e)))
+    }
+
+    /// Fetch activities with optional server-side filters (audit log).
+    async fn all_activities_filtered(
+        &self,
+        ctx: &Context<'_>,
+        filter: ActivityFilterInput,
+        limit: Option<i32>,
+        offset: Option<i32>,
+    ) -> FieldResult<Vec<Activity>> {
+        let state = ctx.data::<AppState>()?;
+        ActivityService::find_all_filtered(
+            state,
+            &filter,
+            limit.unwrap_or(50),
+            offset.unwrap_or(0),
+        )
+        .await
+        .map_err(|e| async_graphql::Error::new(format!("Database error: {}", e)))
     }
 }
