@@ -3,6 +3,7 @@
     import { onMount } from "svelte";
     import { fade } from "svelte/transition";
     import { t, setLanguage } from "$lib/utils/i18n";
+    import UpdateChecker from "../../../core/updater/components/UpdateChecker.svelte";
 
     let backend = $state<"tauri" | "web" | "unsupported">("unsupported");
     let permission = $state<NotificationPermission | "unsupported">(
@@ -15,9 +16,6 @@
     let pinStatus = $state("");
     let localServerUrl = $state(uiState.serverUrl);
     let serverStatus = $state("");
-
-    let isCheckingUpdate = $state(false);
-    let updateCheckResult = $state("");
 
     function saveServerUrl() {
         serverStatus = "";
@@ -35,17 +33,6 @@
             serverStatus =
                 "Format URL tidak valid. Contoh: https://api.civly.id";
         }
-    }
-
-    function checkAppUpdate() {
-        isCheckingUpdate = true;
-        updateCheckResult = "Memeriksa pembaruan terbaru...";
-        setTimeout(() => {
-            isCheckingUpdate = false;
-            updateCheckResult =
-                "Aplikasi Anda sudah menggunakan versi terbaru (v0.1.0-alpha).";
-            setTimeout(() => (updateCheckResult = ""), 4000);
-        }, 1500);
     }
 
     async function resolveNotificationBackend() {
@@ -361,19 +348,8 @@
                                 Periksa pembaruan patch terbaru.</span
                             >
                         </div>
-                        <button
-                            class="primary-btn"
-                            onclick={checkAppUpdate}
-                            disabled={isCheckingUpdate}
-                        >
-                            {isCheckingUpdate ? "Memeriksa..." : "Cek Pembaruan"}
-                        </button>
+                        <UpdateChecker inline />
                     </div>
-                    {#if updateCheckResult}
-                        <div class="status-msg success mt-8">
-                            {updateCheckResult}
-                        </div>
-                    {/if}
                 </div>
             {/if}
         </div>
@@ -561,19 +537,8 @@
                                 Periksa pembaruan patch terbaru.</span
                             >
                         </div>
-                        <button
-                            class="primary-btn"
-                            onclick={checkAppUpdate}
-                            disabled={isCheckingUpdate}
-                        >
-                            {isCheckingUpdate ? "Memeriksa..." : "Cek Pembaruan"}
-                        </button>
+                        <UpdateChecker inline />
                     </div>
-                    {#if updateCheckResult}
-                        <div class="status-msg success mt-8">
-                            {updateCheckResult}
-                        </div>
-                    {/if}
                 </div>
 
                 <!-- Advanced Resets -->

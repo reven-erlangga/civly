@@ -8,6 +8,9 @@
   const { current, checkForUpdates, downloadAndInstall, reset } = updaterStore;
 
   let show = $state(false);
+  // If true, render a compact inline indicator (for use in Preferences),
+  // otherwise render nothing until an update is available.
+  let { inline = false }: { inline?: boolean } = $props();
 
   onMount(() => {
     // Auto-check for updates shortly after app launch.
@@ -38,16 +41,12 @@
 {#if $current.status === "available" && !show}
   <button
     class="update-badge"
+    class:update-badge-inline={inline}
     onclick={open}
     title={t('updater.availableTitle')}
   >
     <Download size="16" />
     <span>{t('updater.updateAvailable')}</span>
-  </button>
-{:else if $current.status === "error" && !show}
-  <button class="update-error" onclick={open} title={$current.message}>
-    <AlertCircle size="16" />
-    <span>{t('updater.checkFailed')}</span>
   </button>
 {/if}
 
@@ -109,7 +108,7 @@
 {/if}
 
 <style>
-  .update-badge, .update-error {
+  .update-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -123,7 +122,7 @@
   }
   .update-badge { background: rgba(10, 132, 255, 0.1); color: var(--accent); }
   .update-badge:hover { background: rgba(10, 132, 255, 0.18); }
-  .update-error { background: rgba(255, 59, 48, 0.1); color: #ff3b30; }
+  .update-badge.update-badge-inline { font-size: 11px; padding: 6px 10px; }
 
   .overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.4);
