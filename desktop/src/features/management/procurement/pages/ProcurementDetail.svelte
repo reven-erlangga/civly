@@ -23,6 +23,8 @@ import { ArrowLeft } from "@lucide/svelte";
     import { projectsState } from "$lib/stores/projects.svelte";
     import { contextMenuState } from "../../../core/context-menu/stores/context-menu.stores.svelte";
     import { saveLocalOnly, getLocalPreference } from "@shared/utils/sync.util";
+    import { lockFileAction, unlockFileAction, isFileLocked, forgetUnlockedFile } from "$lib/stores/file-lock.stores";
+    import { isValidPin } from "$lib/utils/crypto.util";
     
     import Modal from "$lib/components/atoms/Modal.svelte";
     import Input from "$lib/components/atoms/Input.svelte";
@@ -121,7 +123,8 @@ import { ArrowLeft } from "@lucide/svelte";
             : (matchedProject?.files || []).map(f => ({
                   id: f.name,
                   name: f.name,
-                  type: f.type || "DOC"
+                  type: f.type || "DOC",
+                  isPinned: isFileLocked(f)
               }))
     );
 
@@ -479,19 +482,24 @@ import { ArrowLeft } from "@lucide/svelte";
 
     async function handleTogglePin(fileItem: any) {
         if (!uiState.isActivated) {
-            if (!matchedProject) return;
-            if (confirm(`Hapus dokumen "${fileItem.name}"?`)) {
-                matchedProject.files = matchedProject.files.filter(f => f.name !== fileItem.name);
-                projectsState.projects = [...projectsState.projects];
-                projectsState.addActivity(
-                    projectId!,
-                    "Dokumen Dihapus",
-                    `Dokumen "${fileItem.name}" telah dihapus.`,
-                    "User",
-                    "warning"
-                );
-                await saveLocalData();
+            if (!matchedProject || !projectId) return;
+            const target = matchedProject.files.find(f => f.name === fileItem.name);
+            if (!target) return;
+
+            if (isFileLocked(target)) {
+                // Unlock: ask for the PIN to decrypt content.
+                lockTargetName = fileItem.name;
+                lockError = "";
+                lockPin = "";
+                showLockPinModal = true;
+                return;
             }
+
+            // Lock: ask for a new PIN, then encrypt content.
+            lockTargetName = fileItem.name;
+            lockError = "";
+            lockPin = "";
+            showLockPinModal = true;
             return;
         }
 
@@ -504,6 +512,35 @@ import { ArrowLeft } from "@lucide/svelte";
         }
     }
 
+    // Confirm lock/unlock with the entered PIN.
+    async function confirmLock() {
+        if (!projectId || !matchedProject || !lockTargetName) return;
+        if (!isValidPin(lockPin)) { lockError = "PIN harus 6 digit."; return; }
+        const target = matchedProject.files.find(f => f.name === lockTargetName);
+        if (!target) return;
+        lockBusy = true;
+        lockError = "";
+        try {
+            if (isFileLocked(target)) {
+                // Decrypt + replace in-memory file with plaintext (kept encrypted on disk).
+                const unlocked = await unlockFileAction(projectId, target, lockPin);
+                Object.assign(target, unlocked);
+            } else {
+                const locked = await lockFileAction(projectId, target, lockPin);
+                Object.assign(target, locked);
+            }
+            projectsState.projects = [...projectsState.projects];
+            await saveLocalData();
+            showLockPinModal = false;
+            lockTargetName = null;
+            lockPin = "";
+        } catch (e) {
+            lockError = "PIN salah. Gagal membuka/mengunci berkas.";
+        } finally {
+            lockBusy = false;
+        }
+    }
+
     // Event Modal
     let showAddEventModal = $state(false);
     let editingEvent = $state<any>(null);
@@ -512,6 +549,13 @@ import { ArrowLeft } from "@lucide/svelte";
     let newEventTime = $state("09:00");
     let newEventDesc = $state("");
     let newEventLocation = $state("");
+
+    // ---- File lock (encryption) state ---- //
+    let lockTargetName = $state<string | null>(null); // file being locked/unlocked
+    let showLockPinModal = $state(false);
+    let lockPin = $state("");
+    let lockError = $state("");
+    let lockBusy = $state(false);
 
     function openAddEvent() {
         editingEvent = null;
@@ -779,3 +823,29 @@ import { ArrowLeft } from "@lucide/svelte";
 
 <ProcurementFormModal bind:show={showEditModal} editProcurement={project} onClose={() => showEditModal = false} onSaved={onUpdated} />
 <MilestoneModal bind:show={showMilestoneModal} milestone={editingMilestone} onClose={() => { showMilestoneModal = false; editingMilestone = null; }} onSave={handleAddMilestone} />
+
+<!-- File lock PIN modal -->
+{#if showLockPinModal}
+    <div class="fixed inset-0 z-[1000000] flex items-center justify-center bg-black/50" role="presentation">
+        <div class="glass-card p-6 rounded-[20px] flex flex-col items-center gap-4 min-w-[300px]" onclick={(e) => e.stopPropagation()} role="presentation">
+            <h3 class="text-[16px] font-black text-(--text-main) m-0">{(lockTargetName && matchedProject?.files.find(f => f.name === lockTargetName) && isFileLocked(matchedProject.files.find(f => f.name === lockTargetName)!)) ? 'Masukkan PIN untuk membuka berkas' : 'Kunci berkas dengan PIN 6 digit'}</h3>
+            <div class="flex gap-3">
+                {#each Array(6) as _, i}
+                    <div class="w-[14px] h-[14px] rounded-full border-2 border-(--glass-border)" class:bg-(--accent)!={lockPin[i]} class:border-(--accent)!={lockPin[i]}></div>
+                {/each}
+            </div>
+            {#if lockError}<p class="text-[12px] font-bold text-[#ff3b30] m-0">{lockError}</p>{/if}
+            <div class="grid grid-cols-3 gap-2.5 w-full">
+                {#each ["1","2","3","4","5","6","7","8","9"] as d}
+                    <button onclick={() => { if (lockPin.length < 6) lockPin += d; lockError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[18px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">{d}</button>
+                {/each}
+                <button onclick={() => lockPin = lockPin.slice(0, -1)} aria-label="Hapus angka" title="Hapus" class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-dim) text-[14px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">
+                    <X size={16} stroke-width={2.5} />
+                </button>
+                <button onclick={() => { if (lockPin.length < 6) lockPin += "0"; lockError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[18px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">0</button>
+                <button onclick={confirmLock} disabled={lockPin.length !== 6 || lockBusy} class="p-3 rounded-[12px] border-none bg-(--accent) text-white text-[14px] font-extrabold cursor-pointer disabled:opacity-30 hover:opacity-90 transition-opacity">{lockBusy ? "..." : 'OK'}</button>
+            </div>
+            <button class="text-[12px] font-bold text-(--text-dim) cursor-pointer bg-none border-none" onclick={() => { showLockPinModal = false; lockTargetName = null; lockPin = ""; lockError = ""; }}>Batal</button>
+        </div>
+    </div>
+{/if}

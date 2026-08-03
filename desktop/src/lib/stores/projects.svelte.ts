@@ -13,6 +13,10 @@ export interface ProjectFile {
     uploadedAt: string;
     content?: string;
     ocrText?: string;
+    // Encryption / lock fields (offline-first, client-side AES-GCM)
+    encrypted?: boolean;
+    encryptedContent?: string; // envelope: salt|iv|ciphertext (base64url)
+    encryptedOcr?: string; // envelope for OCR text
 }
 
 export interface Activity {

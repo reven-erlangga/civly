@@ -6,6 +6,8 @@ import { X } from "@lucide/svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { highlightStore } from "$lib/stores/highlightStore.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock.stores";
+    import { isValidPin } from "$lib/utils/crypto.util";
     import DocViewer from "../../../content/doc-viewer/Index.svelte";
 
     let { tab } = $props<{ tab: { path: string } }>();
@@ -15,6 +17,12 @@ import { X } from "@lucide/svelte";
     const fileName = $derived(params.get("previewFile"));
     const project = $derived(projectsState.projects.find((p) => p.id === projectId));
     const file = $derived(project?.files.find((f) => f.name === fileName));
+
+    // If the file was already unlocked this session, render its plaintext copy.
+    const unlockedCopy = $derived(
+      file && projectId && fileName ? getUnlockedFile(projectId, fileName) : null
+    );
+    const displayFile = $derived<ProjectFile | null>(unlockedCopy ?? file ?? null);
 
     function goBack() {
         if (projectId) tabsState.openTab(`project-${projectId}`, "Project", `/projects?id=${projectId}`, "m-project");
@@ -26,42 +34,45 @@ import { X } from "@lucide/svelte";
         project && file ? highlightStore.highlights.filter(h => h.projectId === project.id && h.fileName === file.name) : []
     );
 
-    // ---- PIN Check for file ---- //
+    // ---- PIN Check for encrypted file ---- //
     let showPinPrompt = $state(false);
     let pinEntry = $state("");
     let pinError = $state("");
+    let decrypting = $state(false);
 
     $effect(() => {
-        if (file && project) {
-            const key = `${project.id}::${file.name}`;
-            const isPinned = uiState.filePinEnabled && uiState.isFilePinned(key);
-            if (isPinned) {
+        if (file && project && projectId) {
+            const isLocked = isFileLocked(file);
+            const alreadyUnlocked = getUnlockedFile(projectId, file.name);
+            if (isLocked && !alreadyUnlocked && !unlockedCopy) {
                 showPinPrompt = true;
             }
         }
     });
 
     async function verifyPin() {
-        if (!project || !file) return;
+        if (!project || !file || !projectId) return;
         const pin = pinEntry.trim();
-        if (!/^\d{4}$/.test(pin)) { pinError = "PIN harus 4 digit."; return; }
-        const key = `${project.id}::${file.name}`;
-        const hash = uiState.getFilePinHash(key);
-        if (!hash) { pinError = "Tidak ada PIN."; return; }
+        if (!isValidPin(pin)) { pinError = "PIN harus 6 digit."; return; }
+        decrypting = true;
+        pinError = "";
         try {
-            const data = new TextEncoder().encode(pin);
-            const h = await crypto.subtle.digest("SHA-256", data);
-            const hex = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join("");
-            if (hex !== hash) { pinError = "PIN salah."; return; }
+            // Decrypt with the PIN; throws on wrong PIN (GCM auth failure).
+            await unlockFileAction(projectId, file, pin);
             showPinPrompt = false;
-        } catch (e) { pinError = String(e); }
+            pinEntry = "";
+        } catch (e) {
+            pinError = "PIN salah. Tidak dapat membuka berkas.";
+        } finally {
+            decrypting = false;
+        }
     }
 </script>
 
-{#if file && project}
+{#if displayFile && project}
     <div class="flex flex-col w-full h-full overflow-hidden" in:fade={{ duration: 150 }}>
         <!-- DocViewer -->
-        <DocViewer {file} projectId={projectId ?? ""} highlights={activeFileHighlights} onBack={goBack} />
+        <DocViewer file={displayFile} projectId={projectId ?? ""} highlights={activeFileHighlights} onBack={goBack} />
     </div>
 
     <!-- PIN Prompt Modal -->
@@ -70,20 +81,20 @@ import { X } from "@lucide/svelte";
             <div class="glass-card p-6 rounded-[20px] flex flex-col items-center gap-5 min-w-[300px]" onclick={(e) => e.stopPropagation()} role="presentation">
                 <h3 class="text-[16px] font-black text-(--text-main) m-0">{t('procurement.pinTitle')}</h3>
                 <div class="flex gap-3">
-                    {#each Array(4) as _, i}
+                    {#each Array(6) as _, i}
                         <div class="w-[14px] h-[14px] rounded-full border-2 border-(--glass-border)" class:bg-(--accent)!={pinEntry[i]} class:border-(--accent)!={pinEntry[i]}></div>
                     {/each}
                 </div>
                 {#if pinError}<p class="text-[12px] font-bold text-[#ff3b30] m-0">{pinError}</p>{/if}
                 <div class="grid grid-cols-3 gap-2.5 w-full">
                     {#each ["1","2","3","4","5","6","7","8","9"] as d}
-                        <button onclick={() => { if (pinEntry.length < 4) pinEntry += d; pinError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[18px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">{d}</button>
+                        <button onclick={() => { if (pinEntry.length < 6) pinEntry += d; pinError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[18px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">{d}</button>
                     {/each}
                     <button onclick={() => pinEntry = pinEntry.slice(0, -1)} aria-label="Hapus angka" title="Hapus" class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-dim) text-[14px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">
                         <X size={16} stroke-width={2.5} />
                     </button>
-                    <button onclick={() => { if (pinEntry.length < 4) pinEntry += "0"; pinError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[18px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">0</button>
-                    <button onclick={verifyPin} disabled={pinEntry.length !== 4} class="p-3 rounded-[12px] border-none bg-(--accent) text-white text-[14px] font-extrabold cursor-pointer disabled:opacity-30 hover:opacity-90 transition-opacity">{t('procurement.pinOpen')}</button>
+                    <button onclick={() => { if (pinEntry.length < 6) pinEntry += "0"; pinError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[18px] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">0</button>
+                    <button onclick={verifyPin} disabled={pinEntry.length !== 6 || decrypting} class="p-3 rounded-[12px] border-none bg-(--accent) text-white text-[14px] font-extrabold cursor-pointer disabled:opacity-30 hover:opacity-90 transition-opacity">{decrypting ? "..." : t('procurement.pinOpen')}</button>
                 </div>
             </div>
         </div>

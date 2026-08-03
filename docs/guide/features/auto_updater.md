@@ -118,6 +118,26 @@ Because `url` is free-form, you can point it at a **GitHub Release** asset:
    - `platform` = the target triple (e.g. `darwin-aarch64`)
 3. The desktop app will detect and offer the update.
 
+## Configuring `tauri.conf.json` from environment variables
+
+`tauri.conf.json` is static JSON and has **no built-in `${ENV}` substitution**. To inject values (e.g. the updater `pubkey` or `endpoints`) at build time, choose one of:
+
+1. **`--config` CLI flag** — build with an env-generated JSON file:
+   ```bash
+   tauri build --config <(echo "{\"plugins\":{\"updater\":{\"pubkey\":\"$UPDATER_PUBKEY\"}}}")
+   ```
+   Config files are merged in order, so this overrides only the keys you set.
+
+2. **`beforeBuildCommand`** — a small Node/shell script writes a temporary config fragment before Tauri builds:
+   ```json
+   "beforeBuildCommand": "node scripts/inject-updater-config.mjs"
+   ```
+   The script reads `process.env.UPDATER_PUBKEY` / `UPDATER_ENDPOINT` and emits an extra `--config` fragment (or patches the file).
+
+3. **Read env at runtime in Rust** — instead of config, set the updater endpoint/pubkey in `lib.rs` from an env var at startup. Good when the value should be dynamic per install rather than baked at build time.
+
+> **Recommendation for GitHub Release workflow:** option 1 or 2, keeping the real host/pubkey out of source control (use a `.env` + CI secret).
+
 ## Testing
 
 - Backend: `cargo test --bin civly_backend features::updater` (version compare + CRUD + latest selection).

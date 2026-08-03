@@ -58,7 +58,8 @@ export default withMermaid(
                   { text: 'Activation & Licensing', link: '/guide/features/activation' },
                   { text: 'Sticky Notes', link: '/guide/features/sticky_note' },
                   { text: 'Banner', link: '/guide/features/banner' },
-                  { text: 'Auto-Updater', link: '/guide/features/auto_updater' }
+                  { text: 'Auto-Updater', link: '/guide/features/auto_updater' },
+                  { text: 'File Lock & Encryption', link: '/guide/features/file_lock' }
                 ]
               }
             ],
@@ -148,7 +149,8 @@ export default withMermaid(
                   { text: 'Aktivasi & Lisensi', link: '/id/guide/features/activation' },
                   { text: 'Sticky Notes', link: '/id/guide/features/sticky_note' },
                   { text: 'Banner', link: '/id/guide/features/banner' },
-                  { text: 'Auto-Updater', link: '/id/guide/features/auto_updater' }
+                  { text: 'Auto-Updater', link: '/id/guide/features/auto_updater' },
+                  { text: 'Kunci Berkas & Enkripsi', link: '/id/guide/features/file_lock' }
                 ]
               }
             ],
