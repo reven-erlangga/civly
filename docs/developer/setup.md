@@ -14,21 +14,31 @@
 
 ### 1. Start Database Services
 
-```bash
-docker run -d --name civly-postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=civly \
-  -p 5432:5432 \
-  postgres:17-alpine
+Semua layanan berjalan sebagai container Docker (Colima) yang sudah ada di port-nya masing-masing:
 
+```bash
+# PostgreSQL — database `civly`, user/password `admin`/`admin`
+docker run -d --name civly-postgres \
+  -e POSTGRES_USER=admin \
+  -e POSTGRES_PASSWORD=admin \
+  -e POSTGRES_DB=civly \
+  -p 127.0.0.1:5432:5432 \
+  postgres:18-alpine
+
+# Redis — tanpa auth
 docker run -d --name civly-redis \
   -p 6379:6379 \
-  redis:8.2-alpine
+  redis:8-alpine
 
+# MongoDB — user/password `admin`/`admin`
 docker run -d --name civly-mongo \
+  -e MONGO_INITDB_ROOT_USERNAME=admin \
+  -e MONGO_INITDB_ROOT_PASSWORD=admin \
   -p 27017:27017 \
   mongo:8.3
 ```
+
+> Semua port tetap (5432 / 6379 / 27017). Backend dan test membaca kredensial `admin`/`admin` sebagai default, jadi tidak perlu set env manual untuk development lokal.
 
 ### 2. Configure Environment
 
@@ -36,9 +46,9 @@ Create `app/.env` (or set environment variables):
 
 ```bash
 # Required
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/civly
+DATABASE_URL=postgres://admin:admin@127.0.0.1:5432/civly
 REDIS_URL=redis://127.0.0.1:6379
-MONGO_URI=mongodb://localhost:27017
+MONGO_URI=mongodb://admin:admin@127.0.0.1:27017
 
 # Auth (default dev values — change in production!)
 JWT_SECRET=dev-jwt-secret-do-not-use-in-prod

@@ -336,7 +336,7 @@ mod tests {
 
     fn get_db_url() -> String {
         std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly".to_string())
+            .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string())
     }
 
     fn get_redis_url() -> String {
@@ -356,7 +356,7 @@ mod tests {
             .ok()?;
         // Ensure schema exists (table created by migrations).
         crate::run_migrations(&db_pool).await;
-        let mongo_client = mongodb::Client::with_uri_str("mongodb://localhost:27017")
+        let mongo_client = mongodb::Client::with_uri_str("mongodb://admin:admin@127.0.0.1:27017")
             .await
             .ok()?;
         Some(AppState {

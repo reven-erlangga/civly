@@ -83,9 +83,9 @@ pub async fn create_app_state() -> AppState {
     let redis_url =
         std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string());
     let db_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@127.0.0.1:5432/civly".to_string());
-    let mongo_url =
-        std::env::var("MONGO_URL").unwrap_or_else(|_| "mongodb://127.0.0.1:27017".to_string());
+        .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string());
+    let mongo_url = std::env::var("MONGO_URL")
+        .unwrap_or_else(|_| "mongodb://admin:admin@127.0.0.1:27017".to_string());
 
     let redis_client = redis::Client::open(redis_url).expect("Invalid Redis URL");
     let cache = services::redis::CacheClient::from_env();

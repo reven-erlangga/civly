@@ -14,7 +14,7 @@ use sea_orm::ConnectionTrait;
 /// Get the database URL from environment or use the Docker default.
 pub fn get_db_url() -> String {
     std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly".to_string())
+        .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string())
 }
 
 /// Get the Redis URL from environment or use the Docker default.
@@ -26,7 +26,7 @@ pub fn get_redis_url() -> String {
 /// Get the MongoDB URI from environment or use the Docker default.
 pub fn get_mongo_uri() -> String {
     std::env::var("MONGO_URI")
-        .unwrap_or_else(|_| "mongodb://localhost:27017".to_string())
+        .unwrap_or_else(|_| "mongodb://admin:admin@127.0.0.1:27017".to_string())
 }
 
 /// Create a test AppState by connecting to all services.

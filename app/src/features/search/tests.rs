@@ -5,7 +5,7 @@ use sea_orm::{Database, Statement, ConnectionTrait};
 
 async fn get_test_state() -> Option<AppState> {
     let db_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/civly".to_string());
+        .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string());
     let db = Database::connect(&db_url).await.ok()?;
     let redis_client = redis::Client::open("redis://127.0.0.1:6379").ok()?;
     let cache = crate::services::redis::CacheClient::from_env();

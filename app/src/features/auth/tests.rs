@@ -9,7 +9,7 @@ mod tests {
 
     async fn get_test_state() -> AppState {
         let db_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://postgres:postgres@db:5432/civly".to_string());
+            .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string());
 
         if let Some(pos) = db_url.rfind('/') {
             let base_url = &db_url[..pos + 1];
@@ -63,7 +63,7 @@ mod tests {
         .expect("Failed to create redis client");
         let cache = crate::services::redis::CacheClient::from_env();
         let mongo_client = mongodb::Client::with_uri_str(
-            std::env::var("MONGO_URI").unwrap_or_else(|_| "mongodb://localhost:27017".to_string()),
+            std::env::var("MONGO_URI").unwrap_or_else(|_| "mongodb://admin:admin@127.0.0.1:27017".to_string()),
         )
         .await
         .expect("Failed to create mongo client for tests");
