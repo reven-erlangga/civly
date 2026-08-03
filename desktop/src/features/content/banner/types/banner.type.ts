@@ -6,6 +6,38 @@ export type Banner = {
     startAt: string | null;
     endAt: string | null;
     createdAt: string;
+    meta?: Record<string, unknown> | null;
+};
+
+export type CreateBannerInput = {
+    title: string;
+    content: string;
+    isActive?: boolean;
+    meta?: Record<string, unknown> | null;
+    startAt?: string | null;
+    endAt?: string | null;
+};
+
+export type UpdateBannerInput = {
+    title?: string;
+    content?: string;
+    isActive?: boolean;
+    meta?: Record<string, unknown> | null;
+    startAt?: string | null;
+    endAt?: string | null;
+};
+
+export type BannerFormState = {
+    id?: string;
+    title: string;
+    content: string;
+    isActive: boolean;
+    meta: string;
+    startAt: string;
+    endAt: string;
+    status?: string;
+    message?: string;
+    errors?: Record<string, string>;
 };
 
 export type GetBannersQueryData = {

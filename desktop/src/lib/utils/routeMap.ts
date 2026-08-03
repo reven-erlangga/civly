@@ -15,6 +15,7 @@ import Trash from "../../routes/trash/+page.svelte";
 import Settings from "../../routes/settings/+page.svelte";
 import Reports from "../../routes/reports/+page.svelte";
 import Logs from "../../routes/logs/+page.svelte";
+import Banner from "../../features/content/banner/Index.svelte";
 
 const routeMap: Record<string, any> = {
     "/": Dashboard,
@@ -31,6 +32,7 @@ const routeMap: Record<string, any> = {
     "/settings": Settings,
     "/reports": Reports,
     "/logs": Logs,
+    "/banner": Banner,
 };
 
 export function getComponent(path: string): any {
