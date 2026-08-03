@@ -72,9 +72,10 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
       clientId: input.clientId || null,
     };
     return await invoke<Procurement>("create_procurement", { payload });
-  } catch (e) {
+  } catch (e: any) {
+    const msg = e?.message || String(e);
     console.warn("saveProcurementLocal failed:", e);
-    return null;
+    throw new Error(`Gagal menyimpan proyek ke penyimpanan lokal: ${msg}`);
   }
 }
 

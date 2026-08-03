@@ -119,6 +119,29 @@ impl LocalDb {
                 .expect("Migration failed");
         // ponytail: add is_store column for existing databases, ignore if already exists
         let _ = conn.execute_batch("ALTER TABLE companies ADD COLUMN is_store INTEGER DEFAULT 0;");
+        // Defensive migration: ensure all procurements columns exist (older local DBs may lack them)
+        let procurement_cols: &[&str] = &[
+            "description TEXT DEFAULT ''",
+            "budget REAL DEFAULT 0.0",
+            "deadline TEXT DEFAULT ''",
+            "notes TEXT DEFAULT ''",
+            "status TEXT DEFAULT 'Draft'",
+            "priority TEXT DEFAULT 'Medium'",
+            "client_name TEXT DEFAULT ''",
+            "officer_name TEXT DEFAULT ''",
+            "officer_title TEXT DEFAULT ''",
+            "officer_phone TEXT DEFAULT ''",
+            "officer_email TEXT DEFAULT ''",
+            "is_store INTEGER DEFAULT 0",
+            "created_at TEXT DEFAULT (datetime('now'))",
+            "updated_at TEXT DEFAULT (datetime('now'))",
+        ];
+        for col in procurement_cols {
+            let _ = conn.execute_batch(&format!(
+                "ALTER TABLE procurements ADD COLUMN {};",
+                col
+            ));
+        }
     }
 
     pub fn enqueue_sync(
