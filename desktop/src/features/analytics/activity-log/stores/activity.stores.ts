@@ -53,7 +53,7 @@ function createActivityStoreInternal() {
             meta: { ...curr.meta, loading: true, status: FormStatus.loading },
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const data = await fetchActivities(serverUrl);
             state.update((curr) => ({
                 ...curr,

@@ -80,7 +80,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchTickets("http://localhost:8000");
+    const result = await fetchTickets("http://localhost:8080");
     expect(result).toEqual(mockTickets);
   });
 
@@ -90,7 +90,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchTickets("http://localhost:8000");
+    const result = await fetchTickets("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -100,7 +100,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchTickets("http://localhost:8000");
+    const result = await fetchTickets("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -110,7 +110,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchTickets("http://localhost:8000");
+    await fetchTickets("http://localhost:8080");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({ fetchPolicy: "network-only" }),
     );
@@ -122,7 +122,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchTickets("http://localhost:8000", "OPEN");
+    await fetchTickets("http://localhost:8080", "OPEN");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: expect.objectContaining({ status: "OPEN" }),
@@ -136,7 +136,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchTickets("http://localhost:8000", "All");
+    await fetchTickets("http://localhost:8080", "All");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: {},
@@ -150,7 +150,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchTickets("http://localhost:8000", undefined, "All");
+    await fetchTickets("http://localhost:8080", undefined, "All");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: {},
@@ -164,7 +164,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchTickets("http://localhost:8000", undefined, "HIGH");
+    await fetchTickets("http://localhost:8080", undefined, "HIGH");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: expect.objectContaining({ priority: "HIGH" }),
@@ -178,7 +178,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchTickets("http://localhost:8000")).rejects.toThrow("GraphQL error");
+    await expect(fetchTickets("http://localhost:8080")).rejects.toThrow("GraphQL error");
   });
 
   it("handles non-Error thrown values", async () => {
@@ -187,7 +187,7 @@ describe("fetchTickets", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchTickets("http://localhost:8000")).rejects.toThrow("string error");
+    await expect(fetchTickets("http://localhost:8080")).rejects.toThrow("string error");
   });
 });
 
@@ -201,7 +201,7 @@ describe("fetchTicketDetail", () => {
   });
 
   it("throws when id is empty", async () => {
-    await expect(fetchTicketDetail("http://localhost:8000", "")).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
+    await expect(fetchTicketDetail("http://localhost:8080", "")).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
   });
 
   it("returns ticket from query result", async () => {
@@ -213,7 +213,7 @@ describe("fetchTicketDetail", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchTicketDetail("http://localhost:8000", "1");
+    const result = await fetchTicketDetail("http://localhost:8080", "1");
     expect(result).toEqual(mockTicket);
   });
 
@@ -225,7 +225,7 @@ describe("fetchTicketDetail", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchTicketDetail("http://localhost:8000", "1")).rejects.toThrow("Ticket tidak ditemukan.");
+    await expect(fetchTicketDetail("http://localhost:8080", "1")).rejects.toThrow("Ticket tidak ditemukan.");
   });
 
   it("throws Ticket tidak ditemukan when data is undefined", async () => {
@@ -236,7 +236,7 @@ describe("fetchTicketDetail", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchTicketDetail("http://localhost:8000", "1")).rejects.toThrow("Ticket tidak ditemukan.");
+    await expect(fetchTicketDetail("http://localhost:8080", "1")).rejects.toThrow("Ticket tidak ditemukan.");
   });
 
   it("re-throws errors", async () => {
@@ -245,7 +245,7 @@ describe("fetchTicketDetail", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchTicketDetail("http://localhost:8000", "1")).rejects.toThrow("GraphQL error");
+    await expect(fetchTicketDetail("http://localhost:8080", "1")).rejects.toThrow("GraphQL error");
   });
 
   it("handles non-Error thrown values", async () => {
@@ -254,7 +254,7 @@ describe("fetchTicketDetail", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchTicketDetail("http://localhost:8000", "1")).rejects.toThrow("string error");
+    await expect(fetchTicketDetail("http://localhost:8080", "1")).rejects.toThrow("string error");
   });
 });
 
@@ -271,7 +271,7 @@ describe("createTicket", () => {
     const createdTicket = makeTicket();
     mockSyncMutation.mockResolvedValue({ data: { createTicket: createdTicket } });
 
-    const result = await createTicket("http://localhost:8000", {
+    const result = await createTicket("http://localhost:8080", {
       title: "Ticket",
     });
 
@@ -290,7 +290,7 @@ describe("createTicket", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await createTicket("http://localhost:8000", {
+    const result = await createTicket("http://localhost:8080", {
       title: "Ticket",
     });
 
@@ -309,7 +309,7 @@ describe("createTicket", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      createTicket("http://localhost:8000", { title: "Ticket" }),
+      createTicket("http://localhost:8080", { title: "Ticket" }),
     ).rejects.toThrow("Gagal membuat ticket, data response kosong.");
   });
 
@@ -322,7 +322,7 @@ describe("createTicket", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      createTicket("http://localhost:8000", { title: "Ticket" }),
+      createTicket("http://localhost:8080", { title: "Ticket" }),
     ).rejects.toThrow("Network error");
   });
 });
@@ -337,14 +337,14 @@ describe("updateTicket", () => {
   });
 
   it("throws when id is empty", async () => {
-    await expect(updateTicket("http://localhost:8000", "", { title: "Updated" })).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
+    await expect(updateTicket("http://localhost:8080", "", { title: "Updated" })).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
   });
 
   it("returns updated ticket from syncMutation on success", async () => {
     const updatedTicket = makeTicket({ title: "Updated" });
     mockSyncMutation.mockResolvedValue({ data: { updateTicket: updatedTicket } });
 
-    const result = await updateTicket("http://localhost:8000", "1", { title: "Updated" });
+    const result = await updateTicket("http://localhost:8080", "1", { title: "Updated" });
     expect(result).toEqual(updatedTicket);
   });
 
@@ -359,7 +359,7 @@ describe("updateTicket", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await updateTicket("http://localhost:8000", "1", { title: "Updated" });
+    const result = await updateTicket("http://localhost:8080", "1", { title: "Updated" });
     expect(result).toEqual(updatedTicket);
   });
 
@@ -374,7 +374,7 @@ describe("updateTicket", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      updateTicket("http://localhost:8000", "1", { title: "Updated" }),
+      updateTicket("http://localhost:8080", "1", { title: "Updated" }),
     ).rejects.toThrow("Gagal memperbarui ticket.");
   });
 
@@ -387,7 +387,7 @@ describe("updateTicket", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      updateTicket("http://localhost:8000", "1", { title: "Updated" }),
+      updateTicket("http://localhost:8080", "1", { title: "Updated" }),
     ).rejects.toThrow("Network error");
   });
 });
@@ -402,7 +402,7 @@ describe("deleteTicket", () => {
   });
 
   it("throws when id is empty", async () => {
-    await expect(deleteTicket("http://localhost:8000", "")).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
+    await expect(deleteTicket("http://localhost:8080", "")).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
   });
 
   it("enqueues delete locally and returns true from Apollo mutation", async () => {
@@ -415,9 +415,9 @@ describe("deleteTicket", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteTicket("http://localhost:8000", "1");
+    const result = await deleteTicket("http://localhost:8080", "1");
     expect(result).toBe(true);
-    expect(mockEnqueueAndSync).toHaveBeenCalledWith("ticket", "delete", { id: "1" }, "http://localhost:8000");
+    expect(mockEnqueueAndSync).toHaveBeenCalledWith("ticket", "delete", { id: "1" }, "http://localhost:8080");
   });
 
   it("returns true even when Apollo mutation fails (best-effort)", async () => {
@@ -428,7 +428,7 @@ describe("deleteTicket", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteTicket("http://localhost:8000", "1");
+    const result = await deleteTicket("http://localhost:8080", "1");
     expect(result).toBe(true);
   });
 
@@ -440,7 +440,7 @@ describe("deleteTicket", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteTicket("http://localhost:8000", "1");
+    const result = await deleteTicket("http://localhost:8080", "1");
     expect(result).toBe(true);
   });
 });
@@ -463,7 +463,7 @@ describe("uploadFile", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await uploadFile("http://localhost:8000", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" });
+    const result = await uploadFile("http://localhost:8080", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" });
     expect(result).toEqual(mockFile);
   });
 
@@ -476,7 +476,7 @@ describe("uploadFile", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      uploadFile("http://localhost:8000", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" }),
+      uploadFile("http://localhost:8080", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" }),
     ).rejects.toThrow("Gagal mengunggah berkas.");
   });
 
@@ -487,7 +487,7 @@ describe("uploadFile", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      uploadFile("http://localhost:8000", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" }),
+      uploadFile("http://localhost:8080", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" }),
     ).rejects.toThrow("Network error");
   });
 
@@ -498,7 +498,7 @@ describe("uploadFile", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      uploadFile("http://localhost:8000", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" }),
+      uploadFile("http://localhost:8080", { fileBase64: "data", fileName: "test.png", mimeType: "image/png" }),
     ).rejects.toThrow("string error");
   });
 });
@@ -513,7 +513,7 @@ describe("syncTicketAttachments", () => {
   });
 
   it("throws when ticketId is empty", async () => {
-    await expect(syncTicketAttachments("http://localhost:8000", "", ["asset-1"])).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
+    await expect(syncTicketAttachments("http://localhost:8080", "", ["asset-1"])).rejects.toThrow("URL Server dan ID Tiket wajib diisi.");
   });
 
   it("returns sync result from Apollo mutation", async () => {
@@ -530,7 +530,7 @@ describe("syncTicketAttachments", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await syncTicketAttachments("http://localhost:8000", "1", ["asset-1"]);
+    const result = await syncTicketAttachments("http://localhost:8080", "1", ["asset-1"]);
     expect(result).toEqual(mockResult);
   });
 
@@ -543,7 +543,7 @@ describe("syncTicketAttachments", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      syncTicketAttachments("http://localhost:8000", "1", ["asset-1"]),
+      syncTicketAttachments("http://localhost:8080", "1", ["asset-1"]),
     ).rejects.toThrow("Gagal menyinkronkan lampiran ticket.");
   });
 
@@ -554,7 +554,7 @@ describe("syncTicketAttachments", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      syncTicketAttachments("http://localhost:8000", "1", ["asset-1"]),
+      syncTicketAttachments("http://localhost:8080", "1", ["asset-1"]),
     ).rejects.toThrow("Network error");
   });
 
@@ -565,7 +565,7 @@ describe("syncTicketAttachments", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      syncTicketAttachments("http://localhost:8000", "1", ["asset-1"]),
+      syncTicketAttachments("http://localhost:8080", "1", ["asset-1"]),
     ).rejects.toThrow("string error");
   });
 });

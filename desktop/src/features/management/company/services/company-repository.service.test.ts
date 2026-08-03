@@ -34,7 +34,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "Tidak dapat terhubung ke server",
     );
   });
@@ -45,7 +45,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "Tidak dapat terhubung ke server",
     );
   });
@@ -56,7 +56,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "Tidak dapat terhubung ke server",
     );
   });
@@ -67,7 +67,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "Tidak dapat terhubung ke server",
     );
   });
@@ -78,7 +78,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "GraphQL error: field not found",
     );
   });
@@ -89,7 +89,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "string error",
     );
   });
@@ -100,7 +100,7 @@ describe("normalizeError (internal helper)", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchCompanies("http://localhost:8000")).rejects.toThrow(
+    await expect(fetchCompanies("http://localhost:8080")).rejects.toThrow(
       "null",
     );
   });
@@ -128,9 +128,9 @@ describe("fetchCompanies", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchCompanies("http://localhost:8000");
+    const result = await fetchCompanies("http://localhost:8080");
     expect(result).toEqual(mockCompanies);
-    expect(formatGraphqlUrl).toHaveBeenCalledWith("http://localhost:8000");
+    expect(formatGraphqlUrl).toHaveBeenCalledWith("http://localhost:8080");
     expect(getDeviceHeaders).toHaveBeenCalled();
   });
 
@@ -140,7 +140,7 @@ describe("fetchCompanies", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchCompanies("http://localhost:8000");
+    const result = await fetchCompanies("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -150,7 +150,7 @@ describe("fetchCompanies", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchCompanies("http://localhost:8000");
+    await fetchCompanies("http://localhost:8080");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({ fetchPolicy: "network-only" }),
     );
@@ -169,7 +169,7 @@ describe("fetchCompanyById", () => {
   });
 
   it("throws when id is empty", async () => {
-    await expect(fetchCompanyById("http://localhost:8000", "")).rejects.toThrow(
+    await expect(fetchCompanyById("http://localhost:8080", "")).rejects.toThrow(
       "URL Server dan ID Perusahaan wajib diisi",
     );
   });
@@ -183,7 +183,7 @@ describe("fetchCompanyById", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchCompanyById("http://localhost:8000", "1");
+    const result = await fetchCompanyById("http://localhost:8080", "1");
     expect(result).toEqual(mockCompany);
   });
 
@@ -196,7 +196,7 @@ describe("fetchCompanyById", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      fetchCompanyById("http://localhost:8000", "nonexistent"),
+      fetchCompanyById("http://localhost:8080", "nonexistent"),
     ).rejects.toThrow("Perusahaan tidak ditemukan.");
   });
 });
@@ -221,7 +221,7 @@ describe("createCompany", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await createCompany("http://localhost:8000", {
+    const result = await createCompany("http://localhost:8080", {
       name: "New Corp",
     });
     expect(result).toEqual(mockCompany);
@@ -236,7 +236,7 @@ describe("createCompany", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      createCompany("http://localhost:8000", { name: "New Corp" }),
+      createCompany("http://localhost:8080", { name: "New Corp" }),
     ).rejects.toThrow("Gagal membuat profil perusahaan.");
   });
 });
@@ -254,7 +254,7 @@ describe("updateCompany", () => {
 
   it("throws when id is empty", async () => {
     await expect(
-      updateCompany("http://localhost:8000", "", { name: "Updated" }),
+      updateCompany("http://localhost:8080", "", { name: "Updated" }),
     ).rejects.toThrow("URL Server dan ID Perusahaan wajib diisi");
   });
 
@@ -267,7 +267,7 @@ describe("updateCompany", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await updateCompany("http://localhost:8000", "1", {
+    const result = await updateCompany("http://localhost:8080", "1", {
       name: "Updated Corp",
     });
     expect(result).toEqual(mockCompany);
@@ -282,7 +282,7 @@ describe("updateCompany", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      updateCompany("http://localhost:8000", "1", { name: "Updated" }),
+      updateCompany("http://localhost:8080", "1", { name: "Updated" }),
     ).rejects.toThrow("Gagal memperbarui profil perusahaan.");
   });
 });
@@ -300,7 +300,7 @@ describe("deleteCompanyRemote", () => {
 
   it("throws when id is empty", async () => {
     await expect(
-      deleteCompanyRemote("http://localhost:8000", ""),
+      deleteCompanyRemote("http://localhost:8080", ""),
     ).rejects.toThrow("URL Server dan ID Perusahaan wajib diisi");
   });
 
@@ -312,7 +312,7 @@ describe("deleteCompanyRemote", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteCompanyRemote("http://localhost:8000", "1");
+    const result = await deleteCompanyRemote("http://localhost:8080", "1");
     expect(result).toBe(true);
   });
 
@@ -324,7 +324,7 @@ describe("deleteCompanyRemote", () => {
     } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteCompanyRemote("http://localhost:8000", "1");
+    const result = await deleteCompanyRemote("http://localhost:8080", "1");
     expect(result).toBe(false);
   });
 
@@ -337,7 +337,7 @@ describe("deleteCompanyRemote", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      deleteCompanyRemote("http://localhost:8000", "1"),
+      deleteCompanyRemote("http://localhost:8080", "1"),
     ).rejects.toThrow("Gagal menghapus perusahaan.");
   });
 
@@ -350,7 +350,7 @@ describe("deleteCompanyRemote", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      deleteCompanyRemote("http://localhost:8000", "1"),
+      deleteCompanyRemote("http://localhost:8080", "1"),
     ).rejects.toThrow("Gagal menghapus perusahaan.");
   });
 });

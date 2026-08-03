@@ -22,7 +22,7 @@
 
     async function loadProjects() {
         loading = true;
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         projects = await fetchProjects(serverUrl);
         loading = false;
     }
@@ -46,7 +46,7 @@
     }
 
     async function onSave(input: CreateProjectInput | UpdateProjectInput) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         try {
             if (editingProject) {
                 await updateProject(serverUrl, editingProject.id, input as UpdateProjectInput);
@@ -63,7 +63,7 @@
 
     async function handleDelete(id: string) {
         if (!confirm("Delete this project?")) return;
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         await deleteProject(serverUrl, id);
         if (selectedProject?.id === id) selectedProject = null;
         await loadProjects();
@@ -75,7 +75,7 @@
 
     async function loadDocs(projectId: string) {
         docsLoading = true;
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         documents = await fetchProjectDocuments(serverUrl, projectId);
         docsLoading = false;
     }

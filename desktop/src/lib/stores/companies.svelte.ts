@@ -62,7 +62,7 @@ class CompaniesState {
 
     addCompany(input: Omit<Company, "id">) {
         this.load();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         
         invoke<CompanyFull>("create_company", {
             payload: {
@@ -95,7 +95,7 @@ class CompaniesState {
 
     updateCompany(id: string, patch: Partial<Omit<Company, "id">>) {
         this.load();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         
         invoke<CompanyFull>("update_company", { id, payload: patch })
             .then(() => {
@@ -111,7 +111,7 @@ class CompaniesState {
 
     deleteCompany(id: string) {
         this.load();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         
         invoke("delete_company", { id })
             .then(() => {

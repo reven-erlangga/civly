@@ -35,20 +35,20 @@ function createProjectListStore() {
 
         async loadProjects() {
             update((s) => ({ ...s, loading: true }));
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const projects = await fetchProjects(serverUrl);
             update((s) => ({ ...s, projects, loading: false }));
         },
 
         async loadDocs(projectId: string) {
             update((s) => ({ ...s, docsLoading: true }));
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const documents = await fetchProjectDocuments(serverUrl, projectId);
             update((s) => ({ ...s, documents, docsLoading: false }));
         },
 
         async handleDelete(id: string) {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await deleteProject(serverUrl, id);
             update((s) => ({
                 ...s,

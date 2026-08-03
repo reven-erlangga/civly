@@ -27,7 +27,7 @@
         if (!uiState.showActivation) return;
         isCheckingHeartbeat = true;
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const res = await heartbeatLicense(serverUrl, "heartbeat-check");
             if (res.success && (res.status === "active" || res.status === "SUCCESS" || res.status === "success")) {
                 uiState.isActivated = true;
@@ -94,7 +94,7 @@
                     </div>
                     <div class="flex items-center justify-between text-xs py-2 border-b border-[var(--glass-border)]">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.serverBackend')}</span>
-                        <span class="font-bold text-[var(--text-main)] font-mono text-[11px]">{uiState.serverUrl || "http://127.0.0.1:8000/graphql"}</span>
+                        <span class="font-bold text-[var(--text-main)] font-mono text-[11px]">{uiState.serverUrl || "http://127.0.0.1:8080/graphql"}</span>
                     </div>
                     <div class="flex items-center justify-between text-xs py-2 border-b border-[var(--glass-border)]">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.sessionToken')}</span>

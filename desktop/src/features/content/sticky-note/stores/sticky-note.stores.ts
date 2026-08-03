@@ -61,7 +61,7 @@ function createStickyNoteStoreInternal() {
             meta: { ...curr.meta, loading: true, status: FormStatus.loading }
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const data = await fetchStickyNotes(serverUrl);
             state.update((curr) => ({
                 ...curr,
@@ -95,7 +95,7 @@ function createStickyNoteStoreInternal() {
         state.update((curr) => ({ ...curr, notes: [...curr.notes, tempNote] }));
 
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const created = await createStickyNote(serverUrl, {
                 id: tempId,
                 title: tempNote.title,
@@ -132,7 +132,7 @@ function createStickyNoteStoreInternal() {
         }));
         if (id.startsWith("temp-")) return;
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await updateStickyNote(serverUrl, { id, color });
         } catch {
             // silently ignore — color change is local-first
@@ -146,7 +146,7 @@ function createStickyNoteStoreInternal() {
             notes: curr.notes.filter((n) => n.id !== id)
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await deleteStickyNote(serverUrl, id);
         } catch {
             // silent ignore on offline/fail
@@ -160,7 +160,7 @@ function createStickyNoteStoreInternal() {
             notes: []
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await deleteAllStickyNotes(serverUrl);
         } catch {
             // silent ignore on offline/fail

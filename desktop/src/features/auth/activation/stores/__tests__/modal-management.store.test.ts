@@ -244,7 +244,7 @@ describe("ModalManagementStore", () => {
     await store.activate();
 
     expect(mockActivateLicense).toHaveBeenCalledWith(
-      "http://127.0.0.1:8000/graphql",
+      "http://127.0.0.1:8080/graphql",
       "ABCD1234EFGH5678",
     );
     vi.useRealTimers();

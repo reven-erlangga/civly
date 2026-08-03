@@ -76,7 +76,7 @@ export function createTicketStore() {
             }
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const currentStatus = get(selectedStatus);
             const currentPriority = get(selectedPriority);
             const resData = await fetchTickets(serverUrl, currentStatus, currentPriority);
@@ -147,7 +147,7 @@ export function createTicketStore() {
             }
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             const detail = await fetchTicketDetail(serverUrl, id);
             state.update((current) => ({
                 ...current,
@@ -196,7 +196,7 @@ export function createTicketStore() {
     async function deleteTicket(id: string) {
         if (typeof window !== "undefined" && window.confirm("Apakah Anda yakin ingin menghapus ticket ini?")) {
             try {
-                const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+                const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
                 await import("../services/ticket-repository.service").then(m => m.deleteTicket(serverUrl, id));
                 state.update((current) => ({
                     ...current,

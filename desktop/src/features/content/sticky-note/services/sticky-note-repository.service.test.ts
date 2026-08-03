@@ -58,7 +58,7 @@ describe("fetchStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchStickyNotes("http://localhost:8000");
+    const result = await fetchStickyNotes("http://localhost:8080");
     expect(result).toEqual(mockNotes);
   });
 
@@ -68,7 +68,7 @@ describe("fetchStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchStickyNotes("http://localhost:8000");
+    const result = await fetchStickyNotes("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -78,7 +78,7 @@ describe("fetchStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchStickyNotes("http://localhost:8000");
+    const result = await fetchStickyNotes("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -88,7 +88,7 @@ describe("fetchStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchStickyNotes("http://localhost:8000");
+    await fetchStickyNotes("http://localhost:8080");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({ fetchPolicy: "network-only" }),
     );
@@ -100,7 +100,7 @@ describe("fetchStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchStickyNotes("http://localhost:8000")).rejects.toThrow("GraphQL error");
+    await expect(fetchStickyNotes("http://localhost:8080")).rejects.toThrow("GraphQL error");
   });
 
   it("handles non-Error thrown values", async () => {
@@ -109,7 +109,7 @@ describe("fetchStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchStickyNotes("http://localhost:8000")).rejects.toThrow("string error");
+    await expect(fetchStickyNotes("http://localhost:8080")).rejects.toThrow("string error");
   });
 });
 
@@ -128,7 +128,7 @@ describe("createStickyNote", () => {
     const createdNote = makeStickyNote();
     mockSyncMutation.mockResolvedValue({ data: { createStickyNote: createdNote } });
 
-    const result = await createStickyNote("http://localhost:8000", {
+    const result = await createStickyNote("http://localhost:8080", {
       title: "Note",
       content: "Content",
     });
@@ -148,7 +148,7 @@ describe("createStickyNote", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await createStickyNote("http://localhost:8000", {
+    const result = await createStickyNote("http://localhost:8080", {
       title: "Note",
       content: "Content",
     });
@@ -168,7 +168,7 @@ describe("createStickyNote", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      createStickyNote("http://localhost:8000", { title: "Note", content: "Content" }),
+      createStickyNote("http://localhost:8080", { title: "Note", content: "Content" }),
     ).rejects.toThrow("Gagal membuat catatan tempel.");
   });
 
@@ -181,7 +181,7 @@ describe("createStickyNote", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      createStickyNote("http://localhost:8000", { title: "Note", content: "Content" }),
+      createStickyNote("http://localhost:8080", { title: "Note", content: "Content" }),
     ).rejects.toThrow("Network error");
   });
 });
@@ -198,7 +198,7 @@ describe("updateStickyNote", () => {
   });
 
   it("throws when id is empty", async () => {
-    await expect(updateStickyNote("http://localhost:8000", { id: "", title: "Updated" })).rejects.toThrow(
+    await expect(updateStickyNote("http://localhost:8080", { id: "", title: "Updated" })).rejects.toThrow(
       "URL Server dan ID Catatan wajib diisi.",
     );
   });
@@ -207,7 +207,7 @@ describe("updateStickyNote", () => {
     const updatedNote = makeStickyNote({ title: "Updated" });
     mockSyncMutation.mockResolvedValue({ data: { updateStickyNote: updatedNote } });
 
-    const result = await updateStickyNote("http://localhost:8000", { id: "1", title: "Updated" });
+    const result = await updateStickyNote("http://localhost:8080", { id: "1", title: "Updated" });
     expect(result).toEqual(updatedNote);
   });
 
@@ -222,7 +222,7 @@ describe("updateStickyNote", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await updateStickyNote("http://localhost:8000", { id: "1", title: "Updated" });
+    const result = await updateStickyNote("http://localhost:8080", { id: "1", title: "Updated" });
     expect(result).toEqual(updatedNote);
   });
 
@@ -237,7 +237,7 @@ describe("updateStickyNote", () => {
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(
-      updateStickyNote("http://localhost:8000", { id: "1", title: "Updated" }),
+      updateStickyNote("http://localhost:8080", { id: "1", title: "Updated" }),
     ).rejects.toThrow("Gagal memperbarui catatan tempel.");
   });
 });
@@ -254,7 +254,7 @@ describe("deleteStickyNote", () => {
   });
 
   it("throws when id is empty", async () => {
-    await expect(deleteStickyNote("http://localhost:8000", "")).rejects.toThrow(
+    await expect(deleteStickyNote("http://localhost:8080", "")).rejects.toThrow(
       "URL Server dan ID Catatan wajib diisi.",
     );
   });
@@ -269,9 +269,9 @@ describe("deleteStickyNote", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteStickyNote("http://localhost:8000", "1");
+    const result = await deleteStickyNote("http://localhost:8080", "1");
     expect(result).toBe(true);
-    expect(mockEnqueueAndSync).toHaveBeenCalledWith("sticky_note", "delete", { id: "1" }, "http://localhost:8000");
+    expect(mockEnqueueAndSync).toHaveBeenCalledWith("sticky_note", "delete", { id: "1" }, "http://localhost:8080");
   });
 
   it("returns true even when Apollo mutation fails (best-effort)", async () => {
@@ -282,7 +282,7 @@ describe("deleteStickyNote", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteStickyNote("http://localhost:8000", "1");
+    const result = await deleteStickyNote("http://localhost:8080", "1");
     expect(result).toBe(true);
   });
 
@@ -294,7 +294,7 @@ describe("deleteStickyNote", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteStickyNote("http://localhost:8000", "1");
+    const result = await deleteStickyNote("http://localhost:8080", "1");
     expect(result).toBe(true);
   });
 });
@@ -320,9 +320,9 @@ describe("deleteAllStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteAllStickyNotes("http://localhost:8000");
+    const result = await deleteAllStickyNotes("http://localhost:8080");
     expect(result).toBe(true);
-    expect(mockEnqueueAndSync).toHaveBeenCalledWith("sticky_note", "deleteAll", {}, "http://localhost:8000");
+    expect(mockEnqueueAndSync).toHaveBeenCalledWith("sticky_note", "deleteAll", {}, "http://localhost:8080");
   });
 
   it("returns true even when Apollo mutation fails (best-effort)", async () => {
@@ -333,7 +333,7 @@ describe("deleteAllStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteAllStickyNotes("http://localhost:8000");
+    const result = await deleteAllStickyNotes("http://localhost:8080");
     expect(result).toBe(true);
   });
 
@@ -345,7 +345,7 @@ describe("deleteAllStickyNotes", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await deleteAllStickyNotes("http://localhost:8000");
+    const result = await deleteAllStickyNotes("http://localhost:8080");
     expect(result).toBe(true);
   });
 });

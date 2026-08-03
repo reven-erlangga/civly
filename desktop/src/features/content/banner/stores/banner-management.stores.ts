@@ -120,7 +120,7 @@ function createBannerManagementStoreInternal() {
     }
 
     async function loadBanners() {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         state.update((curr) => ({
             ...curr,
             meta: { ...curr.meta, loading: true, status: FormStatus.loading },
@@ -145,7 +145,7 @@ function createBannerManagementStoreInternal() {
     }
 
     async function addBanner(input: CreateBannerInput): Promise<boolean> {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         setAlert(FormStatus.loading, "Menyimpan banner...");
         try {
             const created = await createBanner(serverUrl, input);
@@ -167,7 +167,7 @@ function createBannerManagementStoreInternal() {
     }
 
     async function updateBannerItem(id: string, input: UpdateBannerInput): Promise<boolean> {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         setAlert(FormStatus.loading, "Memperbarui banner...");
         try {
             const updated = await updateBanner(serverUrl, id, input);
@@ -189,7 +189,7 @@ function createBannerManagementStoreInternal() {
     }
 
     async function toggleActive(id: string, isActive: boolean): Promise<void> {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         try {
             const updated = await toggleBannerActive(serverUrl, id, isActive);
             state.update((curr) => ({
@@ -202,7 +202,7 @@ function createBannerManagementStoreInternal() {
     }
 
     async function removeBanner(id: string): Promise<boolean> {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         try {
             const deleted = await deleteBanner(serverUrl, id);
             if (deleted) {

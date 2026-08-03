@@ -68,8 +68,8 @@ MONGO_DATABASE=civly
 ```bash
 cd app
 cargo run
-# Server starts on http://localhost:8000
-# GraphQL Playground available at http://localhost:8000/graphql
+# Server starts on http://localhost:8080
+# GraphQL Playground available at http://localhost:8080/graphql
 ```
 
 ### 4. Run Frontend (Desktop)

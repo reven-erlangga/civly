@@ -36,7 +36,7 @@ class CompaniesStateTest {
     constructor(invokeMock: typeof vi.fn, enqueueAndSyncMock?: typeof vi.fn, serverUrl?: string) {
         this.invokeMock = invokeMock;
         this.enqueueAndSyncMock = enqueueAndSyncMock ?? vi.fn();
-        this.serverUrl = serverUrl ?? "http://127.0.0.1:8000/graphql";
+        this.serverUrl = serverUrl ?? "http://127.0.0.1:8080/graphql";
     }
 
     async load() {
@@ -355,7 +355,7 @@ describe("CompaniesState", () => {
             expect(state.enqueueAndSyncMock).toHaveBeenCalledWith(
                 "company", "create",
                 expect.objectContaining({ id: "COM-100", name: "Sync Co" }),
-                "http://127.0.0.1:8000/graphql",
+                "http://127.0.0.1:8080/graphql",
             );
         });
 
@@ -442,7 +442,7 @@ describe("CompaniesState", () => {
             expect(state.enqueueAndSyncMock).toHaveBeenCalledWith(
                 "company", "update",
                 { id: "COM-002", name: "Renamed" },
-                "http://127.0.0.1:8000/graphql",
+                "http://127.0.0.1:8080/graphql",
             );
         });
 
@@ -518,7 +518,7 @@ describe("CompaniesState", () => {
             expect(state.enqueueAndSyncMock).toHaveBeenCalledWith(
                 "company", "delete",
                 { id: "COM-001" },
-                "http://127.0.0.1:8000/graphql",
+                "http://127.0.0.1:8080/graphql",
             );
         });
 
@@ -627,7 +627,7 @@ describe("CompaniesState", () => {
 
         it("serverUrl defaults to localhost", () => {
             const s = new CompaniesStateTest(vi.fn());
-            expect(s.serverUrl).toBe("http://127.0.0.1:8000/graphql");
+            expect(s.serverUrl).toBe("http://127.0.0.1:8080/graphql");
         });
 
         it("accepts custom serverUrl", () => {

@@ -348,7 +348,7 @@ describe("createTicketFormStore", () => {
             await store.submitForm();
 
             expect(mockCreateTicket).toHaveBeenCalledWith(
-                "http://127.0.0.1:8000/graphql",
+                "http://127.0.0.1:8080/graphql",
                 expect.any(Object),
             );
         });
@@ -409,7 +409,7 @@ describe("createTicketFormStore", () => {
             await store.submitForm();
 
             expect(mockUpdateTicket).toHaveBeenCalledWith(
-                "http://127.0.0.1:8000/graphql",
+                "http://127.0.0.1:8080/graphql",
                 expect.any(String),
                 expect.any(Object),
             );

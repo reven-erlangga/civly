@@ -62,7 +62,7 @@ function createProcurementFetchStoreInternal() {
 
       // 2. If online, sync from backend GraphQL in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         const remoteData = await fetchProcurements(serverUrl);
         
         // Save to SQLite
@@ -116,7 +116,7 @@ function createProcurementFetchStoreInternal() {
 
       // 2. If online, sync detail from backend in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         const remoteDetail = await fetchProcurementById(serverUrl, id);
         
         // Save to SQLite

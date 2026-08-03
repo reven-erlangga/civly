@@ -82,7 +82,7 @@ import { ArrowLeft } from "@lucide/svelte";
             }
             return;
         }
-        const srv = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         milestones = await fetchMilestones(srv, projectId);
         documents = await fetchDocuments(srv, projectId);
         activities = await fetchActivities(srv, projectId);
@@ -205,7 +205,7 @@ import { ArrowLeft } from "@lucide/svelte";
         const m = milestones.find(item => item.id === id);
         if (m && project) {
             const nextStatus = m.status === "completed" ? "active" : "completed";
-            const srv = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await toggleMilestone(srv, m.id, nextStatus);
             milestones = await fetchMilestones(srv, project.id);
             activities = await fetchActivities(srv, project.id);
@@ -352,7 +352,7 @@ import { ArrowLeft } from "@lucide/svelte";
             }
 
             if (!project) return;
-            const srv = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await deleteMilestone(srv, taskItem.id);
             milestones = await fetchMilestones(srv, project.id);
             activities = await fetchActivities(srv, project.id);
@@ -411,7 +411,7 @@ import { ArrowLeft } from "@lucide/svelte";
         }
 
         if (!project) return;
-        const srv = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         if (editingMilestone) {
             await updateMilestone(srv, editingMilestone.id, {
                 name: data.name,
@@ -460,7 +460,7 @@ import { ArrowLeft } from "@lucide/svelte";
 
         if (!project) return;
         isUploading = true;
-        const srv = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         for (const f of uploadedFiles) {
             await uploadDocument(srv, project.id, f);
         }
@@ -505,7 +505,7 @@ import { ArrowLeft } from "@lucide/svelte";
 
         if (!project) return;
         if (confirm(`Hapus dokumen "${fileItem.name}"?`)) {
-            const srv = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await deleteDocument(srv, fileItem.id);
             documents = documents.filter((d) => d.id !== fileItem.id);
             activities = await fetchActivities(srv, project.id);

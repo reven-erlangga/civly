@@ -33,7 +33,7 @@ class ModalManagementStore {
         }
 
         form.setValidating();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         const code = get(form.licenseKey);
         const result = await activateLicense(serverUrl, code);
 

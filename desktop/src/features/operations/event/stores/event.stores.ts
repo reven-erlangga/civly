@@ -142,7 +142,7 @@ function createEventStoreInternal() {
     isLoading.set(true);
     errorMessage.set("");
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
       const month = get(currentMonth) + 1; // API uses 1-based
       const year = get(currentYear);
       const data = await fetchEvents(serverUrl, month, year);
@@ -160,7 +160,7 @@ function createEventStoreInternal() {
     isLoading.set(true);
     errorMessage.set("");
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
       const created = await createEventService(serverUrl, input);
       events.update((current) => [...current, created]);
       closeEditor();

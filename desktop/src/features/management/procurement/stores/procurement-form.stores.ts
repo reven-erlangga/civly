@@ -152,7 +152,7 @@ export function createProcurementFormStore() {
     }));
 
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
       let result: Procurement;
 
       if (isEditing && current.data.id) {

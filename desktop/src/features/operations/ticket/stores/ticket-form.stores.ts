@@ -91,7 +91,7 @@ export function createTicketFormStore(ticketStore: any) {
         }));
 
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             
             if (current.editingTicket) {
                 const updated = await import("../services/ticket-repository.service").then(m => m.updateTicket(serverUrl, current.editingTicket!.id, {

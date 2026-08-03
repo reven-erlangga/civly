@@ -173,7 +173,7 @@ function createCompanyStoreInternal() {
 
       // 2. Sync from backend in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         const remoteDetail = await fetchCompanyById(serverUrl, companyOrId);
         
         // Save to SQLite
@@ -223,7 +223,7 @@ function createCompanyStoreInternal() {
 
   async function deleteCompany(companyId: string): Promise<boolean> {
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
       const deleted = await deleteCompanyRemote(serverUrl, companyId);
       if (deleted) {
         state.update((curr) => ({
@@ -268,7 +268,7 @@ function createCompanyStoreInternal() {
 
       // 2. Sync from backend in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         const remoteData = await fetchCompanies(serverUrl);
 
         // Save to SQLite

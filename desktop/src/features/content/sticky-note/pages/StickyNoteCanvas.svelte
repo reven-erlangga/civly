@@ -175,7 +175,7 @@
     async function handleBlur(note: any) {
         if (note.id.startsWith("temp-")) return;
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8000/graphql";
+            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
             await updateStickyNote(serverUrl, {
                 id: note.id,
                 title: note.title,

@@ -45,9 +45,9 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchEvents("http://localhost:8000");
+    const result = await fetchEvents("http://localhost:8080");
     expect(result).toEqual(mockEvents);
-    expect(formatGraphqlUrl).toHaveBeenCalledWith("http://localhost:8000");
+    expect(formatGraphqlUrl).toHaveBeenCalledWith("http://localhost:8080");
     expect(getDeviceHeaders).toHaveBeenCalled();
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -65,7 +65,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchEvents("http://localhost:8000", 7, 2026);
+    await fetchEvents("http://localhost:8080", 7, 2026);
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: { month: 7, year: 2026 },
@@ -79,7 +79,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchEvents("http://localhost:8000");
+    const result = await fetchEvents("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -91,7 +91,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchEvents("http://localhost:8000");
+    const result = await fetchEvents("http://localhost:8080");
     expect(result).toEqual([]);
   });
 
@@ -101,7 +101,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await fetchEvents("http://localhost:8000");
+    await fetchEvents("http://localhost:8080");
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({ fetchPolicy: "network-only" }),
     );
@@ -113,7 +113,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchEvents("http://localhost:8000")).rejects.toThrow("GraphQL error");
+    await expect(fetchEvents("http://localhost:8080")).rejects.toThrow("GraphQL error");
   });
 
   it("wraps non-Error thrown values in Error", async () => {
@@ -122,7 +122,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchEvents("http://localhost:8000")).rejects.toThrow("string error");
+    await expect(fetchEvents("http://localhost:8080")).rejects.toThrow("string error");
   });
 
   it("wraps null thrown values in Error", async () => {
@@ -131,7 +131,7 @@ describe("fetchEvents", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchEvents("http://localhost:8000")).rejects.toThrow("null");
+    await expect(fetchEvents("http://localhost:8080")).rejects.toThrow("null");
   });
 });
 
@@ -146,7 +146,7 @@ describe("fetchEventsByIds", () => {
   });
 
   it("returns empty array when ids array is empty", async () => {
-    const result = await fetchEventsByIds("http://localhost:8000", []);
+    const result = await fetchEventsByIds("http://localhost:8080", []);
     expect(result).toEqual([]);
   });
 
@@ -161,7 +161,7 @@ describe("fetchEventsByIds", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchEventsByIds("http://localhost:8000", ["1"]);
+    const result = await fetchEventsByIds("http://localhost:8080", ["1"]);
     expect(result).toEqual(mockEvents);
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -177,7 +177,7 @@ describe("fetchEventsByIds", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchEventsByIds("http://localhost:8000", ["1"]);
+    const result = await fetchEventsByIds("http://localhost:8080", ["1"]);
     expect(result).toEqual([]);
   });
 
@@ -187,7 +187,7 @@ describe("fetchEventsByIds", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await fetchEventsByIds("http://localhost:8000", ["1"]);
+    const result = await fetchEventsByIds("http://localhost:8080", ["1"]);
     expect(result).toEqual([]);
   });
 
@@ -197,7 +197,7 @@ describe("fetchEventsByIds", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchEventsByIds("http://localhost:8000", ["1"])).rejects.toThrow("GraphQL error");
+    await expect(fetchEventsByIds("http://localhost:8080", ["1"])).rejects.toThrow("GraphQL error");
   });
 
   it("wraps non-Error thrown values in Error", async () => {
@@ -206,7 +206,7 @@ describe("fetchEventsByIds", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(fetchEventsByIds("http://localhost:8000", ["1"])).rejects.toThrow("string error");
+    await expect(fetchEventsByIds("http://localhost:8080", ["1"])).rejects.toThrow("string error");
   });
 });
 
@@ -230,14 +230,14 @@ describe("createEvent", () => {
       data: { createEvent: mockEvent },
     });
 
-    const result = await createEvent("http://localhost:8000", mockInput);
+    const result = await createEvent("http://localhost:8080", mockInput);
     expect(result).toEqual(mockEvent);
     expect(syncMutation).toHaveBeenCalledWith(
       expect.anything(),
       { input: mockInput },
       "event",
       "create",
-      "http://localhost:8000",
+      "http://localhost:8080",
     );
   });
 
@@ -253,7 +253,7 @@ describe("createEvent", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    const result = await createEvent("http://localhost:8000", mockInput);
+    const result = await createEvent("http://localhost:8080", mockInput);
     expect(result).toEqual(mockEvent);
     expect(mockClient.mutate).toHaveBeenCalled();
   });
@@ -268,7 +268,7 @@ describe("createEvent", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(createEvent("http://localhost:8000", mockInput)).rejects.toThrow(
+    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow(
       "Gagal membuat event.",
     );
   });
@@ -276,7 +276,7 @@ describe("createEvent", () => {
   it("re-throws Error from syncMutation", async () => {
     vi.mocked(syncMutation).mockRejectedValue(new Error("Sync failed"));
 
-    await expect(createEvent("http://localhost:8000", mockInput)).rejects.toThrow("Sync failed");
+    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow("Sync failed");
   });
 
   it("re-throws Error from fallback Apollo mutate", async () => {
@@ -287,7 +287,7 @@ describe("createEvent", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(createEvent("http://localhost:8000", mockInput)).rejects.toThrow("Network error");
+    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow("Network error");
   });
 
   it("wraps non-Error thrown from fallback mutate in Error", async () => {
@@ -298,6 +298,6 @@ describe("createEvent", () => {
     } as unknown as ApolloClient<any>;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
-    await expect(createEvent("http://localhost:8000", mockInput)).rejects.toThrow("string error");
+    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow("string error");
   });
 });
