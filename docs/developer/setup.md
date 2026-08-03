@@ -18,7 +18,7 @@ Semua layanan berjalan sebagai container Docker (Colima) yang sudah ada di port-
 
 ```bash
 # PostgreSQL — database `civly`, user/password `admin`/`admin`
-docker run -d --name civly-postgres \
+docker run -d --name postgres \
   -e POSTGRES_USER=admin \
   -e POSTGRES_PASSWORD=admin \
   -e POSTGRES_DB=civly \
