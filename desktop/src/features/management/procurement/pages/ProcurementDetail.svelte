@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fly } from "svelte/transition";
-    import { Share2, Printer, Pencil, Phone, Mail } from "@lucide/svelte";
+    import { Share2, Printer, Pencil, Phone, Mail, X } from "@lucide/svelte";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
 import { ArrowLeft } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
@@ -91,7 +91,7 @@ import { ArrowLeft } from "@lucide/svelte";
 
     function onUpdated() { showEditModal = false; }
     function goBack() {
-        tabsState.openTab("projects", "Projects", "/projects", "m-project");
+        tabsState.openTab("procurement", "Procurement", "/procurement", "m-box");
         tabsState.closeTab(tab.id);
     }
 

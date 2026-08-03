@@ -9,6 +9,7 @@ import Events from "../../routes/events/+page.svelte";
 import Notes from "../../routes/notes/+page.svelte";
 import Files from "../../routes/files/+page.svelte";
 import Projects from "../../routes/projects/+page.svelte";
+import Procurement from "../../features/management/procurement/Index.svelte";
 import Backup from "../../routes/backup/+page.svelte";
 import Trash from "../../routes/trash/+page.svelte";
 import Settings from "../../routes/settings/+page.svelte";
@@ -24,6 +25,7 @@ const routeMap: Record<string, any> = {
     "/notes": Notes,
     "/files": Files,
     "/projects": Projects,
+    "/procurement": Procurement,
     "/backup": Backup,
     "/trash": Trash,
     "/settings": Settings,

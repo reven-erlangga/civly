@@ -52,6 +52,12 @@
                     path: "/projects",
                 },
                 {
+                    id: "procurement",
+                    name: t('sidebar.procurement'),
+                    icon: "m-box",
+                    path: "/procurement",
+                },
+                {
                     id: "maintenance",
                     name: t('sidebar.tickets'),
                     icon: "m-ticket",

@@ -41,8 +41,9 @@
         tabsState.openTab(
             `project-${procurement.id}`,
             procurement.name,
-            `/projects?id=${procurement.id}`,
+            `/procurement?id=${procurement.id}`,
             "m-project",
+            { parentId: "procurement" },
         );
     }
 
@@ -50,8 +51,9 @@
         tabsState.openTab(
             `project-${project.id}`,
             project.name,
-            `/projects?id=${project.id}`,
+            `/procurement?id=${project.id}`,
             "m-project",
+            { parentId: "procurement" },
         );
     }
 
