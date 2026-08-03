@@ -475,8 +475,14 @@ import { ArrowLeft } from "@lucide/svelte";
             return;
         }
         const doc = documents.find(d => d.id === fileItem.id);
-        if (doc) {
-            window.open(doc.url, "_blank");
+        if (doc?.url) {
+            // Open in external browser via Tauri opener plugin (most reliable on desktop).
+            import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
+                openUrl(doc.url).catch((err: any) => {
+                    // Fallback to window.open if plugin fails.
+                    window.open(doc.url, "_blank");
+                }),
+            );
         }
     }
 
