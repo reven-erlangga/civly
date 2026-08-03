@@ -36,15 +36,9 @@
         fetchStore.loadAll();
     });
 
-    function onCreated(procurement: Procurement) {
+    function onCreated() {
+        // List is already updated via addToList; just close the modal.
         showCreateModal = false;
-        tabsState.openTab(
-            `project-${procurement.id}`,
-            procurement.name,
-            `/procurement?id=${procurement.id}`,
-            "m-project",
-            { parentId: "procurement" },
-        );
     }
 
     function openProject(project: Procurement) {
