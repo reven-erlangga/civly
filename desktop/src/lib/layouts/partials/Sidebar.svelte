@@ -86,12 +86,6 @@
             title: t('sidebar.administration'),
             items: [
                 {
-                    id: "banner",
-                    name: t('sidebar.banner'),
-                    icon: "m-bell",
-                    path: "/banner",
-                },
-                {
                     id: "backup",
                     name: t('sidebar.backupRestore'),
                     icon: "m-cloud",

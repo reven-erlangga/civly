@@ -1,4 +1,5 @@
 pub mod controller;
+pub mod rest;
 pub mod service;
 
 use crate::entity::banner;
