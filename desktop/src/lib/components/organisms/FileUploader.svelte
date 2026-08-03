@@ -24,6 +24,8 @@
         onTogglePin = (_file: FileItem) => {},
         title = "Dokumen & Berkas",
         class: className = "",
+        accept = "",
+        multiple = true,
     }: {
         files?: FileItem[];
         isUploading?: boolean;
@@ -34,7 +36,25 @@
         onTogglePin?: (file: FileItem) => void;
         title?: string;
         class?: string;
+        accept?: string;
+        multiple?: boolean;
     } = $props();
+
+    let fileInput: HTMLInputElement;
+
+    function openPicker() {
+        fileInput?.click();
+    }
+
+    function handleFileChange(e: Event) {
+        const input = e.target as HTMLInputElement;
+        const selected = Array.from(input.files ?? []);
+        if (selected.length > 0) {
+            onUpload(selected);
+        }
+        // Reset so selecting the same file again re-triggers change
+        input.value = "";
+    }
 </script>
 
 <Card class="flex flex-col gap-4 {className}">
@@ -42,11 +62,22 @@
         <h3 class="text-[15px] font-extrabold text-(--text-main) m-0">{title} ({files.length})</h3>
     </div>
 
+    <input
+        bind:this={fileInput}
+        type="file"
+        hidden
+        {accept}
+        {multiple}
+        onchange={handleFileChange}
+    />
+
     <!-- Upload Zone -->
     <div
         class="border-2 border-dashed border-(--glass-border) hover:border-(--accent) rounded-[14px] p-6 text-center transition-all cursor-pointer bg-(--bg-card)/50 hover:bg-(--accent)/5 flex flex-col items-center justify-center gap-2"
         role="button"
         tabindex="0"
+        onclick={openPicker}
+        onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPicker(); } }}
     >
         <DynamicIcon name="m-cloud" size={28} />
         {#if isUploading}
