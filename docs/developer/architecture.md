@@ -50,7 +50,7 @@ civly/
 ┌──────────┐     ┌──────────────┐     ┌─────────────┐
 │  Client   │────▶│  Rocket      │────▶│  GraphQL    │
 │ (Desktop) │     │  HTTP Server │     │  Schema     │
-│ (Browser) │     │  :8000       │     │  Resolvers  │
+│ (Browser) │     │  :8080       │     │  Resolvers  │
 └──────────┘     └──────────────┘     └──────┬──────┘
                                              │
                                     ┌────────▼────────┐
@@ -92,6 +92,37 @@ civly/
 │     Online Sync, Cloud Upload)                                    │
 └──────────────────────────────────────────────────────────────────┘
 ```
+
+## Offline-First & License Gating
+
+**Prinsip inti:** aplikasi desktop **selalu bisa dipakai tanpa internet dan tanpa aktivasi**. Fitur dasar (local CRUD) berjalan penuh; hanya fitur premium yang di-lock sampai perangkat teraktivasi (Subscription). Server URL bersifat **opsional** — tidak pernah memblokir penggunaan aplikasi.
+
+### Tanpa Aktivasi (Basic / Unlicensed)
+| Fitur | Status |
+|---|---|
+| Company / Project / Procurement CRUD | ✅ Local only |
+| Documents, Events, Sticky Notes | ✅ Local only |
+| AI Chatbot | 🔒 LockOverlay |
+| Backup & Restore | 🔒 LockOverlay |
+| Online sync | 🔒 Blokir |
+
+### Konfigurasi Server (Opsional, Non-Blocking)
+- Server URL **tidak wajib diisi** saat pertama kali aplikasi dibuka.
+- Aplikasi tetap dapat digunakan **offline** tanpa URL server; fitur online (sync, aktivasi, AI, backup) otomatis tidak aktif.
+- Pengguna dapat mengatur / mengubah URL server kapan saja melalui **Settings → Preferences**.
+- Modal konfigurasi server, jika muncul, dapat **dilewati** (tombol "Gunakan Offline").
+
+### Offline-First Sync
+```mermaid
+flowchart LR
+    A[User Action] --> B[Save to Tauri SQLite local queue]
+    B --> C{Online & server configured?}
+    C -->|Yes| D[Sync to Backend via GraphQL]
+    C -->|No| E[Queue in Sync Queue]
+    E --> F{Back online?}
+    F -->|Yes| D
+```
+
 
 ## Feature Modules (19)
 

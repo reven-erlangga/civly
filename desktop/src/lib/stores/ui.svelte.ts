@@ -78,16 +78,12 @@ class UIState {
             const savedServerUrl = localStorage.getItem("pref_server_url");
             this.serverUrl = savedServerUrl ?? "";
 
-            const isServerSaved = localStorage.getItem("pref_server_configured") === "true";
-
-            if (!isServerSaved) {
-                this.showServerConfigGate = true;
-                this.showPermissionGate = false;
-            } else {
-                this.showServerConfigGate = false;
-                this.showPermissionGate =
-                    this.notificationPermissionDecision === null || this.microphonePermissionDecision === null;
-            }
+            // Server config is OPTIONAL & non-blocking. The app is usable offline
+            // without a server; online features (sync, activation, AI, backup) simply
+            // stay inactive until the user configures a server via Settings.
+            this.showServerConfigGate = false;
+            this.showPermissionGate =
+                this.notificationPermissionDecision === null || this.microphonePermissionDecision === null;
 
             const filePinEnabled = localStorage.getItem("pref_file_pin_enabled");
             if (filePinEnabled !== null) {

@@ -58,6 +58,9 @@
                 {/if}
 
                 <div class="footer-actions">
+                    <button class="btn-ghost" onclick={() => (uiState.showServerConfigGate = false)}>
+                        {t('serverConfig.useOffline')}
+                    </button>
                     <button class="btn-primary" onclick={handleSave}>
                         {t('serverConfig.connect')}
                         <ArrowRight size={16} stroke-width={2.5} />
@@ -213,5 +216,21 @@
     .btn-primary:hover {
         opacity: 0.9;
         transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+        background: transparent;
+        color: var(--text-dim);
+        border-radius: var(--radius-md);
+        padding: 12px 16px;
+        font-size: 13px;
+        font-weight: 650;
+        border: 1px solid var(--glass-border);
+        transition: all 0.2s;
+    }
+
+    .btn-ghost:hover {
+        color: var(--text-main);
+        border-color: var(--accent);
     }
 </style>

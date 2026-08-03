@@ -56,6 +56,7 @@
   "serverConfig.urlPlaceholder": "https://api.civly.id",
   "serverConfig.urlTip": "Format: http://ip:port atau https://domain.com",
   "serverConfig.connect": "Hubungkan",
+  "serverConfig.useOffline": "Gunakan Offline",
   "dashboard.overview": "Ikhtisar",
   "dashboard.subtitle": "Pantau ekosistem proyek sipil, kontraktor, dan kendala operasional Anda.",
   "dashboard.totalProjects": "Total Proyek",
