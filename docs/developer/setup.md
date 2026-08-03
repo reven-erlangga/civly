@@ -31,11 +31,11 @@ docker run -d --name civly-redis \
   redis:8-alpine
 
 # MongoDB — user/password `admin`/`admin`
-docker run -d --name civly-mongo \
+docker run -d --name mongodb \
   -e MONGO_INITDB_ROOT_USERNAME=admin \
   -e MONGO_INITDB_ROOT_PASSWORD=admin \
   -p 27017:27017 \
-  mongo:8.3
+  mongo:8.2.9
 ```
 
 > Semua port tetap (5432 / 6379 / 27017). Backend dan test membaca kredensial `admin`/`admin` sebagai default, jadi tidak perlu set env manual untuk development lokal.
