@@ -184,12 +184,4 @@
 
     .field textarea { resize: vertical; min-height: 60px; }
 
-    .form-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 24px;
-        padding-top: 16px;
-        border-top: 1px solid var(--glass-border);
-    }
 </style>

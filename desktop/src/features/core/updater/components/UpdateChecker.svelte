@@ -7,7 +7,7 @@
 
   const { current, checkForUpdates, downloadAndInstall, reset } = updaterStore;
 
-  let show = false;
+  let show = $state(false);
 
   onMount(() => {
     // Auto-check for updates shortly after app launch.
@@ -52,8 +52,8 @@
 {/if}
 
 {#if show}
-  <div class="overlay" transition:fade onclick={close}>
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <div class="overlay" role="presentation" transition:fade onclick={close} onkeydown={(e) => { if (e.key === 'Escape') close(); }}>
     <div class="modal glass-card" transition:scale={{ start: 0.95 }} onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="0">
       <div class="header">
         <div class="title">
