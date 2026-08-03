@@ -48,9 +48,17 @@ function normalizeError(error: unknown, endpoint: string): Error {
 
 // ======================== LOCAL SQLITE (Tauri) ========================
 
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`Timed out waiting for ${label}`)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); })
+     .catch((e) => { clearTimeout(t); reject(e); });
+  });
+}
+
 export async function fetchProcurementsLocal(): Promise<Procurement[]> {
   try {
-    return await invoke<Procurement[]>("list_procurements");
+    return await withTimeout(invoke<Procurement[]>("list_procurements"), 8000, "list_procurements");
   } catch (e) {
     console.warn("Failed to load procurements from local DB:", e);
     return [];
@@ -71,7 +79,7 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
       officerEmail: input.officerEmail || null,
       clientId: input.clientId || null,
     };
-    return await invoke<Procurement>("create_procurement", { payload });
+    return await withTimeout(invoke<Procurement>("create_procurement", { payload }), 8000, "create_procurement");
   } catch (e: any) {
     const msg = e?.message || String(e);
     console.warn("saveProcurementLocal failed:", e);
