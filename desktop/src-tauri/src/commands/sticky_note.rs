@@ -53,3 +53,11 @@ pub fn mark_sticky_note_stored(
 ) -> Result<(), CommandError> {
     state.db.mark_sticky_note_stored(&id)
 }
+
+#[tauri::command]
+pub fn save_sticky_note_sync(
+    state: State<'_, AppState>,
+    note: StickyNote,
+) -> Result<(), CommandError> {
+    state.db.save_sticky_note_sync(&note)
+}

@@ -81,6 +81,7 @@ pub fn run() {
             commands::sticky_note::delete_sticky_note,
             commands::sticky_note::delete_all_sticky_notes,
             commands::sticky_note::mark_sticky_note_stored,
+            commands::sticky_note::save_sticky_note_sync,
             commands::event::save_event,
             commands::event::save_event_sync,
             commands::event::list_events,

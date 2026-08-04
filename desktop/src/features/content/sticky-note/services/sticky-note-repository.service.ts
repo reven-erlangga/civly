@@ -75,7 +75,7 @@ export async function saveStickyNoteLocal(input: CreateStickyNoteInput): Promise
     }
 }
 
-export async function updateStickyNoteLocal(id: string, input: UpdateStickyNoteInput): Promise<void> {
+export async function updateStickyNoteLocal(id: string, input: Partial<UpdateStickyNoteInput>): Promise<void> {
     try {
         await invoke("update_sticky_note", { id, payload: input });
     } catch (e) {
@@ -108,6 +108,14 @@ export async function markStickyNoteStored(id: string): Promise<void> {
     }
 }
 
+export async function saveStickyNoteSync(note: StickyNote): Promise<void> {
+    try {
+        await invoke("save_sticky_note_sync", { note });
+    } catch (e) {
+        console.warn("save_sticky_note_sync failed:", e);
+    }
+}
+
 // ======================== BACKEND SYNC (GraphQL) ========================
 
 /** Load from local DB first, then try backend in background */
@@ -130,15 +138,26 @@ export async function fetchStickyNotes(serverUrl: string): Promise<StickyNote[]>
 
         const backendNotes: StickyNote[] = result.data?.listAllStickyNotes ?? [];
 
-        // Merge: keep notes from local that haven't been stored yet, add backend notes
-        const localStoredIds = new Set(
-            localNotes.filter(n => n.isStore).map(n => n.id)
-        );
+        // Cache backend notes locally so they survive offline reloads.
+        for (const note of backendNotes) {
+            await saveStickyNoteSync(note);
+        }
+
+        // Garbage-collect stale temp rows synced via the offline queue: the queue
+        // path marks is_store=1 but never caches the backend copy or deletes the
+        // temp row. A temp-* row that was stored has its copy on the backend now,
+        // so delete it (best-effort) rather than leave dead rows in the DB.
         const backendIds = new Set(backendNotes.map(n => n.id));
+        for (const local of localNotes) {
+            if (local.id.startsWith("temp-") && local.isStore && !backendIds.has(local.id)) {
+                deleteStickyNoteLocal(local.id).catch(() => {});
+            }
+        }
 
-        // Notes in local but not in backend (pending sync) — keep them            const pendingLocal = localNotes.filter(n => !backendIds.has(n.id) && !n.isStore);
-
-        // Merge: backend results + pending local notes
+        // Merge with dedup: keep only local notes that aren't yet on the backend
+        // and haven't been stored. A synced temp-id row (is_store=1) is dropped in
+        // favour of its backend copy, avoiding duplicates.
+        const pendingLocal = localNotes.filter(n => !backendIds.has(n.id) && !n.isStore);
         return [...backendNotes, ...pendingLocal];
     } catch {
         // Backend unavailable — return local data only
@@ -162,7 +181,13 @@ export async function createStickyNote(serverUrl: string, input: CreateStickyNot
             serverUrl
         ).then(result => {
             if (result.success && result.data?.createStickyNote) {
-                markStickyNoteStored(localNote.id);
+                const backendNote = result.data.createStickyNote;
+                // Reconcile: store the backend real-id copy and drop the temp-id
+                // row so the DB doesn't accumulate a duplicate for every offline
+                // note once it syncs.
+                saveStickyNoteSync(backendNote).then(() => {
+                    deleteStickyNoteLocal(localNote.id);
+                }).catch(() => {});
             }
         }).catch(() => {});
     }
@@ -196,8 +221,8 @@ export async function deleteStickyNote(serverUrl: string, id: string): Promise<b
     // 1. Delete from local SQLite first
     await deleteStickyNoteLocal(id);
 
-    // 2. Queue sync to backend (fire-and-forget)
-    if (serverUrl) {
+    // 2. Queue sync to backend (fire-and-forget) — skip if still temp ID (not yet synced)
+    if (serverUrl && !id.startsWith("temp-")) {
         enqueueAndSync("sticky_note", "delete", { id }, serverUrl).catch(() => {});
     }
     return true;

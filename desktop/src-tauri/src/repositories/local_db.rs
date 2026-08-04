@@ -327,11 +327,28 @@ impl LocalDb {
         Ok(())
     }
 
-    pub fn mark_sticky_note_stored(&self, id: &str) -> Result<(), CommandError> {
+    pub fn mark_sticky_note_stored(&self, id: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE sticky_notes SET is_store = 1 WHERE id = ?1",
+            rusqlite::params![id],
+        )?;
+        Ok(())
+    }
+
+    pub fn save_sticky_note_sync(&self, note: &StickyNote) -> Result<(), CommandError> {
         let conn = self.conn.lock()?;
         conn.execute(
-            "UPDATE sticky_notes SET is_store = 1 WHERE id = ?1",
-            rusqlite::params![id],
+            "INSERT OR REPLACE INTO sticky_notes (id, pc_fingerprint, title, content, color, is_store, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, 1, COALESCE(?6, datetime('now')), COALESCE(?7, datetime('now')))",
+            rusqlite::params![
+                note.id,
+                note.pc_fingerprint,
+                note.title,
+                note.content,
+                note.color.as_deref().unwrap_or(""),
+                note.created_at,
+                note.updated_at,
+            ],
         )?;
         Ok(())
     }
