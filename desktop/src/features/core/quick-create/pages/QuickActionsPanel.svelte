@@ -1,7 +1,13 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui.svelte";
+    import { tabsState } from "$lib/stores/tabs.svelte";
     import { fade, fly } from "svelte/transition";
     import { X, Plus, Upload, Shield } from "@lucide/svelte";
+
+    function openCompanies() {
+        tabsState.openTab("companies", "Companies", "/companies", "m-box");
+        uiState.closeQuickActions();
+    }
 </script>
 
 <aside class="quick-actions-container">
@@ -15,7 +21,7 @@
 
         <div class="panel-content">
             <div class="action-grid">
-                <button class="action-card primary" onclick={() => uiState.closeQuickActions()}>
+                <button class="action-card primary" onclick={openCompanies}>
                     <div class="icon-wrap">
                         <Plus size="24" />
                     </div>
@@ -25,7 +31,7 @@
                     </div>
                 </button>
 
-                <button class="action-card" onclick={() => uiState.closeQuickActions()}>
+                <button class="action-card" onclick={openCompanies}>
                     <div class="icon-wrap">
                         <Upload size="24" />
                     </div>
@@ -35,7 +41,7 @@
                     </div>
                 </button>
 
-                <button class="action-card" onclick={() => uiState.closeQuickActions()}>
+                <button class="action-card" onclick={openCompanies}>
                     <div class="icon-wrap">
                         <Shield size="24" />
                     </div>
