@@ -98,10 +98,21 @@ export async function fetchEvents(serverUrl: string, month?: number, year?: numb
             await saveEventSync(ev);
         }
 
+        // Garbage-collect stale temp rows synced via the offline queue: the queue
+        // path marks is_store=1 but can't cache the backend real-id copy or delete
+        // the temp row, so such a row lingers forever. A temp-* row that was
+        // stored has definitely been synced, so its copy now lives on the backend;
+        // delete it (best-effort) rather than leave dead rows in the DB.
+        const backendIds = new Set(backendEvents.map(e => e.id));
+        for (const local of localEvents) {
+            if (local.id.startsWith("temp-") && local.isStore && !backendIds.has(local.id)) {
+                deleteEventLocal(local.id).catch(() => {});
+            }
+        }
+
         // Merge with dedup: keep only local events that aren't yet on the backend
         // and haven't been stored. A synced temp-id row (is_store=1) is dropped in
         // favour of its backend copy, avoiding duplicates.
-        const backendIds = new Set(backendEvents.map(e => e.id));
         const pendingLocal = localEvents.filter(
             (e) => !backendIds.has(e.id) && !e.isStore
         );

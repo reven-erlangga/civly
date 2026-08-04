@@ -119,6 +119,26 @@ describe("fetchEvents", () => {
     expect(ids).toContain("temp-2");
   });
 
+  it("garbage-collects stale stored temp rows that synced via the offline queue", async () => {
+    // local has a stored temp row (synced via queue, never reconciled) not on backend
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "save_event_sync") return Promise.resolve(undefined);
+      if (cmd === "delete_event") return Promise.resolve(undefined);
+      if (cmd === "list_events") {
+        return Promise.resolve([{ id: "temp-9", title: "Old", event_date: "2026-07-01T10:00:00Z", is_store: 1 }]);
+      }
+      return Promise.resolve(undefined);
+    });
+    const mockClient = {
+      query: vi.fn().mockResolvedValue({ data: { events: [{ id: "real-1", title: "Backend", eventDate: "2026-07-15T10:00:00Z" }] } }),
+    } as unknown as ApolloClient;
+    vi.mocked(getApolloClient).mockReturnValue(mockClient);
+
+    await fetchEvents("http://localhost:8080");
+    // stale temp row is deleted (best-effort)
+    expect(invoke).toHaveBeenCalledWith("delete_event", { id: "temp-9" });
+  });
+
   it("passes month and year to local and backend query", async () => {
     vi.mocked(invoke).mockResolvedValue([]);
     const mockClient = {
