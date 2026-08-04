@@ -21,7 +21,7 @@ pub fn get_linux_system_info() -> (String, String, String, String, String, Optio
             .and_then(|line| {
                 line.find(':').and_then(|pos| {
                     let val = line[pos + 1..].trim();
-                    let kb_str: String = val.chars().filter(|c| c.is_digit(10)).collect();
+                    let kb_str: String = val.chars().filter(|c| c.is_ascii_digit()).collect();
                     kb_str.parse::<u64>().ok().map(|kb| format!("{} GB", (kb as f64 / 1024.0 / 1024.0).round() as u64))
                 })
             })

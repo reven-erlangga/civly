@@ -144,7 +144,7 @@ fn test_create_procurement_payload() {
         name: "New Project".into(), description: Some("desc".into()),
         budget: 100000.0, deadline: None, priority: Some("Low".into()),
         officer_name: None, officer_title: None,
-        officer_phone: None, officer_email: None, client_id: None,
+        officer_phone: None, officer_email: None,
     };
     assert_eq!(input.name, "New Project");
     assert_eq!(input.budget, 100000.0);

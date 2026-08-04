@@ -61,7 +61,7 @@ pub fn get_windows_system_info() -> Option<WindowsSystemInfo> {
     "#;
 
     let output = std::process::Command::new("powershell")
-        .args(&["-NoProfile", "-Command", script])
+        .args(["-NoProfile", "-Command", script])
         .output()
         .ok()?;
     if !output.status.success() {

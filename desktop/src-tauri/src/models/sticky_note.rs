@@ -15,7 +15,6 @@ pub struct StickyNote {
 #[derive(Debug, Deserialize)]
 pub struct CreateStickyNotePayload {
     pub id: Option<String>,
-    pub pc_fingerprint: Option<String>,
     pub title: String,
     pub content: String,
     pub color: Option<String>,

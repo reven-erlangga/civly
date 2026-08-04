@@ -121,7 +121,6 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             officer_title: Some("Manager".into()),
             officer_phone: Some("+62811".into()),
             officer_email: Some("budi@test.com".into()),
-            client_id: None,
         };
         let p = ps.create(input).unwrap();
         assert_eq!(p.name, "Project Alpha");
@@ -149,7 +148,6 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             officer_title: None,
             officer_phone: None,
             officer_email: None,
-            client_id: None,
         };
         let p = ps.create(input).unwrap();
         assert_eq!(p.priority, "Medium");
@@ -196,7 +194,6 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             name: "Stored Project".into(), description: None, budget: 0.0,
             deadline: None, priority: None, officer_name: None,
             officer_title: None, officer_phone: None, officer_email: None,
-            client_id: None,
         };
         let p = ps.create(p_input).unwrap();
         ps.mark_stored(&p.id).unwrap();

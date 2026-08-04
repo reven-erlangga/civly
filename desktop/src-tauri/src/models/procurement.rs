@@ -49,7 +49,6 @@ pub struct CreateProcurementPayload {
     pub officer_title: Option<String>,
     pub officer_phone: Option<String>,
     pub officer_email: Option<String>,
-    pub client_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -49,7 +49,7 @@ fn test_procurement_commands_work() {
         name: "Cmd Project".into(), description: Some("desc".into()),
         budget: 100000.0, deadline: None, priority: Some("High".into()),
         officer_name: Some("Budi".into()), officer_title: None,
-        officer_phone: None, officer_email: None, client_id: None,
+        officer_phone: None, officer_email: None,
     };
     let p = ps.create(input).unwrap();
     assert_eq!(p.name, "Cmd Project");
