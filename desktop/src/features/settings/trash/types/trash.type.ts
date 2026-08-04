@@ -1,6 +1,8 @@
+export type TrashType = "company" | "project" | "ticket" | "procurement" | "document" | "banner";
+
 export interface TrashItem {
     id: string;
-    type: "company" | "project" | "ticket" | "procurement" | "document";
+    type: TrashType;
     name: string;
     deletedAt: string;
     deletedBy?: string;
