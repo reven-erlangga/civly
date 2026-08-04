@@ -6,7 +6,7 @@ use crate::idempotency::IdempotencyKey;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
 pub use service::{EventService, Eventable};
-pub use types::{CreateEventInput, Event};
+pub use types::{CreateEventInput, Event, UpdateEventInput};
 
 #[cfg(test)]
 mod tests;
@@ -49,5 +49,20 @@ impl EventMutation {
         let result = EventService::create(state, idempotency.0.as_deref(), input).await
             .map_err(|e| async_graphql::Error::new(format!("Database error: {}", e)))?;
         Ok(result)
+    }
+
+    /// Update an existing event (partial update).
+    async fn update_event(&self, ctx: &Context<'_>, id: uuid::Uuid, input: UpdateEventInput) -> FieldResult<Event> {
+        let state = ctx.data::<AppState>()?;
+        let result = EventService::update(state, id, input).await
+            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        Ok(result)
+    }
+
+    /// Delete an event (hard delete).
+    async fn delete_event(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<bool> {
+        let state = ctx.data::<AppState>()?;
+        EventService::delete(state, id).await
+            .map_err(|e| async_graphql::Error::new(format!("{}", e)))
     }
 }

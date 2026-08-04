@@ -22,3 +22,12 @@ pub struct CreateEventInput {
     pub event_date: chrono::DateTime<chrono::Utc>,
     pub project_id: Option<uuid::Uuid>,
 }
+
+#[derive(Deserialize, Debug, async_graphql::InputObject)]
+#[serde(crate = "rocket::serde")]
+pub struct UpdateEventInput {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub event_date: Option<chrono::DateTime<chrono::Utc>>,
+    pub project_id: Option<uuid::Uuid>,
+}

@@ -1,4 +1,4 @@
-use super::types::{CreateEventInput, Event};
+use super::types::{CreateEventInput, Event, UpdateEventInput};
 use crate::entity::event;
 use crate::features::activity::service::{ActivityLoggable, ActivityService};
 use crate::AppState;
@@ -181,5 +181,73 @@ impl EventService {
                 created_at: Some(r.created_at),
             })
             .collect())
+    }
+
+    /// Patch an existing event. Only fields provided in `input` are updated.
+    /// Returns an error if no event with `id` exists.
+    pub async fn update(
+        state: &AppState,
+        id: uuid::Uuid,
+        input: UpdateEventInput,
+    ) -> Result<Event, sea_orm::DbErr> {
+        let existing = event::Entity::find_by_id(id)
+            .one(&state.db)
+            .await?
+            .ok_or_else(|| sea_orm::DbErr::RecordNotFound("Event not found".to_string()))?;
+
+        let old = Event {
+            id: existing.id,
+            title: existing.title.clone(),
+            description: existing.description.clone(),
+            event_date: existing.event_date,
+            project_id: existing.project_id,
+            created_at: Some(existing.created_at),
+        };
+
+        let mut active: event::ActiveModel = existing.into();
+        if let Some(title) = input.title {
+            active.title = Set(title);
+        }
+        if let Some(description) = input.description {
+            active.description = Set(Some(description));
+        }
+        if let Some(event_date) = input.event_date {
+            active.event_date = Set(event_date);
+        }
+        if let Some(project_id) = input.project_id {
+            active.project_id = Set(Some(project_id));
+        }
+
+        let updated = active.update(&state.db).await?;
+        let new = Event {
+            id: updated.id,
+            title: updated.title,
+            description: updated.description,
+            event_date: updated.event_date,
+            project_id: updated.project_id,
+            created_at: Some(updated.created_at),
+        };
+        ActivityService::log_update(state, &old, &new).await.ok();
+        Ok(new)
+    }
+
+    /// Hard delete an event. Returns an error if no event with `id` exists.
+    pub async fn delete(state: &AppState, id: uuid::Uuid) -> Result<bool, sea_orm::DbErr> {
+        let result = event::Entity::delete_by_id(id)
+            .exec(&state.db)
+            .await?;
+        if result.rows_affected == 0 {
+            return Err(sea_orm::DbErr::RecordNotFound("Event not found".to_string()));
+        }
+        let removed = Event {
+            id,
+            title: String::new(),
+            description: None,
+            event_date: chrono::Utc::now(),
+            project_id: None,
+            created_at: None,
+        };
+        ActivityService::log_delete(state, &removed).await.ok();
+        Ok(true)
     }
 }
