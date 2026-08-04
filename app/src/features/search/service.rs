@@ -183,6 +183,13 @@ mod tests {
             phone: None,
             fax: None,
             website: None,
+            industry: None,
+            city: None,
+            country: None,
+            status: None,
+            description: None,
+            logo: None,
+            tax_id: None,
         }).await.expect("Failed to create company");
 
         let results = SearchService::smart_search(&state, "Searchable", 5).await.expect("search should succeed");

@@ -60,6 +60,13 @@ export const companyFormSchema = z.object({
       .optional()
       .or(z.literal("")),
   ),
+  industry: z.string().optional().or(z.literal("")),
+  city: z.string().max(150, "Kota maksimal 150 karakter.").optional().or(z.literal("")),
+  country: z.string().max(150, "Negara maksimal 150 karakter.").optional().or(z.literal("")),
+  status: z.string().optional().or(z.literal("")),
+  description: z.string().max(1000, "Deskripsi maksimal 1000 karakter.").optional().or(z.literal("")),
+  logo: z.string().optional().or(z.literal("")),
+  taxId: z.string().max(50, "NPWP maksimal 50 karakter.").optional().or(z.literal("")),
 });
 
 export type CompanyFormValues = z.infer<typeof companyFormSchema>;

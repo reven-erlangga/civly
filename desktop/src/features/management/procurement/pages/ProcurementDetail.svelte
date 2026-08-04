@@ -710,6 +710,12 @@ import { ArrowLeft } from "@lucide/svelte";
             <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-3 py-1 rounded-[8px] text-[11px] font-extrabold uppercase border" style="background:{sc(project.status)}20;color:{sc(project.status)};border-color:{sc(project.status)}30">{project.status}</span>
                 <span class="px-3 py-1 rounded-[8px] text-[11px] font-extrabold uppercase border" style="background:{pc(project.priority)}20;color:{pc(project.priority)};border-color:{pc(project.priority)}30">{project.priority}</span>
+                {#if project.category}
+                    <span class="px-3 py-1 rounded-[8px] text-[11px] font-extrabold uppercase border bg-(--bg-card) text-(--text-dim) border-(--glass-border)">{project.category}</span>
+                {/if}
+                {#if project.progress != null}
+                    <span class="px-3 py-1 rounded-[8px] text-[11px] font-extrabold border bg-(--accent-dim) text-(--accent) border-(--accent)30">{project.progress}%</span>
+                {/if}
                 <span class="text-[12px] font-bold text-(--text-dim)">{t('common.code')}: {project.code}</span>
             </div>
         </div>
@@ -729,12 +735,22 @@ import { ArrowLeft } from "@lucide/svelte";
                 <p class="text-[13px] text-(--text-muted) leading-relaxed m-0">{project.description || "Tidak ada deskripsi."}</p>
                 <div class="bg-(--bg-card) p-3 rounded-[12px]">
                     <span class="text-[10px] font-extrabold text-(--text-dim) uppercase block">{t('procurement.budgetLabel')}</span>
-                    <span class="text-[14px] font-extrabold text-(--text-main) mt-1 block">Rp {Number(project.budget).toLocaleString("id-ID")}</span>
+                    <span class="text-[14px] font-extrabold text-(--text-main) mt-1 block">{project.currency || "IDR"} {Number(project.budget).toLocaleString("id-ID")}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-[12px] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">Tanggal Mulai</span>
+                    <span class="text-[13px] font-extrabold text-(--text-main)">{project.startDate || "-"}</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-[12px] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">{t('procurement.deadlineLabel')}</span>
                     <span class="text-[13px] font-extrabold text-(--text-main)">{project.deadline || "-"}</span>
                 </div>
+                {#if project.location}
+                    <div class="flex items-center justify-between">
+                        <span class="text-[12px] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">Lokasi</span>
+                        <span class="text-[13px] font-extrabold text-(--text-main)">{project.location}</span>
+                    </div>
+                {/if}
             </div>
         </div>
 

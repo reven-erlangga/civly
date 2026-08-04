@@ -14,6 +14,13 @@ pub struct Company {
     pub phone_contact_id: Option<uuid::Uuid>,
     pub fax_contact_id: Option<uuid::Uuid>,
     pub website: Option<String>,
+    pub industry: Option<String>,
+    pub city: Option<String>,
+    pub country: Option<String>,
+    pub status: Option<String>,
+    pub description: Option<String>,
+    pub logo: Option<String>,
+    pub tax_id: Option<String>,
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
@@ -29,6 +36,13 @@ impl From<company::Model> for Company {
             phone_contact_id: m.phone_contact_id,
             fax_contact_id: m.fax_contact_id,
             website: m.website,
+            industry: m.industry,
+            city: m.city,
+            country: m.country,
+            status: m.status,
+            description: m.description,
+            logo: m.logo,
+            tax_id: m.tax_id,
             created_at: Some(m.created_at),
             updated_at: Some(m.updated_at),
         }
@@ -60,6 +74,27 @@ impl Company {
     }
     async fn website(&self) -> Option<&str> {
         self.website.as_deref()
+    }
+    async fn industry(&self) -> Option<&str> {
+        self.industry.as_deref()
+    }
+    async fn city(&self) -> Option<&str> {
+        self.city.as_deref()
+    }
+    async fn country(&self) -> Option<&str> {
+        self.country.as_deref()
+    }
+    async fn status(&self) -> Option<&str> {
+        self.status.as_deref()
+    }
+    async fn description(&self) -> Option<&str> {
+        self.description.as_deref()
+    }
+    async fn logo(&self) -> Option<&str> {
+        self.logo.as_deref()
+    }
+    async fn tax_id(&self) -> Option<&str> {
+        self.tax_id.as_deref()
     }
     async fn created_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
         self.created_at
@@ -148,6 +183,13 @@ pub struct CreateCompanyInput {
     pub phone: Option<String>,
     pub fax: Option<String>,
     pub website: Option<String>,
+    pub industry: Option<String>,
+    pub city: Option<String>,
+    pub country: Option<String>,
+    pub status: Option<String>,
+    pub description: Option<String>,
+    pub logo: Option<String>,
+    pub tax_id: Option<String>,
 }
 
 #[derive(Deserialize, Debug, async_graphql::InputObject, Clone)]
@@ -160,4 +202,11 @@ pub struct UpdateCompanyInput {
     pub phone: Option<String>,
     pub fax: Option<String>,
     pub website: Option<String>,
+    pub industry: Option<String>,
+    pub city: Option<String>,
+    pub country: Option<String>,
+    pub status: Option<String>,
+    pub description: Option<String>,
+    pub logo: Option<String>,
+    pub tax_id: Option<String>,
 }

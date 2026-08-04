@@ -145,6 +145,35 @@
                             <span class="text-xs text-[var(--text-dim)] opacity-50">-</span>
                         {/if}
                     </div>
+                    <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
+                        <span class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Status</span>
+                        {#if $selectedCompany.status}
+                            <span class="text-xs font-bold inline-flex items-center gap-1.5 {($selectedCompany.status || '').toLowerCase() === 'active' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}">
+                                <span class="w-1.5 h-1.5 rounded-full {($selectedCompany.status || '').toLowerCase() === 'active' ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+                                {($selectedCompany.status || '').toLowerCase() === 'active' ? 'Aktif' : 'Non-aktif'}
+                            </span>
+                        {:else}
+                            <span class="text-xs text-[var(--text-dim)] opacity-50">-</span>
+                        {/if}
+                    </div>
+                    <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
+                        <span class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Industri</span>
+                        <span class="text-xs font-semibold text-[var(--text-main)]">
+                            {$selectedCompany.industry || "-"}
+                        </span>
+                    </div>
+                    <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
+                        <span class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Lokasi</span>
+                        <span class="text-xs font-semibold text-[var(--text-main)]">
+                            {[$selectedCompany.city, $selectedCompany.country].filter(Boolean).join(", ") || "-"}
+                        </span>
+                    </div>
+                    <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
+                        <span class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">NPWP</span>
+                        <span class="text-xs font-mono font-semibold text-[var(--text-main)]">
+                            {$selectedCompany.taxId || "-"}
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Full Address -->
@@ -154,6 +183,16 @@
                         {$selectedCompany.fullAddress || t('company.addressEmpty')}
                     </p>
                 </div>
+
+                <!-- Description -->
+                {#if $selectedCompany.description}
+                    <div class="flex flex-col gap-1 p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
+                        <span class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Deskripsi</span>
+                        <p class="text-xs font-semibold text-[var(--text-main)] m-0 leading-relaxed whitespace-pre-wrap">
+                            {$selectedCompany.description}
+                        </p>
+                    </div>
+                {/if}
 
                 <!-- Timestamps -->
                 <div class="flex items-center justify-between text-[11px] text-[var(--text-dim)] px-1 pt-1 border-t border-[var(--glass-border)]">

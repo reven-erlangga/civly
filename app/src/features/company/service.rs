@@ -89,6 +89,13 @@ impl CompanyService {
             phone_contact_id: Set(synced.phone_contact_id),
             fax_contact_id: Set(synced.fax_contact_id),
             website: Set(input.website.clone()),
+            industry: Set(input.industry.clone()),
+            city: Set(input.city.clone()),
+            country: Set(input.country.clone()),
+            status: Set(input.status.clone().or(Some("active".to_string()))),
+            description: Set(input.description.clone()),
+            logo: Set(input.logo.clone()),
+            tax_id: Set(input.tax_id.clone()),
             created_at: Set(now),
             updated_at: Set(now),
         };
@@ -172,6 +179,13 @@ impl CompanyService {
         let name = input.name.clone().unwrap_or(existing.name.clone());
         let full_address = input.full_address.clone().or(existing.full_address.clone());
         let website = input.website.clone().or(existing.website.clone());
+        let industry = input.industry.clone().or(existing.industry.clone());
+        let city = input.city.clone().or(existing.city.clone());
+        let country = input.country.clone().or(existing.country.clone());
+        let status = input.status.clone().or(existing.status.clone());
+        let description = input.description.clone().or(existing.description.clone());
+        let logo = input.logo.clone().or(existing.logo.clone());
+        let tax_id = input.tax_id.clone().or(existing.tax_id.clone());
 
         let mut active: company::ActiveModel = existing.into();
         active.code = Set(code);
@@ -181,6 +195,13 @@ impl CompanyService {
         active.phone_contact_id = Set(phone_contact_id);
         active.fax_contact_id = Set(fax_contact_id);
         active.website = Set(website);
+        active.industry = Set(industry);
+        active.city = Set(city);
+        active.country = Set(country);
+        active.status = Set(status);
+        active.description = Set(description);
+        active.logo = Set(logo);
+        active.tax_id = Set(tax_id);
         active.updated_at = Set(chrono::Utc::now());
 
         let updated = active.update(&state.db).await?;
@@ -198,38 +219,9 @@ impl CompanyService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::redis::CacheClient;
-
-    fn get_db_url() -> String {
-        std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string())
-    }
-
-    fn get_redis_url() -> String {
-        std::env::var("REDIS_URL")
-            .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string())
-    }
 
     async fn get_test_state() -> Option<AppState> {
-        let db = sea_orm::Database::connect(&get_db_url()).await.ok()?;
-        let redis_client = redis::Client::open(get_redis_url()).ok()?;
-        let cache = CacheClient::from_env();
-        let db_pool = sqlx::postgres::PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&get_db_url())
-            .await
-            .ok()?;
-        let mongo_client = mongodb::Client::with_uri_str("mongodb://admin:admin@127.0.0.1:27017")
-            .await
-            .ok()?;
-
-        Some(AppState {
-            redis_client,
-            cache,
-            db,
-            db_pool,
-            mongo_client,
-        })
+        crate::test_helpers::get_test_state().await
     }
 
     #[rocket::async_test]
@@ -249,6 +241,13 @@ mod tests {
             phone: Some("+62811223344".to_string()),
             fax: None,
             website: Some("https://e2etest.com".to_string()),
+            industry: Some("Teknologi".to_string()),
+            city: Some("Jakarta".to_string()),
+            country: Some("Indonesia".to_string()),
+            status: Some("active".to_string()),
+            description: Some("Perusahaan uji".to_string()),
+            logo: None,
+            tax_id: Some("00.000.000.0-000.000".to_string()),
         };
 
         let created = CompanyService::create(&state, None, input)
@@ -276,6 +275,13 @@ mod tests {
             phone: None,
             fax: None,
             website: Some("https://e2e-updated.com".to_string()),
+            industry: None,
+            city: None,
+            country: None,
+            status: None,
+            description: None,
+            logo: None,
+            tax_id: None,
         };
 
         let updated = CompanyService::update(&state, created.id, update_input)

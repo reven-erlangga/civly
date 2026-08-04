@@ -74,7 +74,12 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
       description: input.description || null,
       budget: input.budget,
       deadline: input.deadline || null,
+      startDate: input.startDate || null,
       priority: input.priority || "Medium",
+      category: input.category || null,
+      currency: input.currency || null,
+      location: input.location || null,
+      progress: input.progress ?? 0,
       officerName: input.officerName || null,
       officerTitle: input.officerTitle || null,
       officerPhone: input.officerPhone || null,
@@ -95,8 +100,13 @@ export async function updateProcurementLocal(id: string, input: UpdateProcuremen
     if (input.description !== undefined) payload.description = input.description;
     if (input.budget !== undefined) payload.budget = input.budget;
     if (input.deadline !== undefined) payload.deadline = input.deadline;
+    if (input.startDate !== undefined) payload.startDate = input.startDate;
     if (input.priority !== undefined) payload.priority = input.priority;
     if (input.status !== undefined) payload.status = input.status;
+    if (input.category !== undefined) payload.category = input.category;
+    if (input.currency !== undefined) payload.currency = input.currency;
+    if (input.location !== undefined) payload.location = input.location;
+    if (input.progress !== undefined) payload.progress = input.progress;
     if (input.officerName !== undefined) payload.officerName = input.officerName;
     if (input.officerTitle !== undefined) payload.officerTitle = input.officerTitle;
     if (input.officerPhone !== undefined) payload.officerPhone = input.officerPhone;

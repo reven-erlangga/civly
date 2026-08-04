@@ -26,6 +26,13 @@ export interface Company {
     phone?: Contact | null;
     fax?: Contact | null;
     website?: string;
+    industry?: string;
+    city?: string;
+    country?: string;
+    status?: string;
+    description?: string;
+    logo?: string;
+    taxId?: string;
     createdAt?: string;
     updatedAt?: string;
 }
@@ -38,6 +45,13 @@ export interface CreateCompanyInput {
     phone?: string;
     fax?: string;
     website?: string;
+    industry?: string;
+    city?: string;
+    country?: string;
+    status?: string;
+    description?: string;
+    logo?: string;
+    taxId?: string;
 }
 
 export interface UpdateCompanyInput {
@@ -48,6 +62,13 @@ export interface UpdateCompanyInput {
     phone?: string;
     fax?: string;
     website?: string;
+    industry?: string;
+    city?: string;
+    country?: string;
+    status?: string;
+    description?: string;
+    logo?: string;
+    taxId?: string;
 }
 
 export interface ListCompaniesQueryData {
@@ -115,6 +136,13 @@ export interface CompanyFormState {
         phone: string;
         fax: string;
         website: string;
+        industry: string;
+        city: string;
+        country: string;
+        status: string;
+        description: string;
+        logo: string;
+        taxId: string;
     };
     errors: Record<string, string>;
     touched: Record<string, boolean>;

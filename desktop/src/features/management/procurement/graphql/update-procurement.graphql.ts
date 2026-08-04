@@ -9,8 +9,13 @@ export const UPDATE_PROCUREMENT_MUTATION = gql`
       description
       budget
       deadline
+      startDate
       status
       priority
+      category
+      currency
+      location
+      progress
       officerId
       officer {
         id

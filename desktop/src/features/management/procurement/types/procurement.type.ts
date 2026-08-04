@@ -49,8 +49,13 @@ export interface Procurement {
   description?: string;
   budget: number;
   deadline?: string;
+  startDate?: string;
   status: ProcurementStatus;
   priority: ProcurementPriority;
+  category?: string;
+  currency?: string;
+  location?: string;
+  progress?: number;
   officerId?: string;
   officer?: Officer | null;
   clientId?: string;
@@ -67,7 +72,12 @@ export interface CreateProcurementInput {
   description?: string;
   budget: number;
   deadline?: string;
+  startDate?: string;
   priority?: ProcurementPriority;
+  category?: string;
+  currency?: string;
+  location?: string;
+  progress?: number;
   officerName?: string;
   officerTitle?: string;
   officerPhone?: string;
@@ -80,8 +90,13 @@ export interface UpdateProcurementInput {
   description?: string;
   budget?: number;
   deadline?: string;
+  startDate?: string;
   priority?: ProcurementPriority;
   status?: ProcurementStatus;
+  category?: string;
+  currency?: string;
+  location?: string;
+  progress?: number;
   officerName?: string;
   officerTitle?: string;
   officerPhone?: string;
@@ -176,7 +191,12 @@ export interface ProcurementFormState {
     description: string;
     budget: number;
     deadline: string;
+    startDate: string;
     priority: ProcurementPriority;
+    category: string;
+    currency: string;
+    location: string;
+    progress: number;
     // Officer fields
     officerName: string;
     officerTitle: string;

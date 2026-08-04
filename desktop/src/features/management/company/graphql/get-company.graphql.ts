@@ -23,6 +23,13 @@ export const GET_COMPANY_QUERY = gql`
             }
             website
             fullAddress
+            industry
+            city
+            country
+            status
+            description
+            logo
+            taxId
             createdAt
             updatedAt
         }

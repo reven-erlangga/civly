@@ -87,7 +87,18 @@ function mapCompanyToCompanyPayload(c: Company): any {
   if (c.fax) contacts.push({ type: "Fax", value: c.fax.censored, encrypt: false, censored: true });
   const locations = c.fullAddress ? [{ addressLine1: c.fullAddress }] : [];
   return {
-    company: { id: c.id, name: c.name, code: c.code, status: "active" },
+    company: {
+      id: c.id,
+      name: c.name,
+      code: c.code,
+      status: c.status || "active",
+      industry: c.industry,
+      city: c.city,
+      country: c.country,
+      description: c.description,
+      logo: c.logo,
+      tax_id: c.taxId,
+    },
     locations,
     contacts,
   };
@@ -225,10 +236,26 @@ export async function createCompany(
 
   // 2. Queue sync to backend (fire-and-forget)
   if (serverUrl) {
-    const { id, name, code, fullAddress, email, phone, fax } = localCompany;
+    const { name, code, fullAddress, email, phone, fax } = localCompany;
     syncMutation<{ createCompany: Company }>(
       CREATE_COMPANY_MUTATION,
-      { data: { name, code, fullAddress, email: email?.censored, phone: phone?.censored, fax: fax?.censored } },
+      {
+        data: {
+          name,
+          code,
+          fullAddress,
+          email: email?.censored,
+          phone: phone?.censored,
+          fax: fax?.censored,
+          industry: input.industry,
+          city: input.city,
+          country: input.country,
+          status: input.status,
+          description: input.description,
+          logo: input.logo,
+          taxId: input.taxId,
+        }
+      },
       "company",
       "create",
       serverUrl

@@ -263,6 +263,126 @@
                         >
                     {/if}
                 </div>
+
+                <!-- Industry -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="company-industry" class="text-xs font-bold text-[var(--text-main)]">
+                        Industri
+                    </label>
+                    <input
+                        id="company-industry"
+                        type="text"
+                        placeholder="Contoh: Konstruksi, Teknologi"
+                        value={$data.industry}
+                        oninput={(e: Event) =>
+                            formStore.updateField(
+                                "industry",
+                                (e.target as HTMLInputElement).value,
+                            )}
+                        disabled={$isLoading}
+                        class="w-full h-[38px] bg-[var(--bg-card)] border-[1.5px] border-[var(--glass-border)] rounded-xl px-3.5 text-[13px] font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60"
+                    />
+                </div>
+
+                <!-- City -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="company-city" class="text-xs font-bold text-[var(--text-main)]">
+                        Kota
+                    </label>
+                    <input
+                        id="company-city"
+                        type="text"
+                        placeholder="Contoh: Jakarta Selatan"
+                        value={$data.city}
+                        oninput={(e: Event) =>
+                            formStore.updateField(
+                                "city",
+                                (e.target as HTMLInputElement).value,
+                            )}
+                        disabled={$isLoading}
+                        class="w-full h-[38px] bg-[var(--bg-card)] border-[1.5px] border-[var(--glass-border)] rounded-xl px-3.5 text-[13px] font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60"
+                    />
+                </div>
+
+                <!-- Country -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="company-country" class="text-xs font-bold text-[var(--text-main)]">
+                        Negara
+                    </label>
+                    <input
+                        id="company-country"
+                        type="text"
+                        placeholder="Contoh: Indonesia"
+                        value={$data.country}
+                        oninput={(e: Event) =>
+                            formStore.updateField(
+                                "country",
+                                (e.target as HTMLInputElement).value,
+                            )}
+                        disabled={$isLoading}
+                        class="w-full h-[38px] bg-[var(--bg-card)] border-[1.5px] border-[var(--glass-border)] rounded-xl px-3.5 text-[13px] font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60"
+                    />
+                </div>
+
+                <!-- Status -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="company-status" class="text-xs font-bold text-[var(--text-main)]">
+                        Status
+                    </label>
+                    <select
+                        id="company-status"
+                        value={$data.status}
+                        onchange={(e: Event) =>
+                            formStore.updateField(
+                                "status",
+                                (e.target as HTMLSelectElement).value,
+                            )}
+                        disabled={$isLoading}
+                        class="w-full h-[38px] bg-[var(--bg-card)] border-[1.5px] border-[var(--glass-border)] rounded-xl px-3.5 text-[13px] font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] disabled:opacity-60"
+                    >
+                        <option value="active">Aktif</option>
+                        <option value="inactive">Non-aktif</option>
+                    </select>
+                </div>
+
+                <!-- Tax ID (NPWP) -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="company-taxid" class="text-xs font-bold text-[var(--text-main)]">
+                        NPWP / Tax ID
+                    </label>
+                    <input
+                        id="company-taxid"
+                        type="text"
+                        placeholder="00.000.000.0-000.000"
+                        value={$data.taxId}
+                        oninput={(e: Event) =>
+                            formStore.updateField(
+                                "taxId",
+                                (e.target as HTMLInputElement).value,
+                            )}
+                        disabled={$isLoading}
+                        class="w-full h-[38px] bg-[var(--bg-card)] border-[1.5px] border-[var(--glass-border)] rounded-xl px-3.5 text-[13px] font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60"
+                    />
+                </div>
+
+                <!-- Description -->
+                <div class="flex flex-col gap-1.5 sm:col-span-2">
+                    <label for="company-desc" class="text-xs font-bold text-[var(--text-main)]">
+                        Deskripsi
+                    </label>
+                    <textarea
+                        id="company-desc"
+                        rows="2"
+                        class="w-full rounded-xl border-[1.5px] border-[var(--glass-border)] bg-[var(--bg-card)] p-3 text-xs font-semibold text-[var(--text-main)] outline-none transition-all focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-dim)] disabled:opacity-60 resize-none"
+                        placeholder="Deskripsi singkat perusahaan..."
+                        value={$data.description}
+                        oninput={(e: Event) =>
+                            formStore.updateField(
+                                "description",
+                                (e.target as HTMLTextAreaElement).value,
+                            )}
+                        disabled={$isLoading}></textarea>
+                </div>
             </div>
 
             <div

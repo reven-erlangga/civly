@@ -9,8 +9,13 @@ export const GET_PROCUREMENT_QUERY = gql`
       description
       budget
       deadline
+      startDate
       status
       priority
+      category
+      currency
+      location
+      progress
       officerId
       officer {
         id

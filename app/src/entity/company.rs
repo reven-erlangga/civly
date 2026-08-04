@@ -15,6 +15,13 @@ pub struct Model {
     pub phone_contact_id: Option<Uuid>,
     pub fax_contact_id: Option<Uuid>,
     pub website: Option<String>,
+    pub industry: Option<String>,
+    pub city: Option<String>,
+    pub country: Option<String>,
+    pub status: Option<String>,
+    pub description: Option<String>,
+    pub logo: Option<String>,
+    pub tax_id: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }

@@ -23,6 +23,13 @@ export const CREATE_COMPANY_MUTATION = gql`
             }
             website
             fullAddress
+            industry
+            city
+            country
+            status
+            description
+            logo
+            taxId
             createdAt
             updatedAt
         }

@@ -19,6 +19,7 @@ pub struct Model {
 	#[sea_orm(column_type = "Decimal(Some((18, 2)))")]
 	pub budget: sea_orm::prelude::Decimal,
     pub deadline: Option<chrono::NaiveDate>,
+    pub start_date: Option<chrono::NaiveDate>,
 	pub status: ProcurementStatusEnum,
     #[sea_orm(column_type = "JsonBinary")]
     pub materials: serde_json::Value,
@@ -29,6 +30,10 @@ pub struct Model {
     #[sea_orm(column_type = "JsonBinary")]
     pub milestones: serde_json::Value,
 	pub priority: ProcurementPriorityEnum,
+    pub category: Option<String>,
+    pub currency: Option<String>,
+    pub location: Option<String>,
+    pub progress: Option<i32>,
     pub officer_id: Option<Uuid>,
     pub client_id: Option<Uuid>,
     pub procurement_type_id: Option<Uuid>,

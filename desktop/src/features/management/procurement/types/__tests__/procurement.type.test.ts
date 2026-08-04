@@ -21,39 +21,39 @@ import { ProcurementPriority, ProcurementStatus } from "../procurement.type";
 
 describe("ProcurementPriority enum", () => {
   it("accepts Low", () => {
-    const p: ProcurementPriority = "Low";
+    const p: ProcurementPriority = ProcurementPriority.Low;
     expect(p).toBe("Low");
   });
 
   it("accepts Medium", () => {
-    const p: ProcurementPriority = "Medium";
+    const p: ProcurementPriority = ProcurementPriority.Medium;
     expect(p).toBe("Medium");
   });
 
   it("accepts High", () => {
-    const p: ProcurementPriority = "High";
+    const p: ProcurementPriority = ProcurementPriority.High;
     expect(p).toBe("High");
   });
 });
 
 describe("ProcurementStatus enum", () => {
   it("accepts Draft", () => {
-    const s: ProcurementStatus = "Draft";
+    const s: ProcurementStatus = ProcurementStatus.Draft;
     expect(s).toBe("Draft");
   });
 
   it("accepts Active", () => {
-    const s: ProcurementStatus = "Active";
+    const s: ProcurementStatus = ProcurementStatus.Active;
     expect(s).toBe("Active");
   });
 
   it("accepts Completed", () => {
-    const s: ProcurementStatus = "Completed";
+    const s: ProcurementStatus = ProcurementStatus.Completed;
     expect(s).toBe("Completed");
   });
 
   it("accepts Cancelled", () => {
-    const s: ProcurementStatus = "Cancelled";
+    const s: ProcurementStatus = ProcurementStatus.Cancelled;
     expect(s).toBe("Cancelled");
   });
 });
@@ -189,7 +189,7 @@ describe("CreateProcurementInput interface", () => {
       budget: 500000,
       description: "Desc",
       deadline: "2026-12-31",
-      priority: "High",
+      priority: ProcurementPriority.High,
       officerName: "Officer",
       officerTitle: "Manager",
       officerPhone: "081234",
@@ -215,8 +215,8 @@ describe("UpdateProcurementInput interface", () => {
       description: "Updated desc",
       budget: 700000,
       deadline: "2026-12-31",
-      priority: "Low",
-      status: "Completed",
+      priority: ProcurementPriority.Low,
+      status: ProcurementStatus.Completed,
       officerName: "Officer",
       officerTitle: "Manager",
       officerPhone: "081234",
@@ -330,7 +330,12 @@ describe("ProcurementFormState interface", () => {
         description: "",
         budget: 100000,
         deadline: "",
-        priority: "Medium",
+        startDate: "",
+        priority: ProcurementPriority.Medium,
+        category: "",
+        currency: "IDR",
+        location: "",
+        progress: 0,
         officerName: "",
         officerTitle: "",
         officerPhone: "",

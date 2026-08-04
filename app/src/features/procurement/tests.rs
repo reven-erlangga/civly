@@ -13,44 +13,9 @@ mod tests {
     use sea_orm::ConnectionTrait;
 
     async fn get_test_state() -> AppState {
-        let db_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string());
-
-        let db = sea_orm::Database::connect(&db_url)
+        crate::test_helpers::get_test_state()
             .await
-            .expect("Failed to connect to test DB");
-
-        // Drop check constraint that causes failures in pre-existing contacts tables
-        let _ = db
-            .execute(sea_orm::Statement::from_string(
-                db.get_database_backend(),
-                "ALTER TABLE contacts DROP CONSTRAINT IF EXISTS contacts_type_check".to_owned(),
-            ))
-            .await;
-
-        let redis_client = redis::Client::open(
-            std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string()),
-        )
-        .expect("Failed to create redis client");
-        let cache = crate::services::redis::CacheClient::from_env();
-        let mongo_client = mongodb::Client::with_uri_str(
-            std::env::var("MONGO_URI").unwrap_or_else(|_| "mongodb://admin:admin@127.0.0.1:27017".to_string()),
-        )
-        .await
-        .expect("Failed to create mongo client for tests");
-        let db_pool = sqlx::postgres::PgPoolOptions::new()
-            .max_connections(2)
-            .connect(&db_url)
-            .await
-            .expect("Failed to connect PgPool for test migrations");
-
-        AppState {
-            redis_client,
-            cache,
-            db,
-            db_pool,
-            mongo_client,
-        }
+            .expect("Failed to connect to test DB")
     }
 
     #[tokio::test]
@@ -190,6 +155,11 @@ mod tests {
                 description: Some("Description".to_string()),
                 budget: 50000.0,
                 deadline: None,
+                start_date: None,
+                category: None,
+                currency: None,
+                location: None,
+                progress: None,
                 priority: None,
                 status: Some(ProcurementStatus::Active),
                 materials: None,
@@ -226,6 +196,11 @@ mod tests {
                 description: None,
                 budget: 10000.0,
                 deadline: None,
+                start_date: None,
+                category: None,
+                currency: None,
+                location: None,
+                progress: None,
                 priority: None,
                 status: None,
                 materials: None,
@@ -273,6 +248,11 @@ mod tests {
                 description: None,
                 budget: None,
                 deadline: None,
+                start_date: None,
+                category: None,
+                currency: None,
+                location: None,
+                progress: None,
                 status: None,
                 materials: None,
                 upcoming_event_ids: None,
@@ -299,6 +279,11 @@ mod tests {
                 description: None,
                 budget: None,
                 deadline: None,
+                start_date: None,
+                category: None,
+                currency: None,
+                location: None,
+                progress: None,
                 status: None,
                 materials: None,
                 upcoming_event_ids: None,
@@ -388,6 +373,11 @@ mod tests {
                 description: None,
                 budget: 10000.0,
                 deadline: None,
+                start_date: None,
+                category: None,
+                currency: None,
+                location: None,
+                progress: None,
                 priority: None,
                 status: None,
                 materials: None,

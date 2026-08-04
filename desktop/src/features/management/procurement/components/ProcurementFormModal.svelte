@@ -198,6 +198,107 @@
                                 </select>
                             </div>
                         </div>
+
+                        <div class="field-row">
+                            <div class="field-group">
+                                <label for="proj-startdate">Tanggal Mulai</label>
+                                <input
+                                    id="proj-startdate"
+                                    type="date"
+                                    value={$data.startDate}
+                                    oninput={(e) =>
+                                        formStore.updateField(
+                                            "startDate",
+                                            (e.target as HTMLInputElement)
+                                                .value,
+                                        )}
+                                    disabled={$isLoading}
+                                    class="input"
+                                />
+                            </div>
+
+                            <div class="field-group">
+                                <label for="proj-category">Kategori</label>
+                                <input
+                                    id="proj-category"
+                                    type="text"
+                                    placeholder="Contoh: Infrastruktur IT"
+                                    value={$data.category}
+                                    oninput={(e) =>
+                                        formStore.updateField(
+                                            "category",
+                                            (e.target as HTMLInputElement)
+                                                .value,
+                                        )}
+                                    disabled={$isLoading}
+                                    class="input"
+                                />
+                            </div>
+
+                            <div class="field-group">
+                                <label for="proj-currency">Mata Uang</label>
+                                <select
+                                    id="proj-currency"
+                                    value={$data.currency}
+                                    onchange={(e) =>
+                                        formStore.updateField(
+                                            "currency",
+                                            (e.target as HTMLSelectElement)
+                                                .value,
+                                        )}
+                                    disabled={$isLoading}
+                                    class="input"
+                                >
+                                    <option value="IDR">IDR</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="SGD">SGD</option>
+                                    <option value="MYR">MYR</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field-group">
+                                <label for="proj-location">Lokasi</label>
+                                <input
+                                    id="proj-location"
+                                    type="text"
+                                    placeholder="Contoh: Jakarta Pusat"
+                                    value={$data.location}
+                                    oninput={(e) =>
+                                        formStore.updateField(
+                                            "location",
+                                            (e.target as HTMLInputElement)
+                                                .value,
+                                        )}
+                                    disabled={$isLoading}
+                                    class="input"
+                                />
+                            </div>
+
+                            <div class="field-group">
+                                <label for="proj-progress">Progress (%)</label>
+                                <input
+                                    id="proj-progress"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    value={$data.progress}
+                                    oninput={(e) =>
+                                        formStore.updateField(
+                                            "progress",
+                                            parseInt(
+                                                (e.target as HTMLInputElement)
+                                                    .value,
+                                                10,
+                                            ) || 0,
+                                        )}
+                                    disabled={$isLoading}
+                                    class="input"
+                                />
+                            </div>
+                        </div>
                     </div>
                 {:else if $step === 1}
                     <div class="flex flex-col gap-4">

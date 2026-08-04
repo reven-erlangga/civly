@@ -28,46 +28,6 @@ use sea_orm::*;
 
 pub struct ProcurementService;
 
-// ── Enum helpers ──────────────────────────────────────────────────────────────
-
-fn status_to_string(s: &ProcurementStatus) -> String {
-    match s {
-        ProcurementStatus::Draft => "draft",
-        ProcurementStatus::Active => "active",
-        ProcurementStatus::Completed => "completed",
-        ProcurementStatus::Cancelled => "cancelled",
-    }
-    .to_string()
-}
-
-fn status_from_string(s: &str) -> ProcurementStatus {
-    match s {
-        "draft" => ProcurementStatus::Draft,
-        "active" => ProcurementStatus::Active,
-        "completed" => ProcurementStatus::Completed,
-        "cancelled" => ProcurementStatus::Cancelled,
-        _ => ProcurementStatus::Draft,
-    }
-}
-
-fn priority_to_string(p: &ProcurementPriority) -> String {
-    match p {
-        ProcurementPriority::Low => "low",
-        ProcurementPriority::Medium => "medium",
-        ProcurementPriority::High => "high",
-    }
-    .to_string()
-}
-
-fn priority_from_string(s: &str) -> ProcurementPriority {
-    match s {
-        "low" => ProcurementPriority::Low,
-        "medium" => ProcurementPriority::Medium,
-        "high" => ProcurementPriority::High,
-        _ => ProcurementPriority::Low,
-    }
-}
-
 // ── SeaORM model → GraphQL type conversion ────────────────────────────────────
 
 impl From<procurement::Model> for Procurement {
@@ -87,6 +47,11 @@ impl From<procurement::Model> for Procurement {
                 .unwrap_or_default(),
             milestones: serde_json::from_value(m.milestones).unwrap_or_default(),
             priority: m.priority.into(),
+            start_date: m.start_date,
+            category: m.category,
+            currency: m.currency,
+            location: m.location,
+            progress: m.progress,
             officer_id: m.officer_id,
             client_id: m.client_id,
             procurement_type_id: m.procurement_type_id,
@@ -804,6 +769,12 @@ impl ProcurementService {
         let id = uuid::Uuid::new_v4();
         let code = Self::generate_code(state, input.procurement_type_id).await;
 
+        let start_date = input.start_date;
+        let category = input.category.clone();
+        let currency = input.currency.clone();
+        let location = input.location.clone();
+        let progress = input.progress;
+
         let materials: Vec<Material> = input
             .materials
             .unwrap_or_default()
@@ -863,6 +834,7 @@ impl ProcurementService {
                     .unwrap_or_default(),
             ),
             deadline: Set(input.deadline),
+            start_date: Set(start_date),
             status: Set(status.into()),
             materials: Set(serde_json::to_value(materials)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
@@ -873,6 +845,10 @@ impl ProcurementService {
             milestones: Set(serde_json::to_value(milestones)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
             priority: Set(priority.into()),
+            category: Set(category),
+            currency: Set(currency),
+            location: Set(location),
+            progress: Set(progress),
             officer_id: Set(officer_id),
             client_id: Set(resolved_client_id),
             procurement_type_id: Set(input.procurement_type_id),
@@ -986,6 +962,11 @@ impl ProcurementService {
         let description = input.description.or(existing.description);
         let budget = input.budget.unwrap_or(existing.budget);
         let deadline = input.deadline.or(existing.deadline);
+        let start_date = input.start_date.or(existing.start_date);
+        let category = input.category.or(existing.category);
+        let currency = input.currency.or(existing.currency);
+        let location = input.location.or(existing.location);
+        let progress = input.progress.or(existing.progress);
         let status = input.status.unwrap_or(existing.status);
         let materials = match input.materials {
             Some(m) => m.into_iter().map(Into::into).collect(),
@@ -1029,6 +1010,7 @@ impl ProcurementService {
                     .unwrap_or_default(),
             ),
             deadline: Set(deadline),
+            start_date: Set(start_date),
             status: Set(status.into()),
             materials: Set(serde_json::to_value(materials)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
@@ -1039,6 +1021,10 @@ impl ProcurementService {
             milestones: Set(serde_json::to_value(milestones)
                 .map_err(|e| async_graphql::Error::new(format!("Serialization error: {}", e)))?),
             priority: Set(priority.into()),
+            category: Set(category),
+            currency: Set(currency),
+            location: Set(location),
+            progress: Set(progress),
             officer_id: Set(officer_id),
             client_id: Set(existing.client_id),
             procurement_type_id: Set(procurement_type_id),
