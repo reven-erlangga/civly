@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { ApolloClient } from "@apollo/client/core";
 
 // ── Hoisted mock refs ──
 
@@ -10,6 +11,8 @@ const {
   mockGetDeviceHeaders,
   mockRegisterSyncMutation,
   mockSyncMutation,
+  mockEnqueueAndSync,
+  mockInvoke,
 } = vi.hoisted(() => ({
   mockQuery: vi.fn(),
   mockMutate: vi.fn(),
@@ -18,9 +21,15 @@ const {
   mockGetDeviceHeaders: vi.fn(() => Promise.resolve({ "X-Device": "test" })),
   mockRegisterSyncMutation: vi.fn(),
   mockSyncMutation: vi.fn(),
+  mockEnqueueAndSync: vi.fn(),
+  mockInvoke: vi.fn(),
 }));
 
 // ── Module mocks ──
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...args: any[]) => mockInvoke(...args),
+}));
 
 vi.mock("../../../../../shared/graphql/apollo-client.graphql", () => ({
   getApolloClient: mockGetApolloClient,
@@ -31,6 +40,7 @@ vi.mock("../../../../../shared/utils/sync.util", () => ({
   getDeviceHeaders: () => mockGetDeviceHeaders(),
   registerSyncMutation: (...args: any[]) => mockRegisterSyncMutation(...args),
   syncMutation: (...args: any[]) => mockSyncMutation(...args),
+  enqueueAndSync: (...args: any[]) => mockEnqueueAndSync(...args),
 }));
 
 vi.mock("../../graphql/list-procurements.graphql", () => ({
@@ -49,6 +59,10 @@ vi.mock("../../graphql/update-procurement.graphql", () => ({
   UPDATE_PROCUREMENT_MUTATION: "UPDATE_PROCUREMENT_MUTATION_MOCK",
 }));
 
+vi.mock("../../graphql/delete-procurement.graphql", () => ({
+  DELETE_PROCUREMENT_MUTATION: "DELETE_PROCUREMENT_MUTATION_MOCK",
+}));
+
 // ── Module under test ──
 
 import {
@@ -56,68 +70,24 @@ import {
   fetchProcurementById,
   createProcurement,
   updateProcurement,
+  deleteProcurement,
 } from "../procurement-repository.service";
 
 describe("procurement-repository.service", () => {
   const SERVER = "http://test:8000";
 
   describe("module-level registration", () => {
-    it("registers procurement create and update sync mutations", () => {
+    it("registers procurement create, update, and delete sync mutations", () => {
       expect(mockRegisterSyncMutation).toHaveBeenCalledWith(
         "procurement", "create", "CREATE_PROCUREMENT_MUTATION_MOCK",
       );
       expect(mockRegisterSyncMutation).toHaveBeenCalledWith(
         "procurement", "update", "UPDATE_PROCUREMENT_MUTATION_MOCK",
       );
-      expect(mockRegisterSyncMutation).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  // ── normalizeError (internal, exercised via fetchProcurements/fetchProcurementById) ──
-
-  describe("normalizeError (internal)", () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
-
-    it('returns translated error for "failed to fetch"', async () => {
-      mockQuery.mockRejectedValue(new Error("failed to fetch"));
-      await expect(fetchProcurements(SERVER)).rejects.toThrow(
-        "Tidak dapat terhubung ke server",
+      expect(mockRegisterSyncMutation).toHaveBeenCalledWith(
+        "procurement", "delete", "DELETE_PROCUREMENT_MUTATION_MOCK",
       );
-    });
-
-    it('returns translated error for "networkerror"', async () => {
-      mockQuery.mockRejectedValue(new Error("networkerror"));
-      await expect(fetchProcurements(SERVER)).rejects.toThrow(
-        "Tidak dapat terhubung ke server",
-      );
-    });
-
-    it('returns translated error for "network error"', async () => {
-      mockQuery.mockRejectedValue(new Error("network error"));
-      await expect(fetchProcurements(SERVER)).rejects.toThrow(
-        "Tidak dapat terhubung ke server",
-      );
-    });
-
-    it('returns translated error for "load error"', async () => {
-      mockQuery.mockRejectedValue(new Error("load error"));
-      await expect(fetchProcurements(SERVER)).rejects.toThrow(
-        "Tidak dapat terhubung ke server",
-      );
-    });
-
-    it("passes through non-network errors", async () => {
-      mockQuery.mockRejectedValue(new Error("GraphQL error: field not found"));
-      await expect(fetchProcurements(SERVER)).rejects.toThrow(
-        "GraphQL error: field not found",
-      );
-    });
-
-    it("wraps non-Error thrown values via String()", async () => {
-      mockQuery.mockRejectedValue("string error");
-      await expect(fetchProcurements(SERVER)).rejects.toThrow("string error");
+      expect(mockRegisterSyncMutation).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -126,19 +96,45 @@ describe("procurement-repository.service", () => {
   describe("fetchProcurements", () => {
     beforeEach(() => {
       vi.clearAllMocks();
+      mockInvoke.mockResolvedValue([]);
     });
 
-    it("returns empty array when serverUrl is empty", async () => {
+    it("returns local data when serverUrl is empty (offline)", async () => {
+      mockInvoke.mockResolvedValue([
+        { id: "local-1", code: "PRC-L1", name: "Local", budget: 1, status: "Active", priority: "Medium" },
+      ]);
       const result = await fetchProcurements("");
-      expect(result).toEqual([]);
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe("local-1");
+      expect(mockInvoke).toHaveBeenCalledWith("list_procurements");
       expect(mockQuery).not.toHaveBeenCalled();
     });
 
-    it("returns procurements on successful query", async () => {
+    it("returns empty array when local DB has no rows", async () => {
+      const result = await fetchProcurements("");
+      expect(result).toEqual([]);
+    });
+
+    it("fetches from backend, caches to local DB, and reloads merged data", async () => {
       const procurements = [
         { id: "p1", code: "PRC-001", name: "Test", budget: 100000, status: "Active", priority: "Medium" },
       ];
       mockQuery.mockResolvedValue({ data: { procurements } });
+
+      // Backend results get saved to SQLite via save_procurement_sync, then reloaded
+      // from list_procurements (return the cached rows on the reload call).
+      let queried = false;
+      mockInvoke.mockImplementation(async (cmd: string) => {
+        if (cmd === "save_procurement_sync") return undefined;
+        if (cmd === "list_procurements") {
+          if (!queried) {
+            queried = true;
+            return [];
+          }
+          return procurements;
+        }
+        return [];
+      });
 
       const result = await fetchProcurements(SERVER);
       expect(result).toEqual(procurements);
@@ -161,11 +157,15 @@ describe("procurement-repository.service", () => {
       expect(result).toEqual([]);
     });
 
-    it("throws normalizeError'd error on network error", async () => {
+    it("falls back to local data when the backend is unreachable", async () => {
+      mockInvoke.mockResolvedValue([
+        { id: "local-1", code: "PRC-L1", name: "Local", budget: 1, status: "Active", priority: "Medium" },
+      ]);
       mockQuery.mockRejectedValue(new Error("Failed to fetch"));
-      await expect(fetchProcurements(SERVER)).rejects.toThrow(
-        "Tidak dapat terhubung ke server",
-      );
+
+      const result = await fetchProcurements(SERVER);
+      expect(result).toHaveLength(1);
+      expect(result[0].name).toBe("Local");
     });
   });
 
@@ -193,6 +193,7 @@ describe("procurement-repository.service", () => {
     it("returns procurement on successful query", async () => {
       const procurement = { id: ID, code: "PRC-001", name: "Test", budget: 100000, status: "Active", priority: "Medium" };
       mockQuery.mockResolvedValue({ data: { procurementDetail: procurement } });
+      mockInvoke.mockResolvedValue(null); // get_procurement returns nothing locally
 
       const result = await fetchProcurementById(SERVER, ID);
       expect(result).toEqual(procurement);
@@ -203,6 +204,16 @@ describe("procurement-repository.service", () => {
           fetchPolicy: "network-only",
         }),
       );
+    });
+
+    it("returns local copy when it exists after saving remote detail", async () => {
+      const remoteDetail = { id: ID, code: "PRC-001", name: "Remote", budget: 100000, status: "Active", priority: "Medium" };
+      const localDetail = { ...remoteDetail, name: "Local Copy" };
+      mockQuery.mockResolvedValue({ data: { procurementDetail: remoteDetail } });
+      mockInvoke.mockResolvedValue(localDetail); // get_procurement returns local
+
+      const result = await fetchProcurementById(SERVER, ID);
+      expect(result).toEqual(localDetail);
     });
 
     it("throws 'Proyek tidak ditemukan' when procurementDetail is null", async () => {
@@ -218,6 +229,13 @@ describe("procurement-repository.service", () => {
         "Proyek tidak ditemukan.",
       );
     });
+
+    it("normalizes network errors", async () => {
+      mockQuery.mockRejectedValue(new Error("Failed to fetch"));
+      await expect(fetchProcurementById(SERVER, ID)).rejects.toThrow(
+        "Tidak dapat terhubung ke server",
+      );
+    });
   });
 
   // ── createProcurement ──
@@ -227,20 +245,25 @@ describe("procurement-repository.service", () => {
 
     beforeEach(() => {
       vi.clearAllMocks();
+      mockInvoke.mockResolvedValue({
+        id: "p1", code: "PRC-001", name: "New Project", budget: 500000, status: "Draft", priority: "Medium",
+      });
     });
 
-    it("throws when serverUrl is empty", async () => {
-      await expect(createProcurement("", INPUT)).rejects.toThrow(
-        "URL Server wajib diisi.",
+    it("saves locally and returns the procurement when serverUrl is empty (offline)", async () => {
+      const result = await createProcurement("", INPUT);
+      expect(result.id).toBe("p1");
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "create_procurement",
+        expect.objectContaining({ payload: expect.objectContaining({ name: "New Project" }) }),
       );
+      expect(mockSyncMutation).not.toHaveBeenCalled();
     });
 
-    it("returns procurement from syncMutation on success", async () => {
-      const created = { id: "p1", code: "PRC-001", name: "New Project", budget: 500000, status: "Draft", priority: "Medium" };
-      mockSyncMutation.mockResolvedValue({ data: { createProcurement: created } });
-
+    it("saves locally and queues backend sync when online", async () => {
+      mockSyncMutation.mockResolvedValue({ data: { createProcurement: { id: "p1" } } });
       const result = await createProcurement(SERVER, INPUT);
-      expect(result).toEqual(created);
+      expect(result.id).toBe("p1");
       expect(mockSyncMutation).toHaveBeenCalledWith(
         "CREATE_PROCUREMENT_MUTATION_MOCK",
         { input: INPUT },
@@ -250,31 +273,10 @@ describe("procurement-repository.service", () => {
       );
     });
 
-    it("falls back to Apollo mutate when syncMutation returns no data", async () => {
-      mockSyncMutation.mockResolvedValue({ data: null });
-      const created = { id: "p2", code: "PRC-002", name: "New Project", budget: 500000, status: "Draft", priority: "Medium" };
-      mockMutate.mockResolvedValue({ data: { createProcurement: created } });
-
-      const result = await createProcurement(SERVER, INPUT);
-      expect(result).toEqual(created);
-      expect(mockMutate).toHaveBeenCalled();
-    });
-
-    it("throws 'Gagal membuat proyek' when Apollo returns no data", async () => {
-      mockSyncMutation.mockResolvedValue({ data: null });
-      mockMutate.mockResolvedValue({ data: { createProcurement: null } });
-
-      await expect(createProcurement(SERVER, INPUT)).rejects.toThrow(
-        "Gagal membuat proyek.",
-      );
-    });
-
-    it("normalizes error when Apollo mutate fails", async () => {
-      mockSyncMutation.mockResolvedValue({ data: null });
-      mockMutate.mockRejectedValue(new Error("Failed to fetch"));
-
-      await expect(createProcurement(SERVER, INPUT)).rejects.toThrow(
-        "Tidak dapat terhubung ke server",
+    it("throws when the local save fails", async () => {
+      mockInvoke.mockRejectedValue(new Error("local db down"));
+      await expect(createProcurement("", INPUT)).rejects.toThrow(
+        "Gagal menyimpan proyek ke penyimpanan lokal",
       );
     });
   });
@@ -287,26 +289,26 @@ describe("procurement-repository.service", () => {
 
     beforeEach(() => {
       vi.clearAllMocks();
+      mockInvoke.mockResolvedValue(undefined);
     });
 
-    it("throws when serverUrl is empty", async () => {
-      await expect(updateProcurement("", ID, INPUT)).rejects.toThrow(
-        "URL Server dan ID Proyek wajib diisi.",
+    it("updates locally and returns the result when serverUrl is empty (offline)", async () => {
+      mockInvoke.mockResolvedValueOnce(undefined); // update_procurement
+      mockInvoke.mockResolvedValueOnce({
+        id: ID, code: "PRC-001", name: "Updated", budget: 500000, status: "Active", priority: "Medium",
+      }); // get_procurement
+      const result = await updateProcurement("", ID, INPUT);
+      expect(result.name).toBe("Updated");
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "update_procurement",
+        { id: ID, payload: { name: "Updated" } },
       );
+      expect(mockSyncMutation).not.toHaveBeenCalled();
     });
 
-    it("throws when id is empty", async () => {
-      await expect(updateProcurement(SERVER, "", INPUT)).rejects.toThrow(
-        "URL Server dan ID Proyek wajib diisi.",
-      );
-    });
-
-    it("returns procurement from syncMutation on success", async () => {
-      const updated = { id: ID, code: "PRC-001", name: "Updated", budget: 500000, status: "Active", priority: "Medium" };
-      mockSyncMutation.mockResolvedValue({ data: { updateProcurement: updated } });
-
-      const result = await updateProcurement(SERVER, ID, INPUT);
-      expect(result).toEqual(updated);
+    it("queues backend sync when online", async () => {
+      mockSyncMutation.mockResolvedValue({ data: { updateProcurement: { id: ID } } });
+      await updateProcurement(SERVER, ID, INPUT);
       expect(mockSyncMutation).toHaveBeenCalledWith(
         "UPDATE_PROCUREMENT_MUTATION_MOCK",
         { id: ID, input: INPUT },
@@ -315,24 +317,30 @@ describe("procurement-repository.service", () => {
         SERVER,
       );
     });
+  });
 
-    it("falls back to Apollo mutate when syncMutation returns no data", async () => {
-      mockSyncMutation.mockResolvedValue({ data: null });
-      const updated = { id: ID, code: "PRC-001", name: "Updated", budget: 500000, status: "Active", priority: "Medium" };
-      mockMutate.mockResolvedValue({ data: { updateProcurement: updated } });
+  // ── deleteProcurement ──
 
-      const result = await updateProcurement(SERVER, ID, INPUT);
-      expect(result).toEqual(updated);
-      expect(mockMutate).toHaveBeenCalled();
+  describe("deleteProcurement", () => {
+    const ID = "p1";
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      mockInvoke.mockResolvedValue(undefined);
     });
 
-    it("throws 'Gagal memperbarui proyek' when Apollo returns no data", async () => {
-      mockSyncMutation.mockResolvedValue({ data: null });
-      mockMutate.mockResolvedValue({ data: { updateProcurement: null } });
+    it("deletes locally and returns true when serverUrl is empty (offline)", async () => {
+      const result = await deleteProcurement("", ID);
+      expect(result).toBe(true);
+      expect(mockInvoke).toHaveBeenCalledWith("delete_procurement", { id: ID });
+      expect(mockEnqueueAndSync).not.toHaveBeenCalled();
+    });
 
-      await expect(updateProcurement(SERVER, ID, INPUT)).rejects.toThrow(
-        "Gagal memperbarui proyek.",
-      );
+    it("queues delete to backend when online", async () => {
+      mockEnqueueAndSync.mockResolvedValue(undefined);
+      const result = await deleteProcurement(SERVER, ID);
+      expect(result).toBe(true);
+      expect(mockEnqueueAndSync).toHaveBeenCalledWith("procurement", "delete", { id: ID }, SERVER);
     });
   });
 });

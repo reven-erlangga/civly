@@ -11,10 +11,12 @@ import { LIST_PROCUREMENTS_QUERY } from "../graphql/list-procurements.graphql";
 import { GET_PROCUREMENT_QUERY } from "../graphql/get-procurement.graphql";
 import { CREATE_PROCUREMENT_MUTATION } from "../graphql/create-procurement.graphql";
 import { UPDATE_PROCUREMENT_MUTATION } from "../graphql/update-procurement.graphql";
+import { DELETE_PROCUREMENT_MUTATION } from "../graphql/delete-procurement.graphql";
 
 // Register mutations for offline queue processing
 registerSyncMutation("procurement", "create", CREATE_PROCUREMENT_MUTATION);
 registerSyncMutation("procurement", "update", UPDATE_PROCUREMENT_MUTATION);
+registerSyncMutation("procurement", "delete", DELETE_PROCUREMENT_MUTATION);
 import type {
   Procurement,
   CreateProcurementInput,
