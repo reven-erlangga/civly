@@ -234,7 +234,13 @@ export async function createCompany(
       serverUrl
     ).then(result => {
       if (result.success && result.data?.createCompany) {
-        markCompanyStored(localCompany.id);
+        const backendCompany = result.data.createCompany;
+        // Reconcile: store the backend real-id copy and drop the temp-id row so
+        // the DB doesn't accumulate a duplicate for every offline company once it syncs.
+        const backendPayload = mapCompanyToCompanyPayload(backendCompany);
+        invoke("save_company_sync", { company: backendPayload }).then(() => {
+          deleteCompanyLocal(localCompany.id);
+        }).catch(() => {});
       }
     }).catch(() => {});
   }
