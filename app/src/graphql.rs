@@ -24,6 +24,7 @@ use crate::features::sticky_note::{StickyNoteMutation, StickyNoteQuery};
 use crate::features::ticket::{TicketMutation, TicketQuery};
 use crate::features::upload::{UploadMutation, UploadQuery};
 use crate::features::updater::{UpdaterMutation, UpdaterQuery};
+use crate::features::trash::{TrashMutation, TrashQuery};
 use crate::idempotency::IdempotencyKey;
 use crate::AppState;
 
@@ -61,6 +62,7 @@ pub struct QueryRoot(
     StickyNoteQuery,
     ProjectQuery,
     UpdaterQuery,
+    TrashQuery,
 );
 
 #[derive(MergedObject, Default)]
@@ -80,6 +82,7 @@ pub struct MutationRoot(
     StickyNoteMutation,
     ProjectMutation,
     UpdaterMutation,
+    TrashMutation,
 );
 
 #[derive(MergedSubscription, Default)]

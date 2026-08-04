@@ -19,6 +19,7 @@ pub mod sticky_note;
 pub mod search;
 pub mod project;
 pub mod updater;
+pub mod trash;
 
 
 
