@@ -1,7 +1,6 @@
 #[cfg(test)]
 mod tests {
     use crate::features::upload::service::UploadService;
-    use crate::features::upload::types::UploadFileInput;
     use crate::test_helpers::*;
 
     #[tokio::test]

@@ -26,7 +26,7 @@ mod tests {
         cleanup_tables(&state).await;
 
         // Create two releases for the same platform, different versions.
-        let old = UpdaterService::create_release(
+        let _old = UpdaterService::create_release(
             &state,
             CreateReleaseInput {
                 version: "1.0.0".to_string(),

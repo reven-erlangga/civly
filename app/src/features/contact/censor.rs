@@ -41,9 +41,6 @@ impl CensorService {
             }
             let last2 = &digits[digits.len() - 2..];
             format!("****{}", last2)
-        } else if digits.len() <= 7 {
-            let last4 = &digits[digits.len() - 4..];
-            format!("****{}", last4)
         } else {
             let last4 = &digits[digits.len() - 4..];
             format!("****{}", last4)

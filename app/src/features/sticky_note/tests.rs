@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use crate::features::sticky_note::service::StickyNoteService;
-    use crate::features::sticky_note::types::{CreateStickyNoteInput, StickyNote, UpdateStickyNoteInput};
+    use crate::features::sticky_note::types::{CreateStickyNoteInput, UpdateStickyNoteInput};
     use crate::test_helpers::*;
 
     const FP_A: &str = "TEST-FP-A";

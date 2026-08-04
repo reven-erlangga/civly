@@ -1,7 +1,6 @@
 #[cfg(test)]
 mod tests {
     use crate::features::chatbot::service::{
-        levenshtein, tokenize, detect_is_indonesian, vector_cosine_similarity,
         calculate_jaccard_similarity, calculate_normalized_levenshtein
     };
 

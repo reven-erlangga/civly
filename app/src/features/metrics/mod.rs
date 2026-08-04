@@ -32,12 +32,11 @@ impl MetricsQuery {
 #[cfg(test)]
 mod tests {
     use crate::features::metrics::MetricsQuery;
-    use async_graphql::{Context, Object};
 
     #[tokio::test]
     async fn test_metrics_query() {
         // MetricsQuery should always return a value (fallback to 1.06 if statm unavailable)
-        let query = MetricsQuery;
+        let _query = MetricsQuery;
         // We can't easily test metrics() without an async-graphql context,
         // but we can verify the struct is constructable
         let _metrics = crate::features::metrics::SystemMetrics { memory_mb: 1.06 };

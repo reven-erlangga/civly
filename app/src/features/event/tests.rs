@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use crate::features::event::service::EventService;
-    use crate::features::event::types::{CreateEventInput, Event};
+    use crate::features::event::types::CreateEventInput;
     use crate::test_helpers::*;
     use chrono::Datelike;
 

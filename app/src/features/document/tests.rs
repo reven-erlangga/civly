@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use crate::features::document::service::DocumentService;
-    use crate::features::document::types::{CreateDocumentInput, Document};
+    use crate::features::document::types::CreateDocumentInput;
     use crate::test_helpers::*;
 
     #[tokio::test]
