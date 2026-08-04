@@ -1,5 +1,5 @@
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
-import { formatGraphqlUrl, getDeviceHeaders, syncMutation, enqueueAndSync } from "@shared/utils/sync.util";
+import { formatGraphqlUrl, getDeviceHeaders, syncMutation, enqueueAndSync, registerSyncMutation } from "@shared/utils/sync.util";
 import {
     LIST_PROJECTS_QUERY,
     GET_PROJECT_QUERY,
@@ -11,6 +11,11 @@ import {
     DELETE_PROJECT_DOCUMENT_MUTATION,
 } from "../graphql/project.graphql";
 import type { Project, ProjectDocument, CreateProjectInput, UpdateProjectInput, AddProjectDocumentInput } from "../types/project.type";
+
+// Register mutations for offline queue processing
+registerSyncMutation("project", "create", CREATE_PROJECT_MUTATION);
+registerSyncMutation("project", "update", UPDATE_PROJECT_MUTATION);
+registerSyncMutation("project", "delete", DELETE_PROJECT_MUTATION);
 
 export async function fetchProjects(serverUrl: string): Promise<Project[]> {
     if (!serverUrl) return [];
