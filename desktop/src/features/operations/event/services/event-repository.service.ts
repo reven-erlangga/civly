@@ -59,11 +59,11 @@ export async function saveEventSync(event: Event): Promise<void> {
     }
 }
 
-export async function markEventStored(id: string): Promise<void> {
+export async function deleteEventLocal(id: string): Promise<void> {
     try {
-        await invoke("mark_event_stored", { id });
+        await invoke("delete_event", { id });
     } catch (e) {
-        console.warn("mark_event_stored failed:", e);
+        console.warn("delete_event failed:", e);
     }
 }
 
@@ -154,7 +154,13 @@ export async function createEvent(serverUrl: string, input: CreateEventInput): P
             serverUrl
         ).then(result => {
             if (result.success && result.data?.createEvent) {
-                markEventStored(localEvent.id);
+                const backendEvent = result.data.createEvent;
+                // Reconcile: store the backend real-id copy and drop the temp-id
+                // row so the DB doesn't accumulate a duplicate for every offline
+                // event once it syncs.
+                saveEventSync(backendEvent).then(() => {
+                    deleteEventLocal(localEvent.id);
+                }).catch(() => {});
             }
         }).catch(() => {});
     }

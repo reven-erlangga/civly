@@ -224,6 +224,35 @@ describe("createEvent", () => {
     expect(result.id).toBe("temp-xyz");
   });
 
+  it("reconciles temp-id row with the backend event after a successful sync", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "temp-xyz", title: "New Event", event_date: "2026-07-20T09:00:00Z" });
+    vi.mocked(syncMutation).mockResolvedValue({
+      success: true,
+      data: { createEvent: { id: "real-1", title: "New Event", eventDate: "2026-07-20T09:00:00Z" } },
+    });
+
+    await createEvent("http://localhost:8080", mockInput);
+    // Await the fire-and-forget reconciliation
+    await vi.waitFor(() => {
+      // backend real-id copy is stored...
+      expect(invoke).toHaveBeenCalledWith("save_event_sync", { event: expect.objectContaining({ id: "real-1" }) });
+    });
+    // ...and the temp-id row is deleted, so no permanent duplicate remains
+    await vi.waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("delete_event", { id: "temp-xyz" });
+    });
+  });
+
+  it("does not reconcile when sync returns no createEvent (offline queue only)", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "temp-xyz", title: "New Event", event_date: "2026-07-20T09:00:00Z" });
+    vi.mocked(syncMutation).mockResolvedValue({ success: true });
+
+    await createEvent("http://localhost:8080", mockInput);
+    await new Promise((r) => setTimeout(r, 10));
+    // temp row must remain (no delete) since it still needs to be drained later
+    expect(invoke).not.toHaveBeenCalledWith("delete_event", { id: "temp-xyz" });
+  });
+
   it("falls back to optimistic local event if local save throws", async () => {
     vi.mocked(invoke).mockRejectedValue(new Error("db error"));
     const result = await createEvent("http://localhost:8080", mockInput);
