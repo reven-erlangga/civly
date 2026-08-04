@@ -77,7 +77,6 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
       officerTitle: input.officerTitle || null,
       officerPhone: input.officerPhone || null,
       officerEmail: input.officerEmail || null,
-      clientId: input.clientId || null,
     };
     return await withTimeout(invoke<Procurement>("create_procurement", { payload }), 8000, "create_procurement");
   } catch (e: any) {

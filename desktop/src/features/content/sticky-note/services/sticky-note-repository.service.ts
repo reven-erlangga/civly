@@ -56,7 +56,7 @@ export async function saveStickyNoteLocal(input: CreateStickyNoteInput): Promise
     const fingerprint = await getDeviceFingerprint();
     // Generate a temp ID if not provided — this becomes the real ID
     const tempId = `temp-${crypto.randomUUID()}`;
-    const payload = { id: tempId, pc_fingerprint: fingerprint, ...input };
+    const payload = { id: tempId, ...input };
     try {
         const created = await invoke<any>("create_sticky_note", { payload, fingerprint });
         return mapLocalNote(created);
