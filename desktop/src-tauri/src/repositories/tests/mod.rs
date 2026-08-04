@@ -79,3 +79,32 @@ fn test_enqueue_large_payload() {
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].payload.len(), 100_000);
 }
+
+#[test]
+fn test_event_repo_crud() {
+    use crate::models::event::CreateEventPayload;
+    let db = in_memory_db();
+    let input = CreateEventPayload {
+        id: None,
+        title: "Kickoff".into(),
+        description: Some("desc".into()),
+        event_date: "2026-08-15T09:00:00Z".into(),
+        project_id: Some("proj-1".into()),
+    };
+    let e = db.save_event(&input).unwrap();
+    assert!(!e.id.is_empty());
+    assert_eq!(e.title, "Kickoff");
+
+    // list by month (1-based) + year
+    let list = db.list_events(8, 2026).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].project_id.as_deref(), Some("proj-1"));
+
+    // list wrong month -> empty
+    assert!(db.list_events(9, 2026).unwrap().is_empty());
+
+    // mark stored + delete
+    db.mark_event_stored(&e.id).unwrap();
+    db.delete_event(&e.id).unwrap();
+    assert!(db.list_events(8, 2026).unwrap().is_empty());
+}

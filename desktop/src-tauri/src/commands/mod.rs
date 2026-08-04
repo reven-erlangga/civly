@@ -3,6 +3,7 @@ pub mod company;
 pub mod preference;
 pub mod procurement;
 pub mod sticky_note;
+pub mod event;
 pub mod sync;
 
 #[cfg(test)]

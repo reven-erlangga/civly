@@ -155,6 +155,9 @@ async function markEntityStored(entityType: string, payload: string) {
             case "sticky_note":
                 await invoke("mark_sticky_note_stored", { id }).catch(() => {});
                 break;
+            case "event":
+                await invoke("mark_event_stored", { id }).catch(() => {});
+                break;
             default:
                 console.warn(`No mark_stored handler for entityType: ${entityType}`);
         }

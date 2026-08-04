@@ -1,5 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
-import { formatGraphqlUrl, getDeviceHeaders, syncMutation, registerSyncMutation, enqueueAndSync } from "@shared/utils/sync.util";
+import { formatGraphqlUrl, getDeviceHeaders, syncMutation, registerSyncMutation } from "@shared/utils/sync.util";
 import { EVENTS_QUERY } from "../graphql/events.graphql";
 import { EVENTS_BY_IDS_QUERY } from "../graphql/events-by-ids.graphql";
 import { CREATE_EVENT_MUTATION } from "../graphql/create-event.graphql";
@@ -8,8 +9,72 @@ import type { Event, CreateEventInput } from "../types/event.type";
 // Register mutations for offline queue processing
 registerSyncMutation("event", "create", CREATE_EVENT_MUTATION);
 
+function mapLocalEvent(e: any): Event {
+    return {
+        id: e.id,
+        title: e.title || "",
+        description: e.description || undefined,
+        eventDate: e.event_date || new Date().toISOString(),
+        projectId: e.project_id || undefined,
+        createdAt: e.created_at || undefined,
+    };
+}
+
+// ======================== LOCAL SQLITE (Tauri) ========================
+
+export async function fetchLocalEvents(month?: number, year?: number): Promise<Event[]> {
+    try {
+        const events = await invoke<any[]>("list_events", { month: month ?? 0, year: year ?? 0 });
+        return (events || []).map(mapLocalEvent);
+    } catch (e) {
+        console.warn("Failed to load events from local DB:", e);
+        return [];
+    }
+}
+
+export async function saveEventLocal(input: CreateEventInput): Promise<Event> {
+    const id = `temp-${crypto.randomUUID()}`;
+    const payload = { id, ...input };
+    try {
+        const created = await invoke<any>("save_event", { payload });
+        return mapLocalEvent(created);
+    } catch (e) {
+        console.warn("save_event local failed:", e);
+        return {
+            id,
+            title: input.title,
+            description: input.description,
+            eventDate: input.eventDate,
+            projectId: input.projectId,
+        } as Event;
+    }
+}
+
+export async function saveEventSync(event: Event): Promise<void> {
+    try {
+        await invoke("save_event_sync", { event });
+    } catch (e) {
+        console.warn("save_event_sync failed:", e);
+    }
+}
+
+export async function markEventStored(id: string): Promise<void> {
+    try {
+        await invoke("mark_event_stored", { id });
+    } catch (e) {
+        console.warn("mark_event_stored failed:", e);
+    }
+}
+
+// ======================== BACKEND SYNC (GraphQL) ========================
+
+/** Load from local DB first (works offline), then sync backend and cache. */
 export async function fetchEvents(serverUrl: string, month?: number, year?: number): Promise<Event[]> {
-    if (!serverUrl) return [];
+    // 1. Load from local DB immediately
+    const localEvents = await fetchLocalEvents(month, year);
+    if (!serverUrl) return localEvents;
+
+    // 2. Fetch from backend and cache locally
     const endpoint = formatGraphqlUrl(serverUrl);
     const headers = await getDeviceHeaders();
     const client = getApolloClient(endpoint, headers);
@@ -26,9 +91,15 @@ export async function fetchEvents(serverUrl: string, month?: number, year?: numb
             context: { headers }
         });
 
-        return result.data?.events ?? [];
-    } catch (error) {
-        throw error instanceof Error ? error : new Error(String(error));
+        const backendEvents = result.data?.events ?? [];
+        // Cache backend events locally (merge keeps offline-created events too)
+        for (const ev of backendEvents) {
+            await saveEventSync(ev);
+        }
+        return await fetchLocalEvents(month, year);
+    } catch {
+        // Backend unavailable — return local cache
+        return localEvents;
     }
 }
 
@@ -52,134 +123,32 @@ export async function fetchEventsByIds(serverUrl: string, ids: string[]): Promis
     }
 }
 
+/** Save to local SQLite first (offline-first), then queue sync to backend. */
 export async function createEvent(serverUrl: string, input: CreateEventInput): Promise<Event> {
-    if (!serverUrl) throw new Error("URL Server wajib diisi.");
+    // 1. Save to local SQLite first
+    const localEvent = await saveEventLocal(input);
 
-    // Offline-first: queue to local SQLite first, then attempt sync
-    const result = await syncMutation<{ createEvent: Event }>(
-        CREATE_EVENT_MUTATION,
-        { input },
-        "event",
-        "create",
-        serverUrl
-    );
-
-    if (result.data?.createEvent) {
-        return result.data.createEvent;
+    // 2. Queue sync to backend (fire-and-forget)
+    if (serverUrl) {
+        syncMutation<{ createEvent: Event }>(
+            CREATE_EVENT_MUTATION,
+            {
+                input: {
+                    title: localEvent.title,
+                    description: localEvent.description,
+                    eventDate: localEvent.eventDate,
+                    projectId: localEvent.projectId,
+                }
+            },
+            "event",
+            "create",
+            serverUrl
+        ).then(result => {
+            if (result.success && result.data?.createEvent) {
+                markEventStored(localEvent.id);
+            }
+        }).catch(() => {});
     }
 
-    // Fallback: direct Apollo call (fallback if syncMutation returned queued-only)
-    const endpoint = formatGraphqlUrl(serverUrl);
-    const headers = await getDeviceHeaders();
-    const client = getApolloClient(endpoint, headers);
-
-    try {
-        const apolloResult = await client.mutate<{ createEvent: Event }, { input: CreateEventInput }>({
-            mutation: CREATE_EVENT_MUTATION,
-            variables: { input },
-            context: { headers }
-        });
-
-        const data = apolloResult.data?.createEvent;
-        if (!data) {
-            throw new Error("Gagal membuat event.");
-        }
-
-        return data;
-    } catch (error) {
-        throw error instanceof Error ? error : new Error(String(error));
-    }
-}
-import type { EventDateParts, EventDraft, EventItem } from "../types/event.type";
-
-const MONTH_NAMES = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December"
-];
-
-function clampDay(day: number) {
-    return Math.max(1, Math.min(28, day));
-}
-
-export function getEventMonthNames() {
-    return MONTH_NAMES;
-}
-
-export function getEventMonthShortNames() {
-    return MONTH_NAMES.map((month) => month.slice(0, 3));
-}
-
-export function buildDummyEvents(referenceDate = new Date()): EventItem[] {
-    const month = referenceDate.getMonth();
-    const year = referenceDate.getFullYear();
-    const today = referenceDate.getDate();
-
-    return [
-        {
-            id: `event-seed-maintenance-${year}-${month}`,
-            title: "Server Maintenance Window",
-            type: "Urgent",
-            day: clampDay(today + 1),
-            month,
-            year,
-            location: "Core Datacenter",
-            startTime: "22:00",
-            endTime: "23:30",
-            description: "Planned dummy maintenance event for UI placeholder and modal testing.",
-            assignee: "Infrastructure Team"
-        },
-        {
-            id: `event-seed-rollout-${year}-${month}`,
-            title: "Fleet Rollout Review",
-            type: "Standard",
-            day: clampDay(today + 4),
-            month,
-            year,
-            location: "Operations Room",
-            startTime: "10:00",
-            endTime: "11:00",
-            description: "Dummy review schedule for event feature while GraphQL integration is pending.",
-            assignee: "Ops Lead"
-        },
-        {
-            id: `event-seed-milestone-${year}-${month}`,
-            title: "Monitoring Milestone",
-            type: "Milestone",
-            day: clampDay(today + 8),
-            month,
-            year,
-            location: "Main HQ",
-            startTime: "14:00",
-            endTime: "15:30",
-            description: "Placeholder milestone to keep calendar populated during the refactor phase.",
-            assignee: "Product Owner"
-        }
-    ];
-}
-
-export function createEventDraft(dateParts: EventDateParts, event?: EventItem | null): EventDraft {
-    return {
-        id: event?.id,
-        title: event?.title ?? "",
-        type: event?.type ?? "Standard",
-        location: event?.location ?? "",
-        startTime: event?.startTime ?? "09:00",
-        endTime: event?.endTime ?? "10:00",
-        description: event?.description ?? "",
-        assignee: event?.assignee ?? "Felix"
-    };
-}
-
-export function getEventDateLabel(dateParts: EventDateParts) {
-    return `${dateParts.day} ${MONTH_NAMES[dateParts.month]} ${dateParts.year}`;
+    return localEvent;
 }

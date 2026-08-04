@@ -4,6 +4,7 @@ use rusqlite::Connection;
 
 use crate::error::CommandError;
 use crate::models::sticky_note::{CreateStickyNotePayload, StickyNote, UpdateStickyNotePayload};
+use crate::models::event::{Event, CreateEventPayload};
 use crate::models::sync::SyncItem;
 
 pub struct LocalDb {
@@ -114,6 +115,16 @@ impl LocalDb {
                 is_store INTEGER DEFAULT 0,
                 created_at TEXT DEFAULT (datetime('now')),
                 updated_at TEXT DEFAULT (datetime('now'))
+            );
+
+            CREATE TABLE IF NOT EXISTS events (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL DEFAULT '',
+                description TEXT DEFAULT '',
+                event_date TEXT NOT NULL DEFAULT '',
+                project_id TEXT DEFAULT '',
+                is_store INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now'))
             );",
         )
                 .expect("Migration failed");
@@ -325,6 +336,88 @@ impl LocalDb {
         Ok(())
     }
 
+    // ---- Events CRUD ---- //
+
+    pub fn save_event(&self, input: &CreateEventPayload) -> Result<Event, CommandError> {
+        let id = input.id.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "INSERT OR REPLACE INTO events (id, title, description, event_date, project_id, is_store) VALUES (?1, ?2, ?3, ?4, ?5, 0)",
+            rusqlite::params![
+                id,
+                input.title,
+                input.description.as_deref().unwrap_or(""),
+                input.event_date,
+                input.project_id.as_deref().unwrap_or(""),
+            ],
+        )?;
+        Ok(Event {
+            id,
+            title: input.title.clone(),
+            description: input.description.clone(),
+            event_date: input.event_date.clone(),
+            project_id: input.project_id.clone(),
+            created_at: None,
+        })
+    }
+
+    pub fn save_event_sync(&self, e: &Event) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "INSERT OR REPLACE INTO events (id, title, description, event_date, project_id, is_store) VALUES (?1, ?2, ?3, ?4, ?5, 1)",
+            rusqlite::params![
+                e.id,
+                e.title,
+                e.description.as_deref().unwrap_or(""),
+                e.event_date,
+                e.project_id.as_deref().unwrap_or(""),
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_events(&self, month: i32, year: i32) -> Result<Vec<Event>, CommandError> {
+        let conn = self.conn.lock()?;
+        if month <= 0 || year <= 0 {
+            let mut stmt = conn.prepare(
+                "SELECT id, title, description, event_date, project_id, created_at FROM events ORDER BY event_date ASC"
+            )?;
+            let rows = stmt.query_map([], event_from_row)?;
+            let mut list = Vec::new();
+            for row in rows {
+                list.push(row?);
+            }
+            return Ok(list);
+        }
+        let mut stmt = conn.prepare(
+            "SELECT id, title, description, event_date, project_id, created_at FROM events
+             WHERE CAST(strftime('%m', event_date) AS INTEGER) = ?1
+               AND CAST(strftime('%Y', event_date) AS INTEGER) = ?2
+             ORDER BY event_date ASC"
+        )?;
+        let rows = stmt.query_map(rusqlite::params![month, year], event_from_row)?;
+        let mut list = Vec::new();
+        for row in rows {
+            list.push(row?);
+        }
+        Ok(list)
+    }
+
+    pub fn delete_event(&self, id: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute("DELETE FROM events WHERE id = ?1", rusqlite::params![id])?;
+        Ok(())
+    }
+
+    pub fn mark_event_stored(&self, id: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE events SET is_store = 1 WHERE id = ?1",
+            rusqlite::params![id],
+        )?;
+        Ok(())
+    }
+
     pub fn add_sync_history(
         &self,
         entity_type: &str,
@@ -379,6 +472,22 @@ impl LocalDb {
 
         Ok(SyncHistoryResponse { items, total })
     }
+}
+
+fn event_from_row(row: &rusqlite::Row) -> Result<Event, rusqlite::Error> {
+    let id: String = row.get(0)?;
+    let title: String = row.get(1)?;
+    let description: String = row.get(2)?;
+    let event_date: String = row.get(3)?;
+    let project_id: String = row.get(4)?;
+    Ok(Event {
+        id,
+        title,
+        description: if description.is_empty() { None } else { Some(description) },
+        event_date,
+        project_id: if project_id.is_empty() { None } else { Some(project_id) },
+        created_at: row.get(5)?,
+    })
 }
 
 #[derive(serde::Serialize)]

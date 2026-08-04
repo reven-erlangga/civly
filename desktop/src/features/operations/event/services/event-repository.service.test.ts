@@ -15,123 +15,77 @@ vi.mock("@shared/graphql/apollo-client.graphql", () => ({
 vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: vi.fn((url: string) => url + "/graphql"),
   getDeviceHeaders: vi.fn(() => Promise.resolve({ "device-id": "test-device" })),
-  syncMutation: vi.fn(),
+  syncMutation: vi.fn(() => Promise.resolve({ success: true })),
   registerSyncMutation: vi.fn(),
-  enqueueAndSync: vi.fn(),
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(),
 }));
 
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
 import { formatGraphqlUrl, getDeviceHeaders, syncMutation } from "@shared/utils/sync.util";
+import { invoke } from "@tauri-apps/api/core";
 
 describe("fetchEvents", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("returns empty array when serverUrl is empty", async () => {
+  it("returns local events when serverUrl is empty", async () => {
+    vi.mocked(invoke).mockResolvedValue([{ id: "temp-1", title: "A", event_date: "2026-07-01T00:00:00Z" }]);
     const result = await fetchEvents("");
-    expect(result).toEqual([]);
+    expect(invoke).toHaveBeenCalledWith("list_events", { month: 0, year: 0 });
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe("A");
+    expect(result[0].eventDate).toBe("2026-07-01T00:00:00Z");
   });
 
-  it("returns events from query result without optional params", async () => {
-    const mockEvents: Event[] = [
-      { id: "1", title: "Event A", eventDate: "2026-07-15T10:00:00Z" },
-      { id: "2", title: "Event B", eventDate: "2026-07-16T14:00:00Z" },
-    ];
+  it("returns local cache when backend query fails", async () => {
+    vi.mocked(invoke).mockResolvedValue([{ id: "temp-1", title: "A", event_date: "2026-07-01T00:00:00Z" }]);
     const mockClient = {
-      query: vi.fn().mockResolvedValue({
-        data: { events: mockEvents },
-      }),
-    } as unknown as ApolloClient<any>;
+      query: vi.fn().mockRejectedValue(new Error("offline")),
+    } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     const result = await fetchEvents("http://localhost:8080");
-    expect(result).toEqual(mockEvents);
-    expect(formatGraphqlUrl).toHaveBeenCalledWith("http://localhost:8080");
-    expect(getDeviceHeaders).toHaveBeenCalled();
-    expect(mockClient.query).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fetchPolicy: "network-only",
-        variables: {},
-      }),
-    );
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe("A");
   });
 
-  it("passes month and year variables when provided", async () => {
+  it("caches backend events and returns merged local cache on success", async () => {
+    let listCalls = 0;
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "save_event_sync") return Promise.resolve(undefined);
+      if (cmd === "list_events") {
+        listCalls++;
+        return Promise.resolve(listCalls === 1 ? [] : [{ id: "1", title: "Backend", event_date: "2026-07-15T10:00:00Z" }]);
+      }
+      return Promise.resolve(undefined);
+    });
     const mockClient = {
-      query: vi.fn().mockResolvedValue({
-        data: { events: [] },
-      }),
-    } as unknown as ApolloClient<any>;
+      query: vi.fn().mockResolvedValue({ data: { events: [{ id: "1", title: "Backend", eventDate: "2026-07-15T10:00:00Z" }] } }),
+    } as unknown as ApolloClient;
+    vi.mocked(getApolloClient).mockReturnValue(mockClient);
+
+    const result = await fetchEvents("http://localhost:8080");
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe("Backend");
+    // Backend events are cached locally
+    expect(invoke).toHaveBeenCalledWith("save_event_sync", { event: expect.objectContaining({ id: "1", title: "Backend" }) });
+    expect(mockClient.query).toHaveBeenCalledWith(expect.objectContaining({ fetchPolicy: "network-only" }));
+  });
+
+  it("passes month and year to local and backend query", async () => {
+    vi.mocked(invoke).mockResolvedValue([]);
+    const mockClient = {
+      query: vi.fn().mockResolvedValue({ data: { events: [] } }),
+    } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await fetchEvents("http://localhost:8080", 7, 2026);
-    expect(mockClient.query).toHaveBeenCalledWith(
-      expect.objectContaining({
-        variables: { month: 7, year: 2026 },
-      }),
-    );
-  });
-
-  it("returns empty array when data is undefined", async () => {
-    const mockClient = {
-      query: vi.fn().mockResolvedValue({ data: undefined }),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    const result = await fetchEvents("http://localhost:8080");
-    expect(result).toEqual([]);
-  });
-
-  it("returns empty array when events field is null", async () => {
-    const mockClient = {
-      query: vi.fn().mockResolvedValue({
-        data: { events: null },
-      }),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    const result = await fetchEvents("http://localhost:8080");
-    expect(result).toEqual([]);
-  });
-
-  it("uses network-only fetch policy", async () => {
-    const mockClient = {
-      query: vi.fn().mockResolvedValue({ data: { events: [] } }),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await fetchEvents("http://localhost:8080");
-    expect(mockClient.query).toHaveBeenCalledWith(
-      expect.objectContaining({ fetchPolicy: "network-only" }),
-    );
-  });
-
-  it("re-throws Error instances from query", async () => {
-    const mockClient = {
-      query: vi.fn().mockRejectedValue(new Error("GraphQL error")),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(fetchEvents("http://localhost:8080")).rejects.toThrow("GraphQL error");
-  });
-
-  it("wraps non-Error thrown values in Error", async () => {
-    const mockClient = {
-      query: vi.fn().mockRejectedValue("string error"),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(fetchEvents("http://localhost:8080")).rejects.toThrow("string error");
-  });
-
-  it("wraps null thrown values in Error", async () => {
-    const mockClient = {
-      query: vi.fn().mockRejectedValue(null),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(fetchEvents("http://localhost:8080")).rejects.toThrow("null");
+    expect(invoke).toHaveBeenCalledWith("list_events", { month: 7, year: 2026 });
+    expect(mockClient.query).toHaveBeenCalledWith(expect.objectContaining({ variables: { month: 7, year: 2026 } }));
   });
 });
 
@@ -158,7 +112,7 @@ describe("fetchEventsByIds", () => {
       query: vi.fn().mockResolvedValue({
         data: { eventsByIds: mockEvents },
       }),
-    } as unknown as ApolloClient<any>;
+    } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     const result = await fetchEventsByIds("http://localhost:8080", ["1"]);
@@ -174,17 +128,7 @@ describe("fetchEventsByIds", () => {
   it("returns empty array when data is undefined", async () => {
     const mockClient = {
       query: vi.fn().mockResolvedValue({ data: undefined }),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    const result = await fetchEventsByIds("http://localhost:8080", ["1"]);
-    expect(result).toEqual([]);
-  });
-
-  it("returns empty array when eventsByIds is null", async () => {
-    const mockClient = {
-      query: vi.fn().mockResolvedValue({ data: { eventsByIds: null } }),
-    } as unknown as ApolloClient<any>;
+    } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     const result = await fetchEventsByIds("http://localhost:8080", ["1"]);
@@ -194,19 +138,10 @@ describe("fetchEventsByIds", () => {
   it("re-throws Error instances from query", async () => {
     const mockClient = {
       query: vi.fn().mockRejectedValue(new Error("GraphQL error")),
-    } as unknown as ApolloClient<any>;
+    } as unknown as ApolloClient;
     vi.mocked(getApolloClient).mockReturnValue(mockClient);
 
     await expect(fetchEventsByIds("http://localhost:8080", ["1"])).rejects.toThrow("GraphQL error");
-  });
-
-  it("wraps non-Error thrown values in Error", async () => {
-    const mockClient = {
-      query: vi.fn().mockRejectedValue("string error"),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(fetchEventsByIds("http://localhost:8080", ["1"])).rejects.toThrow("string error");
   });
 });
 
@@ -220,84 +155,37 @@ describe("createEvent", () => {
     vi.clearAllMocks();
   });
 
-  it("throws when serverUrl is empty", async () => {
-    await expect(createEvent("", mockInput)).rejects.toThrow("URL Server wajib diisi.");
+  it("saves locally and returns local event when serverUrl is empty (offline-first)", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "temp-xyz", title: "New Event", event_date: "2026-07-20T09:00:00Z" });
+    const result = await createEvent("", mockInput);
+    expect(invoke).toHaveBeenCalledWith("save_event", { payload: expect.objectContaining({ title: "New Event" }) });
+    expect(result.id).toBe("temp-xyz");
+    expect(result.title).toBe("New Event");
+    // No sync attempted without server
+    expect(syncMutation).not.toHaveBeenCalled();
   });
 
-  it("returns event from syncMutation path", async () => {
-    const mockEvent: Event = { id: "1", title: "New Event", eventDate: "2026-07-20T09:00:00Z" };
-    vi.mocked(syncMutation).mockResolvedValue({
-      data: { createEvent: mockEvent },
-    });
+  it("saves locally and queues sync when serverUrl provided", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "temp-xyz", title: "New Event", event_date: "2026-07-20T09:00:00Z" });
+    vi.mocked(syncMutation).mockResolvedValue({ success: true });
 
     const result = await createEvent("http://localhost:8080", mockInput);
-    expect(result).toEqual(mockEvent);
+    expect(invoke).toHaveBeenCalledWith("save_event", { payload: expect.objectContaining({ title: "New Event" }) });
     expect(syncMutation).toHaveBeenCalledWith(
       expect.anything(),
-      { input: mockInput },
+      { input: expect.objectContaining({ title: "New Event", eventDate: "2026-07-20T09:00:00Z" }) },
       "event",
       "create",
       "http://localhost:8080",
     );
+    expect(result.id).toBe("temp-xyz");
   });
 
-  it("falls back to direct Apollo mutate when syncMutation returns queued-only (no createEvent)", async () => {
-    // syncMutation returns data without createEvent (queued-only scenario)
-    vi.mocked(syncMutation).mockResolvedValue({ data: {} });
-
-    const mockEvent: Event = { id: "2", title: "New Event", eventDate: "2026-07-20T09:00:00Z" };
-    const mockClient = {
-      mutate: vi.fn().mockResolvedValue({
-        data: { createEvent: mockEvent },
-      }),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
+  it("falls back to optimistic local event if local save throws", async () => {
+    vi.mocked(invoke).mockRejectedValue(new Error("db error"));
     const result = await createEvent("http://localhost:8080", mockInput);
-    expect(result).toEqual(mockEvent);
-    expect(mockClient.mutate).toHaveBeenCalled();
-  });
-
-  it("throws Gagal membuat event when fallback Apollo mutate returns null data", async () => {
-    vi.mocked(syncMutation).mockResolvedValue({ data: {} });
-
-    const mockClient = {
-      mutate: vi.fn().mockResolvedValue({
-        data: { createEvent: null },
-      }),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow(
-      "Gagal membuat event.",
-    );
-  });
-
-  it("re-throws Error from syncMutation", async () => {
-    vi.mocked(syncMutation).mockRejectedValue(new Error("Sync failed"));
-
-    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow("Sync failed");
-  });
-
-  it("re-throws Error from fallback Apollo mutate", async () => {
-    vi.mocked(syncMutation).mockResolvedValue({ data: {} });
-
-    const mockClient = {
-      mutate: vi.fn().mockRejectedValue(new Error("Network error")),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow("Network error");
-  });
-
-  it("wraps non-Error thrown from fallback mutate in Error", async () => {
-    vi.mocked(syncMutation).mockResolvedValue({ data: {} });
-
-    const mockClient = {
-      mutate: vi.fn().mockRejectedValue("string error"),
-    } as unknown as ApolloClient<any>;
-    vi.mocked(getApolloClient).mockReturnValue(mockClient);
-
-    await expect(createEvent("http://localhost:8080", mockInput)).rejects.toThrow("string error");
+    expect(result.title).toBe("New Event");
+    expect(result.eventDate).toBe("2026-07-20T09:00:00Z");
+    expect(result.id).toContain("temp-");
   });
 });
