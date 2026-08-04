@@ -67,3 +67,22 @@ INSERT INTO procurements (
     'Jakarta Pusat',
     35
 ) ON CONFLICT (id) DO NOTHING;
+
+-- Seed a sample company demonstrating the new fields (in case the base seed is absent).
+INSERT INTO companies (
+    id, code, name, full_address, industry, city, country, status, description, tax_id, website, created_at, updated_at
+) VALUES (
+    'a0000000-0000-0000-0000-000000000099',
+    'CMP-SEED-2026',
+    'PT Mitra Konstruksi Nusantara',
+    'Jl. Gatot Subroto Kav 20, Jakarta Selatan',
+    'Konstruksi & Infrastruktur',
+    'Jakarta Selatan',
+    'Indonesia',
+    'active',
+    'Perusahaan kontraktor dan penyedia jasa konstruksi.',
+    '02.333.444.5-667.000',
+    'https://mitrakonstruksi.co.id',
+    NOW(),
+    NOW()
+) ON CONFLICT (id) DO NOTHING;
