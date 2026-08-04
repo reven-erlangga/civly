@@ -3,6 +3,8 @@ import { get } from "svelte/store";
 
 const mockFetchEvents = vi.hoisted(() => vi.fn());
 const mockCreateEvent = vi.hoisted(() => vi.fn());
+const mockUpdateEvent = vi.hoisted(() => vi.fn());
+const mockDeleteEvent = vi.hoisted(() => vi.fn());
 
 vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: (url: string) => `${url}/graphql`,
@@ -16,6 +18,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("../services/event-repository.service", () => ({
   fetchEvents: (...args: any[]) => mockFetchEvents(...args),
   createEvent: (...args: any[]) => mockCreateEvent(...args),
+  updateEvent: (...args: any[]) => mockUpdateEvent(...args),
+  deleteEvent: (...args: any[]) => mockDeleteEvent(...args),
 }));
 
 vi.mock("$lib/stores/ui.svelte", () => ({
@@ -424,6 +428,67 @@ describe("EventStore", () => {
       store.createNewEvent({ title: "Slow", eventDate: new Date().toISOString() });
 
       expect(get(store.isLoading)).toBe(true);
+    });
+  });
+
+  // ── updateExistingEvent ─────────────────────────────────────
+  describe("updateExistingEvent", () => {
+    it("updates the matching event in the list and closes editor", async () => {
+      const store = createEventStore();
+      const existing = makeEvent({ id: "ev-1", title: "Before" });
+      store.events.set([existing]);
+
+      const updated = makeEvent({ id: "ev-1", title: "After" });
+      mockUpdateEvent.mockResolvedValue(updated);
+
+      const result = await store.updateExistingEvent("ev-1", { title: "After" });
+
+      expect(result).toBe(true);
+      expect(mockUpdateEvent).toHaveBeenCalledWith("http://test:8000", "ev-1", { title: "After" });
+      const list = get(store.events);
+      expect(list).toHaveLength(1);
+      expect(list[0].title).toBe("After");
+      expect(get(store.showEditorModal)).toBe(false);
+    });
+
+    it("returns false and sets error on failure", async () => {
+      const store = createEventStore();
+      mockUpdateEvent.mockRejectedValue(new Error("Update failed"));
+
+      const result = await store.updateExistingEvent("ev-1", { title: "x" });
+
+      expect(result).toBe(false);
+      expect(get(store.errorMessage)).toBe("Update failed");
+    });
+  });
+
+  // ── deleteExistingEvent ─────────────────────────────────────
+  describe("deleteExistingEvent", () => {
+    it("removes the event from the list and closes detail", async () => {
+      const store = createEventStore();
+      const existing = makeEvent({ id: "ev-1", title: "Del" });
+      store.events.set([existing, makeEvent({ id: "ev-2", title: "Keep" })]);
+      mockDeleteEvent.mockResolvedValue(true);
+
+      const result = await store.deleteExistingEvent("ev-1");
+
+      expect(result).toBe(true);
+      expect(mockDeleteEvent).toHaveBeenCalledWith("http://test:8000", "ev-1");
+      const list = get(store.events);
+      expect(list).toHaveLength(1);
+      expect(list[0].id).toBe("ev-2");
+      expect(get(store.showDetailModal)).toBe(false);
+    });
+
+    it("does not remove the event when delete fails", async () => {
+      const store = createEventStore();
+      store.events.set([makeEvent({ id: "ev-1", title: "Del" })]);
+      mockDeleteEvent.mockResolvedValue(false);
+
+      const result = await store.deleteExistingEvent("ev-1");
+
+      expect(result).toBe(false);
+      expect(get(store.events)).toHaveLength(1);
     });
   });
 

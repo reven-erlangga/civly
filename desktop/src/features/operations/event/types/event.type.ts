@@ -18,6 +18,13 @@ export interface CreateEventInput {
   projectId?: string;
 }
 
+export interface UpdateEventInput {
+  title?: string;
+  description?: string;
+  eventDate?: string;
+  projectId?: string;
+}
+
 export interface EventDateParts {
   day: number;
   month: number;

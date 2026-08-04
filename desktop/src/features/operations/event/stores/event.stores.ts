@@ -1,8 +1,10 @@
 import { derived, get, writable } from "svelte/store";
-import type { Event, EventDateParts, EventView, CreateEventInput } from "../types/event.type";
+import type { Event, EventDateParts, EventView, CreateEventInput, UpdateEventInput } from "../types/event.type";
 import {
   fetchEvents,
   createEvent as createEventService,
+  updateEvent as updateEventService,
+  deleteEvent as deleteEventService,
 } from "../services/event-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
 
@@ -173,6 +175,47 @@ function createEventStoreInternal() {
     }
   }
 
+  async function updateExistingEvent(
+    id: string,
+    input: UpdateEventInput,
+  ): Promise<boolean> {
+    isLoading.set(true);
+    errorMessage.set("");
+    try {
+      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const updated = await updateEventService(serverUrl, id, input);
+      events.update((current) =>
+        current.map((e) => (e.id === id ? updated : e)),
+      );
+      closeEditor();
+      return true;
+    } catch (error: any) {
+      errorMessage.set(error.message || "Gagal memperbarui event.");
+      return false;
+    } finally {
+      isLoading.set(false);
+    }
+  }
+
+  async function deleteExistingEvent(id: string): Promise<boolean> {
+    isLoading.set(true);
+    errorMessage.set("");
+    try {
+      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const deleted = await deleteEventService(serverUrl, id);
+      if (deleted) {
+        events.update((current) => current.filter((e) => e.id !== id));
+        closeDetail();
+      }
+      return deleted;
+    } catch (error: any) {
+      errorMessage.set(error.message || "Gagal menghapus event.");
+      return false;
+    } finally {
+      isLoading.set(false);
+    }
+  }
+
   return {
     // Data
     events,
@@ -210,6 +253,8 @@ function createEventStoreInternal() {
     // Data actions
     loadEvents,
     createNewEvent,
+    updateExistingEvent,
+    deleteExistingEvent,
   };
 }
 

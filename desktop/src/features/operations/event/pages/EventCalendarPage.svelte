@@ -145,11 +145,21 @@
     }
 
     async function handleSaveEvent(input: CreateEventInput) {
-        await eventStore.createNewEvent(input);
+        if ($selectedEvent) {
+            await eventStore.updateExistingEvent($selectedEvent.id, {
+                title: input.title,
+                description: input.description,
+                eventDate: input.eventDate,
+                projectId: input.projectId,
+            });
+        } else {
+            await eventStore.createNewEvent(input);
+        }
     }
 
-    function handleDeleteEvent() {
-        eventStore.closeDetail();
+    async function handleDeleteEvent() {
+        if (!$selectedEvent) return;
+        await eventStore.deleteExistingEvent($selectedEvent.id);
     }
 
     function handleEditEvent() {

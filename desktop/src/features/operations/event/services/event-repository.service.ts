@@ -1,13 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
-import { formatGraphqlUrl, getDeviceHeaders, syncMutation, registerSyncMutation } from "@shared/utils/sync.util";
+import { formatGraphqlUrl, getDeviceHeaders, syncMutation, enqueueAndSync, registerSyncMutation } from "@shared/utils/sync.util";
 import { EVENTS_QUERY } from "../graphql/events.graphql";
 import { EVENTS_BY_IDS_QUERY } from "../graphql/events-by-ids.graphql";
 import { CREATE_EVENT_MUTATION } from "../graphql/create-event.graphql";
-import type { Event, CreateEventInput } from "../types/event.type";
+import { UPDATE_EVENT_MUTATION } from "../graphql/update-event.graphql";
+import { DELETE_EVENT_MUTATION } from "../graphql/delete-event.graphql";
+import type { Event, CreateEventInput, UpdateEventInput } from "../types/event.type";
 
 // Register mutations for offline queue processing
 registerSyncMutation("event", "create", CREATE_EVENT_MUTATION);
+registerSyncMutation("event", "update", UPDATE_EVENT_MUTATION);
+registerSyncMutation("event", "delete", DELETE_EVENT_MUTATION);
 
 function mapLocalEvent(e: any): Event {
     return {
@@ -33,8 +37,8 @@ export async function fetchLocalEvents(month?: number, year?: number): Promise<E
     }
 }
 
-export async function saveEventLocal(input: CreateEventInput): Promise<Event> {
-    const id = `temp-${crypto.randomUUID()}`;
+export async function saveEventLocal(input: CreateEventInput, existingId?: string): Promise<Event> {
+    const id = existingId ?? `temp-${crypto.randomUUID()}`;
     const payload = { id, ...input };
     try {
         const created = await invoke<any>("save_event", { payload });
@@ -177,4 +181,41 @@ export async function createEvent(serverUrl: string, input: CreateEventInput): P
     }
 
     return localEvent;
+}
+
+/** Save to local SQLite first (offline-first), then queue sync to backend. */
+export async function updateEvent(serverUrl: string, id: string, input: UpdateEventInput): Promise<Event> {
+    // 1. Update local SQLite first (upsert with current id)
+    const payload: CreateEventInput = {
+        title: input.title ?? "",
+        description: input.description,
+        eventDate: input.eventDate ?? new Date().toISOString(),
+        projectId: input.projectId,
+    };
+    await saveEventLocal(payload, id);
+
+    // 2. Queue sync to backend (fire-and-forget)
+    if (serverUrl && !id.startsWith("temp-")) {
+        syncMutation<{ updateEvent: Event }>(
+            UPDATE_EVENT_MUTATION,
+            { id, input },
+            "event",
+            "update",
+            serverUrl
+        ).catch(() => {});
+    }
+
+    return { id, ...payload } as Event;
+}
+
+/** Delete from local SQLite first (offline-first), then queue sync to backend. */
+export async function deleteEvent(serverUrl: string, id: string): Promise<boolean> {
+    // 1. Delete from local SQLite first
+    await deleteEventLocal(id);
+
+    // 2. Queue sync to backend (fire-and-forget)
+    if (serverUrl && !id.startsWith("temp-")) {
+        enqueueAndSync("event", "delete", { id }, serverUrl).catch(() => {});
+    }
+    return true;
 }

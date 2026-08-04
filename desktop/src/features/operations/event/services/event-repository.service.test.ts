@@ -3,9 +3,11 @@ import {
   fetchEvents,
   fetchEventsByIds,
   createEvent,
+  updateEvent,
+  deleteEvent,
 } from "./event-repository.service";
 import type { ApolloClient } from "@apollo/client/core";
-import type { CreateEventInput, Event } from "../types/event.type";
+import type { CreateEventInput, Event, UpdateEventInput } from "../types/event.type";
 
 // Mock external dependencies
 vi.mock("@shared/graphql/apollo-client.graphql", () => ({
@@ -16,6 +18,7 @@ vi.mock("@shared/utils/sync.util", () => ({
   formatGraphqlUrl: vi.fn((url: string) => url + "/graphql"),
   getDeviceHeaders: vi.fn(() => Promise.resolve({ "device-id": "test-device" })),
   syncMutation: vi.fn(() => Promise.resolve({ success: true })),
+  enqueueAndSync: vi.fn(() => Promise.resolve()),
   registerSyncMutation: vi.fn(),
 }));
 
@@ -24,7 +27,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
-import { formatGraphqlUrl, getDeviceHeaders, syncMutation } from "@shared/utils/sync.util";
+import { formatGraphqlUrl, getDeviceHeaders, syncMutation, enqueueAndSync } from "@shared/utils/sync.util";
 import { invoke } from "@tauri-apps/api/core";
 
 describe("fetchEvents", () => {
@@ -279,5 +282,76 @@ describe("createEvent", () => {
     expect(result.title).toBe("New Event");
     expect(result.eventDate).toBe("2026-07-20T09:00:00Z");
     expect(result.id).toContain("temp-");
+  });
+});
+
+describe("updateEvent", () => {
+  const mockInput: UpdateEventInput = {
+    title: "Updated Event",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("updates local DB and queues sync when serverUrl provided", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "real-1", title: "Updated Event", event_date: "2026-07-20T09:00:00Z" });
+    vi.mocked(syncMutation).mockResolvedValue({ success: true });
+
+    const result = await updateEvent("http://localhost:8080", "real-1", mockInput);
+    // local upsert with existing id preserved
+    expect(invoke).toHaveBeenCalledWith("save_event", { payload: expect.objectContaining({ id: "real-1", title: "Updated Event" }) });
+    // sync queued for update
+    expect(syncMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: "real-1", input: mockInput },
+      "event",
+      "update",
+      "http://localhost:8080",
+    );
+    expect(result.id).toBe("real-1");
+    expect(result.title).toBe("Updated Event");
+  });
+
+  it("updates local DB only when serverUrl is empty (offline-first)", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "real-1", title: "Updated Event", event_date: "2026-07-20T09:00:00Z" });
+    const result = await updateEvent("", "real-1", mockInput);
+    expect(invoke).toHaveBeenCalledWith("save_event", { payload: expect.objectContaining({ id: "real-1" }) });
+    expect(syncMutation).not.toHaveBeenCalled();
+    expect(result.id).toBe("real-1");
+  });
+
+  it("does not sync a temp-id event to the backend", async () => {
+    vi.mocked(invoke).mockResolvedValue({ id: "temp-9", title: "Updated", event_date: "2026-07-20T09:00:00Z" });
+    await updateEvent("http://localhost:8080", "temp-9", mockInput);
+    expect(syncMutation).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteEvent", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("deletes local DB and queues sync when serverUrl provided", async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined);
+    const result = await deleteEvent("http://localhost:8080", "real-1");
+    expect(invoke).toHaveBeenCalledWith("delete_event", { id: "real-1" });
+    expect(enqueueAndSync).toHaveBeenCalledWith("event", "delete", { id: "real-1" }, "http://localhost:8080");
+    expect(result).toBe(true);
+  });
+
+  it("deletes local DB only when serverUrl is empty (offline-first)", async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined);
+    const result = await deleteEvent("", "real-1");
+    expect(invoke).toHaveBeenCalledWith("delete_event", { id: "real-1" });
+    expect(enqueueAndSync).not.toHaveBeenCalled();
+    expect(result).toBe(true);
+  });
+
+  it("does not queue a temp-id event for backend delete", async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined);
+    await deleteEvent("http://localhost:8080", "temp-9");
+    expect(enqueueAndSync).not.toHaveBeenCalled();
   });
 });
