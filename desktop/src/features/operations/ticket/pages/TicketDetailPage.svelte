@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ArrowLeft, Pencil, Trash2 } from "@lucide/svelte";
+    import { ArrowLeft, Pencil, Trash2, Paperclip, FileText, Download } from "@lucide/svelte";
     import Badge from "$lib/components/atoms/Badge.svelte";
     import Button from "$lib/components/atoms/Button.svelte";
     import TicketForm from "../components/TicketForm.svelte";
@@ -20,6 +20,15 @@
     let selectedTicket = $derived(ticketStore.selectedTicket);
     let editingTicket = $derived(ticketFormStore.editingTicket);
     let isLoading = $derived(ticketStore.isLoading);
+
+    function openAttachment(url: string | undefined) {
+        if (!url) return;
+        import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
+            openUrl(url).catch(() => {
+                window.open(url, "_blank");
+            }),
+        );
+    }
 </script>
 
 <div
@@ -140,6 +149,48 @@
                                 "Tidak ada deskripsi detail untuk ticket ini."}
                         </p>
                     </div>
+
+                    {#if $selectedTicket.attachments && $selectedTicket.attachments.length > 0}
+                        <div class="border-t border-[var(--glass-border)] pt-6 flex flex-col gap-3">
+                            <h4
+                                class="text-[11px] font-extrabold text-[var(--text-dim)] uppercase tracking-widest m-0 flex items-center gap-1.5"
+                            >
+                                <Paperclip size="13" />
+                                Lampiran ({$selectedTicket.attachments.length})
+                            </h4>
+                            <ul class="flex flex-col gap-2 m-0 p-0 list-none">
+                                {#each $selectedTicket.attachments as att}
+                                    <li
+                                        class="flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]"
+                                    >
+                                        <span
+                                            class="w-9 h-9 rounded-lg bg-[var(--accent-dim)] flex items-center justify-center text-[var(--accent)] shrink-0"
+                                        >
+                                            <FileText size="16" />
+                                        </span>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-[13px] font-bold text-[var(--text-main)] m-0 truncate">
+                                                {att.name}
+                                            </p>
+                                            {#if att.fileSize}
+                                                <p class="text-[11px] text-[var(--text-dim)] m-0">
+                                                    {(att.fileSize / 1024).toFixed(1)} KB
+                                                </p>
+                                            {/if}
+                                        </div>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onclick={() => openAttachment(att.filePath)}
+                                            title="Buka lampiran"
+                                        >
+                                            <Download size="14" />
+                                        </Button>
+                                    </li>
+                                {/each}
+                            </ul>
+                        </div>
+                    {/if}
 
                     {#if $selectedTicket.createdBy}
                         <div

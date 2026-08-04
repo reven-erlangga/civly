@@ -2,8 +2,12 @@
     import Button from "$lib/components/atoms/Button.svelte";
     import Select from "$lib/components/atoms/Select.svelte";
     import Alert from "$lib/components/atoms/Alert.svelte";
+    import { Upload, FileText, Loader2 } from "@lucide/svelte";
     import { FormStatus } from "@shared/type/response.type";
     import { t } from "$lib/utils/i18n";
+    import { uiState } from "$lib/stores/ui.svelte";
+    import { uploadFile, syncTicketAttachments } from "../services/ticket-repository.service";
+    import type { TicketAttachment } from "../types/ticket.type";
 
     interface Props {
         ticketStore: ReturnType<
@@ -21,6 +25,52 @@
     let status = $derived(ticketFormStore.status);
     let message = $derived(ticketFormStore.message);
     let data = $derived(ticketFormStore.data);
+
+    // Upload state (edit only)
+    let attachments = $state<TicketAttachment[]>($editingTicket?.attachments ?? []);
+    let uploading = $state(false);
+    let uploadError = $state("");
+
+    async function handleFileChange(e: Event) {
+        const input = e.target as HTMLInputElement;
+        const files = input.files;
+        if (!files || files.length === 0) return;
+        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const ticketId = $editingTicket?.id;
+        if (!ticketId) {
+            uploadError = "Simpan ticket terlebih dahulu, lalu tambahkan lampiran.";
+            return;
+        }
+        uploading = true;
+        uploadError = "";
+        try {
+            for (const file of Array.from(files)) {
+                const base64 = await readFileAsBase64(file);
+                const asset = await uploadFile(serverUrl, {
+                    fileBase64: base64,
+                    fileName: file.name,
+                    mimeType: file.type || "application/octet-stream",
+                });
+                const existingIds = attachments.map((a) => a.id);
+                const updated = await syncTicketAttachments(serverUrl, ticketId, [...existingIds, asset.id]);
+                attachments = updated.attachments ?? attachments;
+            }
+        } catch (e: any) {
+            uploadError = e?.message || "Gagal mengunggah lampiran.";
+        } finally {
+            uploading = false;
+            input.value = "";
+        }
+    }
+
+    function readFileAsBase64(file: File): Promise<string> {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+            reader.onerror = () => reject(new Error("Gagal membaca berkas."));
+            reader.readAsDataURL(file);
+        });
+    }
 
     async function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
@@ -92,6 +142,48 @@
                 <option value="RESOLVED">{t('ticket.resolved')}</option>
                 <option value="CLOSED">{t('ticket.closed')}</option>
             </Select>
+        </div>
+
+        <!-- Lampiran -->
+        <div class="flex flex-col gap-2">
+            <label class="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                <Upload size="13" />
+                Lampiran
+            </label>
+
+            {#if $editingTicket}
+                <input
+                    type="file"
+                    multiple
+                    accept="*/*"
+                    disabled={uploading || $formLoading}
+                    onchange={handleFileChange}
+                    class="w-full text-[12px] text-[var(--text-dim)] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[var(--accent)] file:text-white file:text-[12px] file:font-bold file:cursor-pointer disabled:opacity-60"
+                />
+                {#if uploading}
+                    <span class="flex items-center gap-2 text-[11px] text-[var(--text-dim)]">
+                        <Loader2 size="13" class="animate-spin" />
+                        Mengunggah...
+                    </span>
+                {/if}
+                {#if uploadError}
+                    <span class="text-[11px] font-medium text-red-500">{uploadError}</span>
+                {/if}
+                {#if attachments.length > 0}
+                    <ul class="flex flex-col gap-1.5 m-0 p-0 list-none">
+                        {#each attachments as att}
+                            <li class="flex items-center gap-2 text-[12px] text-[var(--text-main)]">
+                                <FileText size="13" class="text-[var(--accent)] shrink-0" />
+                                <span class="truncate">{att.name}</span>
+                            </li>
+                        {/each}
+                    </ul>
+                {/if}
+            {:else}
+                <p class="text-[11px] text-[var(--text-dim)] m-0">
+                    Simpan ticket terlebih dahulu untuk menambahkan lampiran.
+                </p>
+            {/if}
         </div>
     </div>
 
