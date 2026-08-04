@@ -76,6 +76,49 @@ describe("fetchEvents", () => {
     expect(mockClient.query).toHaveBeenCalledWith(expect.objectContaining({ fetchPolicy: "network-only" }));
   });
 
+  it("dedupes a synced temp-id event against its backend copy", async () => {
+    // local cache has both the pending temp row AND its synced copy (is_store=1)
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "save_event_sync") return Promise.resolve(undefined);
+      if (cmd === "list_events") {
+        return Promise.resolve([
+          { id: "temp-1", title: "Event A", event_date: "2026-07-15T10:00:00Z", is_store: 1 },
+          { id: "real-1", title: "Event A", event_date: "2026-07-15T10:00:00Z", is_store: 1 },
+        ]);
+      }
+      return Promise.resolve(undefined);
+    });
+    const mockClient = {
+      query: vi.fn().mockResolvedValue({ data: { events: [{ id: "real-1", title: "Event A", eventDate: "2026-07-15T10:00:00Z" }] } }),
+    } as unknown as ApolloClient;
+    vi.mocked(getApolloClient).mockReturnValue(mockClient);
+
+    const result = await fetchEvents("http://localhost:8080");
+    // Only the backend (real-id) copy survives; temp-id row is dropped
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe("real-1");
+  });
+
+  it("keeps a still-pending local event (not stored) alongside backend events", async () => {
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "save_event_sync") return Promise.resolve(undefined);
+      if (cmd === "list_events") {
+        return Promise.resolve([{ id: "temp-2", title: "Offline", event_date: "2026-07-20T10:00:00Z", is_store: 0 }]);
+      }
+      return Promise.resolve(undefined);
+    });
+    const mockClient = {
+      query: vi.fn().mockResolvedValue({ data: { events: [{ id: "real-1", title: "Backend", eventDate: "2026-07-15T10:00:00Z" }] } }),
+    } as unknown as ApolloClient;
+    vi.mocked(getApolloClient).mockReturnValue(mockClient);
+
+    const result = await fetchEvents("http://localhost:8080");
+    expect(result).toHaveLength(2);
+    const ids = result.map(r => r.id);
+    expect(ids).toContain("real-1");
+    expect(ids).toContain("temp-2");
+  });
+
   it("passes month and year to local and backend query", async () => {
     vi.mocked(invoke).mockResolvedValue([]);
     const mockClient = {

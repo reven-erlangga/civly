@@ -17,6 +17,7 @@ function mapLocalEvent(e: any): Event {
         eventDate: e.event_date || new Date().toISOString(),
         projectId: e.project_id || undefined,
         createdAt: e.created_at || undefined,
+        isStore: e.is_store === true || e.is_store === 1,
     };
 }
 
@@ -92,11 +93,19 @@ export async function fetchEvents(serverUrl: string, month?: number, year?: numb
         });
 
         const backendEvents = result.data?.events ?? [];
-        // Cache backend events locally (merge keeps offline-created events too)
+        // Cache backend events locally so they survive offline reloads.
         for (const ev of backendEvents) {
             await saveEventSync(ev);
         }
-        return await fetchLocalEvents(month, year);
+
+        // Merge with dedup: keep only local events that aren't yet on the backend
+        // and haven't been stored. A synced temp-id row (is_store=1) is dropped in
+        // favour of its backend copy, avoiding duplicates.
+        const backendIds = new Set(backendEvents.map(e => e.id));
+        const pendingLocal = localEvents.filter(
+            (e) => !backendIds.has(e.id) && !e.isStore
+        );
+        return [...backendEvents, ...pendingLocal];
     } catch {
         // Backend unavailable — return local cache
         return localEvents;

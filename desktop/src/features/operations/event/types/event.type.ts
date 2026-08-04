@@ -7,6 +7,8 @@ export interface Event {
   eventDate: string; // DateTime ISO string
   projectId?: string;
   createdAt?: string;
+  /** Whether this event has been synced to the backend */
+  isStore?: boolean;
 }
 
 export interface CreateEventInput {
