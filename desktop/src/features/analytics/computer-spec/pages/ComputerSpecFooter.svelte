@@ -4,7 +4,6 @@
     import ComputerSpec from "../components/ComputerSpec.svelte";
     import DeviceGraphic from "../components/DeviceGraphic.svelte";
     import Modal from "$lib/components/atoms/Modal.svelte";
-    import { Monitor, X } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
 
     let { collapsed = false }: { collapsed?: boolean } = $props();
@@ -32,12 +31,18 @@
     aria-label={t('computer.viewDetails')}
 >
     <div class="mc-icon">
-        <Monitor size="22" />
+        <DeviceGraphic
+            deviceType={computerDetails.deviceType}
+            wallpaper={computerDetails.wallpaper}
+            specsDecent={specsDecent}
+            width={collapsed ? 36 : 40}
+            height={collapsed ? 24 : 26}
+        />
     </div>
     {#if !collapsed}
         <div class="mc-info">
-            <span class="mc-name">{computerDetails.computerName}</span>
-            <span class="mc-os">{computerDetails.os}</span>
+            <span class="mc-name">{computerDetails.computerName || 'My Computer'}</span>
+            <span class="mc-os">{computerDetails.os || 'macOS'}</span>
         </div>
     {/if}
 </button>
@@ -72,17 +77,6 @@
         <div class="w-full">
             <ComputerSpec />
         </div>
-
-        <div class="w-full mt-5 pt-4 border-t border-(--glass-border) flex justify-between items-center">
-            <span class="text-[10px] font-bold text-(--text-muted) uppercase tracking-wider">{t('computer.systemInfo')}</span>
-            <button
-                class="text-[11px] font-bold text-(--accent) hover:underline transition-all duration-200 flex items-center gap-1 bg-transparent border-none cursor-pointer"
-                onclick={() => (isModalOpen = false)}
-            >
-                {t('computer.close')}
-                <X size="12" stroke-width="2.5" />
-            </button>
-        </div>
     </div>
 </Modal>
 
@@ -97,9 +91,8 @@
         background: var(--bg-card);
         border: 1px solid var(--glass-border);
         cursor: pointer;
-        text-align: left;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        color: inherit;
+        position: relative;
+        overflow: hidden;
     }
 
     .my-computer-btn:hover {

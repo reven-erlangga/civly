@@ -33,6 +33,8 @@ impl SystemInfoService {
     fn collect_computer_details(&self) -> ComputerDetails {
         let computer_name = if cfg!(target_os = "linux") {
             linux::get_linux_hostname()
+        } else if cfg!(target_os = "macos") {
+            macos::get_macos_hostname()
         } else {
             std::env::var("COMPUTERNAME")
                 .or_else(|_| std::env::var("HOSTNAME"))
