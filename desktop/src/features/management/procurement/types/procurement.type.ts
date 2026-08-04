@@ -132,6 +132,31 @@ export interface ProcurementMilestone {
   updatedAt?: string;
 }
 
+export interface ProcurementAsset {
+  id: string;
+  procurementId: string;
+  assetName: string;
+  specification?: string;
+  quantity?: number;
+  unit?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateProcurementAssetInput {
+  assetName: string;
+  specification?: string;
+  quantity?: number;
+  unit?: string;
+}
+
+export interface UpdateProcurementAssetInput {
+  assetName?: string;
+  specification?: string;
+  quantity?: number;
+  unit?: string;
+}
+
 // Store state types
 export interface ProcurementListState {
   data: Procurement[];

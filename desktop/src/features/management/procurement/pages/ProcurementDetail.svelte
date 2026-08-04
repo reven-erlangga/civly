@@ -7,12 +7,15 @@ import { ArrowLeft } from "@lucide/svelte";
     import SocialButton from "$lib/components/atoms/SocialButton.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
-    import type { Procurement, ProcurementMilestone } from "../types/procurement.type";
+    import type { Procurement, ProcurementMilestone, ProcurementAsset } from "../types/procurement.type";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
     import ProcurementFormModal from "../components/ProcurementFormModal.svelte";
     import MilestoneModal from "../components/MilestoneModal.svelte";
+    import AssetModal from "../components/AssetModal.svelte";
+    import AssetList from "../components/AssetList.svelte";
     import { fetchDocuments, uploadDocument, deleteDocument, type ProcurementDocumentResult } from "../services/document.service";
     import { fetchMilestones, addMilestone, toggleMilestone, updateMilestone, deleteMilestone, fetchActivities, type Activity } from "../services/milestone.service";
+    import { fetchAssets, addAsset, updateAsset, deleteAsset } from "../services/asset.service";
     import { tick } from "svelte";
 
     import TaskList from "$lib/components/molecules/TaskList.svelte";
@@ -43,9 +46,12 @@ import { ArrowLeft } from "@lucide/svelte";
     let showMilestoneModal = $state(false);
     let editingMilestone: ProcurementMilestone | null = $state(null);
     let milestones = $state<ProcurementMilestone[]>([]);
+    let assets = $state<ProcurementAsset[]>([]);
     let documents = $state<ProcurementDocumentResult[]>([]);
     let activities = $state<Activity[]>([]);
     let isUploading = $state(false);
+    let showAssetModal = $state(false);
+    let editingAsset: ProcurementAsset | null = $state(null);
 
     $effect(() => { if (projectId) fetchStore.loadById(projectId); });
 
@@ -84,6 +90,7 @@ import { ArrowLeft } from "@lucide/svelte";
         }
         const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
         milestones = await fetchMilestones(srv, projectId);
+        assets = await fetchAssets(srv, projectId);
         documents = await fetchDocuments(srv, projectId);
         activities = await fetchActivities(srv, projectId);
     }
@@ -436,6 +443,50 @@ import { ArrowLeft } from "@lucide/svelte";
         activities = await fetchActivities(srv, project.id);
     }
 
+    function openAddAsset() {
+        editingAsset = null;
+        showAssetModal = true;
+    }
+
+    function openEditAsset(asset: ProcurementAsset) {
+        editingAsset = asset;
+        showAssetModal = true;
+    }
+
+    async function handleAddAsset(data: { assetName: string; specification?: string | null; quantity?: number | null; unit?: string | null }) {
+        if (!project) return;
+        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        if (editingAsset) {
+            await updateAsset(srv, editingAsset.id, {
+                assetName: data.assetName,
+                specification: data.specification ?? undefined,
+                quantity: data.quantity ?? undefined,
+                unit: data.unit ?? undefined,
+            });
+        } else {
+            await addAsset(srv, project.id, {
+                assetName: data.assetName,
+                specification: data.specification ?? undefined,
+                quantity: data.quantity ?? undefined,
+                unit: data.unit ?? undefined,
+            });
+        }
+        showAssetModal = false;
+        editingAsset = null;
+        assets = await fetchAssets(srv, project.id);
+        activities = await fetchActivities(srv, project.id);
+    }
+
+    async function handleDeleteAsset(asset: ProcurementAsset) {
+        if (confirm(`Hapus aset "${asset.assetName}"?`)) {
+            if (!project) return;
+            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            await deleteAsset(srv, asset.id);
+            assets = assets.filter((a) => a.id !== asset.id);
+            activities = await fetchActivities(srv, project.id);
+        }
+    }
+
     async function handleUploadFiles(uploadedFiles: File[]) {
         if (!uiState.isActivated) {
             if (!matchedProject) return;
@@ -470,16 +521,20 @@ import { ArrowLeft } from "@lucide/svelte";
     }
 
     function handleOpenFile(fileItem: any) {
-        if (!uiState.isActivated) {
-            alert(`Membuka dokumen: ${fileItem.name}`);
+        if (projectId) {
+            tabsState.openTab(
+                `preview-${projectId}-${fileItem.name}`,
+                fileItem.name,
+                `/procurement?id=${projectId}&previewFile=${encodeURIComponent(fileItem.name)}`,
+                "m-folder",
+            );
             return;
         }
+
         const doc = documents.find(d => d.id === fileItem.id);
         if (doc?.url) {
-            // Open in external browser via Tauri opener plugin (most reliable on desktop).
             import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
-                openUrl(doc.url).catch((err: any) => {
-                    // Fallback to window.open if plugin fails.
+                openUrl(doc.url).catch(() => {
                     window.open(doc.url, "_blank");
                 }),
             );
@@ -761,6 +816,16 @@ import { ArrowLeft } from "@lucide/svelte";
             />
         </div>
 
+        <!-- Assets (5/12) -->
+        <div class="col-span-5 max-lg:col-span-12">
+            <AssetList
+                {assets}
+                onAddAsset={openAddAsset}
+                onEditAsset={openEditAsset}
+                onDeleteAsset={handleDeleteAsset}
+            />
+        </div>
+
         <!-- Events (4/12) -->
         <div class="col-span-4 max-lg:col-span-12">
             <EventList
@@ -829,6 +894,7 @@ import { ArrowLeft } from "@lucide/svelte";
 
 <ProcurementFormModal bind:show={showEditModal} editProcurement={project} onClose={() => showEditModal = false} onSaved={onUpdated} />
 <MilestoneModal bind:show={showMilestoneModal} milestone={editingMilestone} onClose={() => { showMilestoneModal = false; editingMilestone = null; }} onSave={handleAddMilestone} />
+<AssetModal bind:show={showAssetModal} asset={editingAsset} onClose={() => { showAssetModal = false; editingAsset = null; }} onSave={handleAddAsset} />
 
 <!-- File lock PIN modal -->
 {#if showLockPinModal}
