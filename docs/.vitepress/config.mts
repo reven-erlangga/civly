@@ -59,7 +59,8 @@ export default withMermaid(
                   { text: 'Sticky Notes', link: '/guide/features/sticky_note' },
                   { text: 'Banner', link: '/guide/features/banner' },
                   { text: 'Auto-Updater', link: '/guide/features/auto_updater' },
-                  { text: 'File Lock & Encryption', link: '/guide/features/file_lock' }
+                  { text: 'File Lock & Encryption', link: '/guide/features/file_lock' },
+                  { text: 'Trash (Recycle Bin)', link: '/guide/features/trash' }
                 ]
               }
             ],
@@ -104,7 +105,8 @@ export default withMermaid(
                   { text: 'Activation API', link: '/reference/features/activation' },
                   { text: 'Sticky Notes API', link: '/reference/features/sticky_note' },
                   { text: 'Banner API', link: '/reference/features/banner' },
-                  { text: 'Auto-Updater API', link: '/reference/features/auto_updater' }
+                  { text: 'Auto-Updater API', link: '/reference/features/auto_updater' },
+                  { text: 'Trash API', link: '/reference/features/trash' }
                 ]
               }
             ]
@@ -150,7 +152,8 @@ export default withMermaid(
                   { text: 'Sticky Notes', link: '/id/guide/features/sticky_note' },
                   { text: 'Banner', link: '/id/guide/features/banner' },
                   { text: 'Auto-Updater', link: '/id/guide/features/auto_updater' },
-                  { text: 'Kunci Berkas & Enkripsi', link: '/id/guide/features/file_lock' }
+                  { text: 'Kunci Berkas & Enkripsi', link: '/id/guide/features/file_lock' },
+                  { text: 'Trash (Keranjang Sampah)', link: '/id/guide/features/trash' }
                 ]
               }
             ],
@@ -195,7 +198,8 @@ export default withMermaid(
                   { text: 'Activation API', link: '/id/reference/features/activation' },
                   { text: 'Sticky Notes API', link: '/id/reference/features/sticky_note' },
                   { text: 'Banner API', link: '/id/reference/features/banner' },
-                  { text: 'Auto-Updater API', link: '/id/reference/features/auto_updater' }
+                  { text: 'Auto-Updater API', link: '/id/reference/features/auto_updater' },
+                  { text: 'Trash API', link: '/id/reference/features/trash' }
                 ]
               }
             ]
