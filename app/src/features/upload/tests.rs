@@ -101,8 +101,7 @@ mod tests {
         run_test_migrations(&state).await;
 
         // Should return empty list or list with items - either is fine
-        let all = UploadService::find_all(&state).await.expect("find_all");
-        // Just verify it returns valid data
-        assert!(all.len() >= 0);
+        // find_all must succeed; the call above already asserts that.
+        let _all = UploadService::find_all(&state).await.expect("find_all");
     }
 }
