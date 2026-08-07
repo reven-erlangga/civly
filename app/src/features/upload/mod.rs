@@ -32,10 +32,6 @@ impl UploadMutation {
     #[graphql(guard = "TokenGuard::new()")]
     async fn upload_file(&self, ctx: &Context<'_>, input: UploadFileInput) -> FieldResult<Asset> {
         let state = ctx.data::<AppState>()?;
-        let tier = crate::features::activation::ActivationService::get_tier(state, None).await;
-        if tier != crate::features::activation::Tier::Subscription {
-            return Err(async_graphql::Error::new("Uploading data to database/cloud is not available in Basic Tier. Please activate subscription."));
-        }
         UploadService::upload_file(state, input).await
     }
 }

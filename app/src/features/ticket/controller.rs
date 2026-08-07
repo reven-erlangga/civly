@@ -1,6 +1,5 @@
 use super::service::TicketService;
 use super::types::*;
-use crate::features::activation::PcFingerprint;
 use crate::features::auth::TokenGuard;
 use crate::services::repository::{FilterClause, FilterOp, PaginationParams};
 use crate::AppState;
@@ -88,15 +87,13 @@ pub struct TicketMutation;
 
 #[Object(guard = "TokenGuard::new()")]
 impl TicketMutation {
-    /// Create a new ticket. Requires active device fingerprint.
+    /// Create a new ticket.
     async fn create_ticket(
         &self,
         ctx: &Context<'_>,
         ticket_data: CreateTicketInput,
     ) -> FieldResult<Ticket> {
         let state = ctx.data::<AppState>()?;
-        let fp = ctx.data::<PcFingerprint>()?;
-        TicketService::require_active_fingerprint(state, fp.0.as_deref()).await?;
         TicketService::create(state, ticket_data).await
     }
 
@@ -107,8 +104,6 @@ impl TicketMutation {
         ticket_data: UpdateTicketInput,
     ) -> FieldResult<Ticket> {
         let state = ctx.data::<AppState>()?;
-        let fp = ctx.data::<PcFingerprint>()?;
-        TicketService::require_active_fingerprint(state, fp.0.as_deref()).await?;
         TicketService::update(state, id, ticket_data).await
     }
 

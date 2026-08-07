@@ -1,6 +1,5 @@
 use super::types::*;
 use crate::entity::ticket;
-use crate::features::activation::{ActivationService, Tier};
 use crate::services::repository::{paginate_query, PaginationParams};
 use crate::AppState;
 use async_graphql::Result as FieldResult;
@@ -34,21 +33,6 @@ impl TicketService {
 
         let date_str = chrono::Utc::now().format("%Y%m%d").to_string();
         Ok(format!("TKT-{}-{:04}", date_str, last_number))
-    }
-
-    // ======================== FINGERPRINT GATE ========================
-
-    pub async fn require_active_fingerprint(
-        state: &AppState,
-        fingerprint: Option<&str>,
-    ) -> FieldResult<()> {
-        let tier = ActivationService::get_tier(state, fingerprint).await;
-        if tier != Tier::Subscription {
-            return Err(async_graphql::Error::new(
-                "Activation Required: only activated devices can perform this action",
-            ));
-        }
-        Ok(())
     }
 
     // ======================== READ ========================
@@ -282,34 +266,9 @@ impl TicketService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::redis::CacheClient;
-
-    fn get_db_url() -> String {
-        std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string())
-    }
 
     async fn get_test_state() -> Option<AppState> {
-        let db = sea_orm::Database::connect(&get_db_url()).await.ok()?;
-        let redis_client = redis::Client::open("redis://127.0.0.1:6379").ok()?;
-        let cache = CacheClient::from_env();
-        let db_pool = sqlx::postgres::PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&get_db_url())
-            .await
-            .ok()?;
-        // Ensure schema exists (tables created by migrations).
-        crate::run_migrations(&db_pool).await;
-        let mongo_client = mongodb::Client::with_uri_str("mongodb://admin:admin@127.0.0.1:27017")
-            .await
-            .ok()?;
-        Some(AppState {
-            redis_client,
-            cache,
-            db,
-            db_pool,
-            mongo_client,
-        })
+        crate::test_helpers::get_test_state().await
     }
 
     #[rocket::async_test]

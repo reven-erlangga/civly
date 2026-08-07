@@ -212,26 +212,6 @@ impl DocumentService {
         let options = UpdateOptions::builder().upsert(true).build();
         collection.update_one(query, update, options).await?;
 
-        if let Some(ref text) = extracted_opt {
-            let chunks = crate::features::chatbot::service::chunk_text(text, 500, 100);
-            let chunks_collection = db.collection::<BsonDocument>("document_chunks");
-
-            chunks_collection
-                .delete_many(doc! { "file_id": &file_id }, None)
-                .await?;
-
-            for (i, chunk) in chunks.into_iter().enumerate() {
-                let chunk_doc = doc! {
-                    "file_id": &file_id,
-                    "file_name": &file_name,
-                    "chunk_index": i as i32,
-                    "text": chunk,
-                    "created_at": chrono::Utc::now().to_rfc3339(),
-                };
-                chunks_collection.insert_one(chunk_doc, None).await?;
-            }
-        }
-
         Ok(())
     }
 }

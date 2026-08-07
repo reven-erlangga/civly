@@ -73,7 +73,6 @@ pub fn build_rocket(state: AppState) -> rocket::Rocket<rocket::Build> {
         )
         .mount("/", features::ticket::rest::routes())
         .mount("/", features::activation::rest::routes())
-        .mount("/", features::chatbot::rest::routes())
         .mount("/", features::upload::rest::routes())
         .mount("/", features::updater::rest::routes())
         .mount("/", features::banner::rest::routes())
@@ -121,15 +120,6 @@ pub async fn create_app_state() -> AppState {
 #[launch]
 async fn rocket() -> _ {
     let app_state = create_app_state().await;
-
-    // Seed initial AI document
-    if let Err(e) = features::chatbot::service::ChatbotService::seed_initial_ai_document(
-        &app_state.mongo_client,
-    )
-    .await
-    {
-        rocket::error!("Failed to seed initial-ai.md document: {:?}", e);
-    }
 
     // Jalankan migrasi database
     run_migrations(&app_state.db_pool).await;

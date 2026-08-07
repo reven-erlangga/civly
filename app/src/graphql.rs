@@ -11,7 +11,6 @@ use crate::features::activity::ActivityQuery;
 use crate::features::auth::{TokenGuard, TokenMutation};
 use crate::features::backup::{BackupMutation, BackupQuery};
 use crate::features::banner::{BannerMutation, BannerQuery, BannerSubscription};
-use crate::features::chatbot::{ChatbotMutation, ChatbotQuery};
 use crate::features::company::{CompanyMutation, CompanyQuery};
 use crate::features::document::{DocumentMutation, DocumentQuery};
 use crate::features::event::{EventMutation, EventQuery};
@@ -50,7 +49,6 @@ pub struct QueryRoot(
     LogsQuery,
     MetricsQuery,
     UploadQuery,
-    ChatbotQuery,
     ProcurementQuery,
     TicketQuery,
     EventQuery,
@@ -69,7 +67,6 @@ pub struct QueryRoot(
 pub struct MutationRoot(
     CompanyMutation,
     UploadMutation,
-    ChatbotMutation,
     ProcurementMutation,
     TicketMutation,
     EventMutation,

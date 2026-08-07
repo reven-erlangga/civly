@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use crate::features::activation::service::ActivationService;
-    use crate::features::activation::{CreateLicenseKeyInput, Tier};
+    use crate::features::activation::Tier;
     use crate::features::backup::service::BackupService;
     use crate::features::backup::types::BackupStatus;
     use crate::test_helpers::*;
@@ -45,10 +45,10 @@ mod tests {
         eprintln!("PASS: test_backup_status_enum");
     }
 
-    /// Feature test: the backup gating relies on a bound (Subscription) device.
-    /// Ensures `get_tier(Some(fingerprint))` correctly gates backup access per device.
+    /// Feature test: backup & restore are NOT tier-gated.
+    /// Online sync is the only subscription benefit; backup works for every tier.
     #[tokio::test]
-    async fn test_backup_tier_gating() {
+    async fn test_backup_works_for_all_tiers() {
         let Some(state) = get_test_state().await else {
             eprintln!("SKIP: no DB/Redis connection available");
             return;
@@ -56,54 +56,20 @@ mod tests {
         run_test_migrations(&state).await;
         cleanup_tables(&state).await;
 
-        // Before any key: everything is Basic.
+        // Before any key: everything is Basic, but backup must still work.
         assert_eq!(
             ActivationService::get_tier(&state, Some("BACKUP-FP-A")).await,
             Tier::Basic
         );
 
-        // Create + activate a key bound to FP-A.
-        let lk = ActivationService::create_license_key(
-            &state,
-            CreateLicenseKeyInput {
-                pc_name: "BACKUP-PC".to_string(),
-                licensee_name: "Backup User".to_string(),
-                notes: Some("backup tier test".to_string()),
-                expires_at: Some(chrono::Utc::now() + chrono::Duration::days(30)),
-            },
-        )
-        .await
-        .expect("Failed to generate license key");
-
-        let act = ActivationService::activate_license(
-            &state,
-            lk.code.clone(),
-            "BACKUP-FP-A".to_string(),
-            "1.0.0".to_string(),
-            Some("127.0.0.1".to_string()),
-        )
-        .await
-        .expect("Failed to activate");
-        assert_eq!(act.status, "success");
-
-        // Bound device = Subscription, other device = Basic.
-        assert_eq!(
-            ActivationService::get_tier(&state, Some("BACKUP-FP-A")).await,
-            Tier::Subscription
-        );
-        assert_eq!(
-            ActivationService::get_tier(&state, Some("BACKUP-FP-B")).await,
-            Tier::Basic
-        );
-
-        // Backup only allowed once the bound device is Subscription.
+        // Backup succeeds even though the device is only Basic tier.
         let backup = BackupService::run_backup(&state)
             .await
-            .expect("backup should succeed");
+            .expect("backup should succeed regardless of tier");
         assert_eq!(backup.status, BackupStatus::Success);
 
         cleanup_tables(&state).await;
-        eprintln!("PASS: test_backup_tier_gating");
+        eprintln!("PASS: test_backup_works_for_all_tiers");
     }
 
     /// Feature test: full backup → restore lifecycle preserves data.

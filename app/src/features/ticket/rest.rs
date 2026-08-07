@@ -1,8 +1,5 @@
 use super::service::TicketService;
 use super::types::{CreateTicketInput, Ticket, TicketPriority, TicketStatus, UpdateTicketInput};
-use crate::features::activation::ActivationService;
-use crate::features::activation::PcFingerprint;
-use crate::features::activation::Tier;
 use crate::services::repository::{FilterClause, FilterOp, PaginationParams};
 use crate::AppState;
 use rocket::serde::json::Json;
@@ -83,16 +80,6 @@ fn err<T: Serialize>(msg: &str) -> Json<ApiResponse<T>> {
         data: None,
         error: Some(msg.to_string()),
     })
-}
-
-async fn require_active(state: &AppState, fp: &PcFingerprint) -> Result<(), String> {
-    let tier = ActivationService::get_tier(state, fp.0.as_deref()).await;
-    if tier != Tier::Subscription {
-        return Err(
-            "Activation Required: only activated devices can perform this action".to_string(),
-        );
-    }
-    Ok(())
 }
 
 fn build_pagination(params: &TicketListParams) -> PaginationParams {
@@ -201,16 +188,12 @@ pub async fn rest_get_ticket_by_number(
     }
 }
 
-/// `POST /api/tickets` — create ticket (requires active fingerprint)
+/// `POST /api/tickets` — create ticket
 #[post("/api/tickets", data = "<body>")]
 pub async fn rest_create_ticket(
     state: &State<AppState>,
-    fp: PcFingerprint,
     body: Json<CreateTicketJson>,
 ) -> Json<ApiResponse<Ticket>> {
-    if let Err(msg) = require_active(state.inner(), &fp).await {
-        return err::<Ticket>(&msg);
-    }
 
     let input = CreateTicketInput {
         title: body.title.clone(),
@@ -228,17 +211,13 @@ pub async fn rest_create_ticket(
     }
 }
 
-/// `PUT /api/tickets/<id>` — update ticket (requires active fingerprint)
+/// `PUT /api/tickets/<id>` — update ticket
 #[put("/api/tickets/<id>", data = "<body>")]
 pub async fn rest_update_ticket(
     state: &State<AppState>,
-    fp: PcFingerprint,
     id: &str,
     body: Json<UpdateTicketJson>,
 ) -> Json<ApiResponse<Ticket>> {
-    if let Err(msg) = require_active(state.inner(), &fp).await {
-        return err::<Ticket>(&msg);
-    }
 
     let uuid = match uuid::Uuid::parse_str(id) {
         Ok(u) => u,
