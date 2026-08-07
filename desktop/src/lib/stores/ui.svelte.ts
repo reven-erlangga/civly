@@ -76,7 +76,7 @@ class UIState {
             this.serverUrl = savedServerUrl ?? "";
 
             // Server config is OPTIONAL & non-blocking. The app is usable offline
-            // without a server; online features (sync, activation, AI, backup) simply
+            // without a server; online features (sync, activation, backup) simply
             // stay inactive until the user configures a server via Settings.
             this.showServerConfigGate = false;
             this.showPermissionGate =
