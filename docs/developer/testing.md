@@ -83,7 +83,6 @@ Located in `tests.rs` files next to feature modules. Require running PostgreSQL,
 | StickyNote | `sticky_note/tests.rs` | CRUD, ownership, delete_all, idempotency | Ownership + edge cases |
 | Search | `search/service.rs` (inline) | Empty query, company search, ticket search | Search edge cases |
 | Upload | `upload/tests.rs` | Asset CRUD, not found, compress_pdf | Basic asset operations |
-| Chatbot | `chatbot/tests.rs` | Seed, chat, documents | Basic MongoDB operations |
 | Backup | `backup/tests.rs` | Create/restore/list, status enum | Backup lifecycle |
 | Contact/Censor | `contact/censor.rs` (inline) | All censoring patterns | Unit tests |
 | Logs | `logs/mod.rs` (inline) | Redis action logging | Logging infrastructure |

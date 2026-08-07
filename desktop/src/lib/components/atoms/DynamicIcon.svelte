@@ -50,7 +50,7 @@
         "play": Play, "maximize": Maximize2, "minimize": Minimize2,
         "bookmark": Bookmark, "message-circle": MessageCircle,
         "message-square": MessageSquare, "arrow-right": ArrowRight,
-        "activity": Activity, "sparkles": Sparkles, "ai": Sparkles,
+        "activity": Activity, "sparkles": Sparkles,
         "sticky-note": FileText,
     };
 

@@ -50,7 +50,7 @@
 - **GraphQL:** async-graphql 7.0.17 (QueryRoot / MutationRoot / SubscriptionRoot di `app/src/graphql.rs`)
 - **DB:** PostgreSQL via **sqlx** (pool) + **SeaORM** (`db`), embedded sqlx migrations
 - **Cache:** Redis (`redis` + `services::redis::CacheClient`)
-- **NoSQL:** MongoDB (`mongo_client`) — dipakai Chatbot AI (dokumen knowledge base)
+- **NoSQL:** MongoDB (`mongo_client`) — dipakai document storage / metadata
 - **Auth:** JWT (`jsonwebtoken`), refresh token (hash di DB), device fingerprint headers
 - **Storage:** ImageKit (upload/transform), REST `/api/upload`
 - **Preview/stub:** `app/scratch/` berisi source async-graphql. `app/vendor/`, `bootstrap/`, `public/`, `storage/`, `node_modules/` adalah sisa Laravel — **bukan** bagian aktif.
@@ -80,7 +80,7 @@ features/<name>/ — per-feature:
     mod.rs       — GraphQL Query/Mutation resolvers
     service.rs   — business logic + DB
     types.rs     — structs/enums/GraphQL objects
-    controller.rs|rest.rs — REST routes (activation, ticket, chatbot, upload)
+    controller.rs|rest.rs — REST routes (activation, ticket, upload)
     auth.rs|middleware.rs — guards / header extractors
     tests.rs     — unit + feature tests
 repository/      — repo layer (company, banner, contact, event, officer, procurement, ticket)
@@ -92,12 +92,12 @@ services/        — shared: redis, query/sort, repository/sort, sanitize, uploa
 routes/                  — SvelteKit page routes (/assets, /companies, /projects, /events, ...)
 features/<domain>/<feature>/   — feature slices (see below)
 lib/                     — shared components (atoms/molecules/organisms), stores, layouts, hooks, utils, styles
+lib/guidelines/          — design tokens (colors, spacing, layout, typography, buttons, zIndex)
 shared/                  — graphql/apollo-client, utils/sync (offline-first engine)
 ```
 
 ### Desktop feature slices (domain → features)
 ```
-ai/assistant          — AI chat
 analytics/            — activity-log, backup-restore, computer-spec, report
 auth/activation       — license activation & heartbeat
 content/              — banner, doc-viewer, sticky-note
@@ -135,7 +135,6 @@ Queries/mutations didaftarkan (merged) di `app/src/graphql.rs`.
 | **Metrics** | `features/metrics/` | System metrics query |
 | **Logs** | `features/logs/` | Audit/action logs (Redis-backed) |
 | **Upload** | `features/upload/` | File upload to ImageKit, PDF compress |
-| **Chatbot** | `features/chatbot/` | AI chat, knowledge base (Mongo), rule/regex intent. REST + GraphQL |
 | **Procurement** | `features/procurement/` | Procurement + documents/milestones/assets/officers, client_types, forms |
 | **Ticket** | `features/ticket/` | Ticket CRUD, ticket_number `TKT-YYYYMMDD-XXXX`, REST + GraphQL |
 | **Identifier** | `features/identifier/` | National/employee identity field censoring |
@@ -199,27 +198,22 @@ Sync uses an **idempotency key** header (`Idempotency-Key`) so retries don't dup
 ## License Gating
 ```mermaid
 flowchart TD
-    A[User Action] --> B{isLicensed?}
-    B -->|No| C[Save to Local DB]
-    B -->|Yes| D[Save to Local DB]
-    D --> E[Sync to Backend]
-    C --> F{Locked Feature?}
-    F -->|Yes| G[Show LockOverlay]
-    F -->|No| H[Proceed Normally]
+    A[User Action] --> B[Save to Local DB]
+    B --> C{isLicensed?}
+    C -->|No| D[Local only]
+    C -->|Yes| E[Sync to Backend]
 ```
-- **Basic tier:** local-only, premium features locked with `LockOverlay`
-- **Subscription tier:** local + sync, full access
+- **Basic tier:** local-only. All features (calendar/event, backup, documents, etc.) are fully usable locally.
+- **Subscription tier:** local + online sync. **Online sync is the ONLY subscription benefit** — every feature is otherwise identical between tiers.
 
 | Feature | UNLICENSED | LICENSED |
 |---|---|---|
 | Company/Project CRUD | ✅ local only | ✅ local + sync |
-| Documents, Events | ✅ local only | ✅ local + sync |
-| AI Chatbot | 🔒 lock overlay | ✅ full |
-| Backup & Restore | 🔒 lock overlay | ✅ full |
+| Documents, Events, Calendar | ✅ local only | ✅ local + sync |
+| Backup & Restore | ✅ local only | ✅ local + sync |
 | Online sync | 🔒 blocked | ✅ full |
 
-`LockOverlay` component: `desktop/src/lib/components/atoms/LockOverlay.svelte`.
-UI state (isActivated, serverUrl, tier): `desktop/src/lib/stores/ui.svelte.ts`.
+UI state (isActivated, serverUrl, tier): `desktop/src/lib/stores/ui.svelte.ts`. Only the online-sync path (`sync_online`) checks the Subscription tier.
 
 ## Wizard Form → Modal
 Create/update MUST use `Modal` + `WizardStep` components, **never** a separate page. Follow the Company feature (`desktop/src/features/management/company/`) as reference.
@@ -229,7 +223,7 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 # Coding Guidelines
 
 ### Backend (Rust)
-- License/guard check ONLY in service layer for premium features (AI, Event, Backup).
+- The ONLY subscription-gated endpoint is `sync_online` (`graphql.rs::SyncMutation`). Do NOT add tier checks to individual feature resolvers.
 - **DO NOT** add `TokenGuard`/`AdminUser` guard to Company, Project, or basic feature queries/mutations.
 - Enums MUST have `#[graphql(name = "PascalCase")]`.
 - REST endpoint `/api/upload` — NO auth guard.
@@ -247,8 +241,8 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 - Follow the Company feature pattern.
 
 ### Upload File
-- UNLICENSED: save locally only.
-- LICENSED: upload via REST `/api/upload` + save metadata.
+- Offline: save locally first.
+- Online: upload via REST `/api/upload` + save metadata (available to all tiers).
 - Delete via GraphQL `deleteProcurementDocument` mutation.
 
 ### Testing
@@ -271,4 +265,4 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 ## Docs
 - `docs/` — VitePress site (guide/, reference/, developer/, id/ Indonesian mirror).
 - `desktop/features/*.md` — feature requirement docs (Bahasa Indonesia).
-- `app/planning.md` — phased implementation notes (activation, banner, ticket, procurement, chatbot, backup).
+- `app/planning.md` — phased implementation notes (activation, banner, ticket, procurement, backup).

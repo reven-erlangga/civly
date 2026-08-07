@@ -67,7 +67,7 @@
                 <div class="w-10 h-10 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center animate-spin">
                     <DynamicIcon name="m-spin" size={22} />
                 </div>
-                <p class="text-xs font-bold text-[var(--text-dim)] m-0">Memeriksa status aktivasi lisensi...</p>
+                <p class="text-[calc(12px*var(--text-scale))] font-bold text-[var(--text-dim)] m-0">Memeriksa status aktivasi lisensi...</p>
             </div>
         {:else if uiState.isActivated && !showReenterForm}
             <div class="flex flex-col gap-6" transition:fade={{ duration: 150 }}>
@@ -76,38 +76,38 @@
                         <DynamicIcon name="m-check-circle" size={26} />
                     </div>
                     <div class="flex flex-col gap-0.5">
-                        <h4 class="m-0 text-base font-extrabold leading-tight text-emerald-700 dark:text-emerald-300">{t('activation.licenseActive')}</h4>
-                        <p class="m-0 text-xs font-semibold opacity-90">Aplikasi terhubung dan terverifikasi secara resmi dengan server backend.</p>
+                        <h4 class="m-0 text-[calc(16px*var(--text-scale))] font-extrabold leading-tight text-emerald-700 dark:text-emerald-300">{t('activation.licenseActive')}</h4>
+                        <p class="m-0 text-[calc(12px*var(--text-scale))] font-semibold opacity-90">Aplikasi terhubung dan terverifikasi secara resmi dengan server backend.</p>
                     </div>
                 </div>
 
                 <div class="flex flex-col gap-3 p-4.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                    <div class="flex items-center justify-between text-xs py-2 border-b border-[var(--glass-border)]">
+                    <div class="flex items-center justify-between text-[calc(12px*var(--text-scale))] py-2 border-b border-[var(--glass-border)]">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.licenseStatus')}</span>
                         <span class="font-bold text-emerald-500 flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aktif (Terverifikasi)
                         </span>
                     </div>
-                    <div class="flex items-center justify-between text-xs py-2 border-b border-[var(--glass-border)]">
+                    <div class="flex items-center justify-between text-[calc(12px*var(--text-scale))] py-2 border-b border-[var(--glass-border)]">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.featureType')}</span>
                         <span class="font-bold text-[var(--text-main)]">Akses Penuh (Full Access)</span>
                     </div>
-                    <div class="flex items-center justify-between text-xs py-2 border-b border-[var(--glass-border)]">
+                    <div class="flex items-center justify-between text-[calc(12px*var(--text-scale))] py-2 border-b border-[var(--glass-border)]">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.serverBackend')}</span>
-                        <span class="font-bold text-[var(--text-main)] font-mono text-[11px]">{uiState.serverUrl || "http://127.0.0.1:8080/graphql"}</span>
+                        <span class="font-bold text-[var(--text-main)] font-mono text-[calc(11px*var(--text-scale))]">{uiState.serverUrl || "http://127.0.0.1:8080/graphql"}</span>
                     </div>
-                    <div class="flex items-center justify-between text-xs py-2 border-b border-[var(--glass-border)]">
+                    <div class="flex items-center justify-between text-[calc(12px*var(--text-scale))] py-2 border-b border-[var(--glass-border)]">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.sessionToken')}</span>
                         <span class="font-bold text-emerald-600 dark:text-emerald-400">Valid & Terautentikasi</span>
                     </div>
-                    <div class="flex items-center justify-between text-xs py-2">
+                    <div class="flex items-center justify-between text-[calc(12px*var(--text-scale))] py-2">
                         <span class="text-[var(--text-dim)] font-medium">{t('activation.verificationMethod')}</span>
                         <span class="font-bold text-[var(--text-main)]">Device Fingerprint Binding (JWT)</span>
                     </div>
                 </div>
 
                 <div class="flex justify-between items-center gap-2.5 pt-2">
-                    <Button variant="ghost" size="md" onclick={() => (showReenterForm = true)} class="text-xs text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center gap-1.5">
+                    <Button variant="ghost" size="md" onclick={() => (showReenterForm = true)} class="text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] hover:text-[var(--text-main)] flex items-center gap-1.5">
                         <DynamicIcon name="m-key" size={14} /> Ganti Key / Re-aktivasi
                     </Button>
                     <Button variant="primary" size="lg" onclick={() => modalStore.close()} class="h-10 px-6 rounded-xl">
@@ -129,12 +129,12 @@
                         <button 
                             type="button" 
                             onclick={() => (showReenterForm = false)} 
-                            class="self-start flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] hover:underline border-none bg-transparent cursor-pointer p-0 mb-1"
+                            class="self-start flex items-center gap-1.5 text-[calc(12px*var(--text-scale))] font-bold text-[var(--accent)] hover:underline border-none bg-transparent cursor-pointer p-0 mb-1"
                         >
                             <DynamicIcon name="m-arrow-left" size={14} /> Kembali ke Status Lisensi
                         </button>
                     {/if}
-                    <p class="m-0 text-sm leading-relaxed text-[var(--text-main)]">
+                    <p class="m-0 text-[calc(14px*var(--text-scale))] leading-relaxed text-[var(--text-main)]">
                         Masukkan license key 16 karakter Anda untuk mengaktifkan aplikasi secara resmi.
                     </p>
                 </div>
@@ -150,12 +150,11 @@
                 </div>
 
                 <div class="flex flex-col gap-3 p-4.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                    <Heading level={6} title="Fitur Yang Didapat Setelah Aktivasi" class="text-[11px] font-extrabold tracking-widest uppercase text-[var(--accent)]" />
+                    <Heading level={6} title={t('activation.featuresAfterActivation')} class="text-[calc(11px*var(--text-scale))] font-extrabold tracking-widest uppercase text-[var(--accent)]" />
                     <UnorderedList
                         items={[
-                            "AI Chatbot Assistant & Intelijen Data",
-                            "Auto Backup Database Otomatis & Aman",
-                            "Real-time Sync & Sinkronisasi Cloud Multi-device"
+                            t('activation.featureSync'),
+                            t('activation.featureBackup')
                         ]}
                     />
                 </div>

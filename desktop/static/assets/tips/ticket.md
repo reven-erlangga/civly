@@ -23,4 +23,3 @@ Setiap tiket akan melewati siklus hidup berikut:
 Sebelum melaporkan kendala, Anda bisa mencoba beberapa langkah berikut:
 - **Restart Perangkat**: Seringkali masalah software dapat diselesaikan dengan me-restart aplikasi atau komputer Anda.
 - **Periksa Koneksi Kabel**: Pastikan semua kabel daya dan kabel jaringan terhubung dengan benar.
-- **Gunakan AI Assistant**: Manfaatkan asisten pintar di panel samping untuk panduan troubleshooting cepat.

@@ -1,7 +1,5 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
-    import LockOverlay from "$lib/components/atoms/LockOverlay.svelte";
     import EventCalendarHeader from "../components/EventCalendarHeader.svelte";
     import EventDateSelectorModal from "../components/EventDateSelectorModal.svelte";
     import EventDetailModal from "../components/EventDetailModal.svelte";
@@ -187,9 +185,6 @@
     />
 
     <div class="calendar-shell relative">
-        {#if !uiState.isActivated}
-            <LockOverlay feature="Event" />
-        {/if}
         {#if $currentView === "month"}
             <EventMonthGrid
                 {weekDays}

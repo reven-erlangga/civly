@@ -37,6 +37,7 @@ export default withMermaid(
                 text: 'Features (User Flow)',
                 items: [
                   { text: 'Todo', link: '/guide/features/todo' },
+                  { text: 'Dashboard', link: '/guide/features/dashboard' },
                   { text: 'Company', link: '/guide/features/company' },
                   { text: 'Procurement', link: '/guide/features/procurement' },
                   { text: 'Event', link: '/guide/features/event' },
@@ -51,7 +52,6 @@ export default withMermaid(
                       { text: 'FAQ', link: '/guide/features/ticket/faq' }
                     ]
                   },
-                  { text: 'Chatbot', link: '/guide/features/chatbot' },
                   { text: 'Upload & Compression', link: '/guide/features/upload' },
                   { text: 'Logs & Metrics', link: '/guide/features/logs_metrics' },
                   { text: 'Backup & Restore', link: '/guide/features/backup' },
@@ -60,7 +60,15 @@ export default withMermaid(
                   { text: 'Banner', link: '/guide/features/banner' },
                   { text: 'Auto-Updater', link: '/guide/features/auto_updater' },
                   { text: 'File Lock & Encryption', link: '/guide/features/file_lock' },
-                  { text: 'Trash (Recycle Bin)', link: '/guide/features/trash' }
+                  { text: 'Trash (Recycle Bin)', link: '/guide/features/trash' },
+                  { text: 'Search', link: '/guide/features/search' },
+                  { text: 'Preferences', link: '/guide/features/preferences' },
+                  { text: 'Permissions & Onboarding', link: '/guide/features/permissions' },
+                  { text: 'Setup Wizard (First Run)', link: '/guide/features/setup_wizard' },
+                  { text: 'Server Config', link: '/guide/features/server_config' },
+                  { text: 'Quick Create & Context Menu', link: '/guide/features/quick_create' },
+                  { text: 'Activity Indicator & Sync History', link: '/guide/features/activity_indicator' },
+                  { text: 'Desktop Updater (Client)', link: '/guide/features/desktop_updater' }
                 ]
               }
             ],
@@ -72,7 +80,6 @@ export default withMermaid(
                 text: 'Technical Internals',
                 items: [
                   { text: 'Security Architecture', link: '/developer/features/security' },
-                  { text: 'Chatbot NLP Engine', link: '/developer/features/chatbot' },
                   {
                     text: 'Ticket Technical Internals',
                     collapsed: false,
@@ -98,7 +105,6 @@ export default withMermaid(
                   { text: 'Procurement API', link: '/reference/features/procurement' },
                   { text: 'Event API', link: '/reference/features/event' },
                   { text: 'Ticket API', link: '/reference/features/ticket' },
-                  { text: 'Chatbot API', link: '/reference/features/chatbot' },
                   { text: 'Upload API', link: '/reference/features/upload' },
                   { text: 'Logs & Metrics API', link: '/reference/features/logs_metrics' },
                   { text: 'Backup API', link: '/reference/features/backup' },
@@ -130,6 +136,7 @@ export default withMermaid(
                 text: 'Fitur',
                 items: [
                   { text: 'Todo', link: '/id/guide/features/todo' },
+                  { text: 'Dashboard', link: '/id/guide/features/dashboard' },
                   { text: 'Company', link: '/id/guide/features/company' },
                   { text: 'Procurement', link: '/id/guide/features/procurement' },
                   { text: 'Event', link: '/id/guide/features/event' },
@@ -144,7 +151,6 @@ export default withMermaid(
                       { text: 'FAQ', link: '/id/guide/features/ticket/faq' }
                     ]
                   },
-                  { text: 'Chatbot', link: '/id/guide/features/chatbot' },
                   { text: 'Upload & Kompresi', link: '/id/guide/features/upload' },
                   { text: 'Logs & Metrics', link: '/id/guide/features/logs_metrics' },
                   { text: 'Backup & Restore', link: '/id/guide/features/backup' },
@@ -153,19 +159,26 @@ export default withMermaid(
                   { text: 'Banner', link: '/id/guide/features/banner' },
                   { text: 'Auto-Updater', link: '/id/guide/features/auto_updater' },
                   { text: 'Kunci Berkas & Enkripsi', link: '/id/guide/features/file_lock' },
-                  { text: 'Trash (Keranjang Sampah)', link: '/id/guide/features/trash' }
+                  { text: 'Trash (Keranjang Sampah)', link: '/id/guide/features/trash' },
+                  { text: 'Pencarian', link: '/id/guide/features/search' },
+                  { text: 'Preferensi', link: '/id/guide/features/preferences' },
+                  { text: 'Izin & Onboarding', link: '/id/guide/features/permissions' },
+                  { text: 'Setup Wizard (Pertama Kali)', link: '/id/guide/features/setup_wizard' },
+                  { text: 'Konfigurasi Server', link: '/id/guide/features/server_config' },
+                  { text: 'Quick Create & Menu Konteks', link: '/id/guide/features/quick_create' },
+                  { text: 'Indikator Aktivitas & Riwayat Sinkron', link: '/id/guide/features/activity_indicator' },
+                  { text: 'Updater Desktop (Klien)', link: '/id/guide/features/desktop_updater' }
                 ]
               }
             ],
             '/id/developer/': [
               { text: 'Arsitektur', link: '/id/developer/' },
               { text: 'Persiapan Dev', link: '/id/developer/setup' },
-              { text: 'Panduan Testing', link: '/developer/testing' },
+              { text: 'Panduan Testing', link: '/id/developer/testing' },
               {
                 text: 'Internal Teknis',
                 items: [
-                  { text: 'Arsitektur Keamanan', link: '/developer/features/security' },
-                  { text: 'Chatbot NLP Engine', link: '/id/developer/features/chatbot' },
+                  { text: 'Arsitektur Keamanan', link: '/id/developer/features/security' },
                   {
                     text: 'Internal Teknis Tiket',
                     collapsed: false,
@@ -191,7 +204,6 @@ export default withMermaid(
                   { text: 'Procurement API', link: '/id/reference/features/procurement' },
                   { text: 'Event API', link: '/id/reference/features/event' },
                   { text: 'Ticket API', link: '/id/reference/features/ticket' },
-                  { text: 'Chatbot API', link: '/id/reference/features/chatbot' },
                   { text: 'Upload API', link: '/id/reference/features/upload' },
                   { text: 'Logs & Metrics API', link: '/id/reference/features/logs_metrics' },
                   { text: 'Backup API', link: '/id/reference/features/backup' },

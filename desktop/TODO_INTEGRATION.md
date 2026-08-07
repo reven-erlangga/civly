@@ -11,7 +11,6 @@ Berikut adalah daftar status integrasi fitur backend ke dalam aplikasi desktop k
 | **Event Calendar** | `TERINTEGRASI` | Event scheduler & tracker |
 | **Sticky Note Canvas** | `TERINTEGRASI` | CRUD sticky notes in-memory & DB |
 | **Ticket Management** | `TERINTEGRASI` | CRUD tiket bantuan & auto-priority clustering |
-| **AI Chatbot (Assistant)**| `TERINTEGRASI` | Ollama NLP integration |
 | **Upload & Compress** | `TERINTEGRASI` | ImageKit image compression |
 | **Activity Log & Metrics**| `TERINTEGRASI` | Log viewer & Prometheus metrics |
 | **Activation & License** | `TERINTEGRASI` | Heartbeat & license check |

@@ -9,7 +9,7 @@
 | **ORM** | sea-orm 1.1 + sqlx 0.8 | Database access (SeaORM for feature queries, sqlx for migrations & pagination) |
 | **Database** | PostgreSQL 17 | Primary data store |
 | **Cache** | Redis 8 | Caching, idempotency keys, session data |
-| **Vector/AI** | MongoDB 8 | Chatbot documents, document chunks |
+| **Document Store** | MongoDB 8 | Document metadata & extracted text |
 | **Image Hosting** | ImageKit | File upload CDN |
 | **Auth** | JWT (jsonwebtoken) + device fingerprint | License-based authentication |
 | **Desktop** | Tauri 2 + Svelte 5 | Desktop application |
@@ -31,7 +31,7 @@ civly/
 │   │   ├── pagination.rs         # Generic pagination query engine
 │   │   ├── test_helpers.rs       # Shared test infrastructure (cfg(test))
 │   │   ├── entity/               # SeaORM entity models (20 tables)
-│   │   ├── features/             # Feature modules (19 features)
+│   │   ├── features/             # Feature modules (18 features)
 │   │   ├── repository/           # Repository pattern (8 repos)
 │   │   └── services/             # Shared services (Redis, ImageKit, etc.)
 │   └── planning.md
@@ -65,7 +65,7 @@ civly/
                                        │     │      │
                               ┌────────▼┐ ┌──▼───┐ ┌▼────────┐
                               │PostgreSQL│ │Redis │ │ MongoDB │
-                              │ (SeaORM) │ │Cache │ │ Chatbot │
+                              │ (SeaORM) │ │Cache │ │ Document │
                               └──────────┘ └──────┘ └─────────┘
 ```
 
@@ -87,28 +87,26 @@ civly/
 │ 4. Token refresh              ──▶  refreshLicenseToken(refresh)  │
 │    (token rotation: old consumed, new issued)                     │
 │                                                                   │
-│ 5. Premium features           ──▶  Tier check in service layer   │
-│    (Backup, AI Chatbot,       ──▶  Subscription = active license │
-│     Online Sync, Cloud Upload)                                    │
+│ 5. Online sync               ──▶  Tier check in `sync_online`   │
+│    (Sync = Subscription)     ──▶  Subscription = active license │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
 ## Offline-First & License Gating
 
-**Prinsip inti:** aplikasi desktop **selalu bisa dipakai tanpa internet dan tanpa aktivasi**. Fitur dasar (local CRUD) berjalan penuh; hanya fitur premium yang di-lock sampai perangkat teraktivasi (Subscription). Server URL bersifat **opsional** — tidak pernah memblokir penggunaan aplikasi.
+**Prinsip inti:** aplikasi desktop **selalu bisa dipakai tanpa internet dan tanpa aktivasi**. Semua fitur (CRUD lokal, dokumen, event/kalender, backup) berjalan penuh secara lokal; hanya **sinkronisasi online** yang membutuhkan Subscription. Server URL bersifat **opsional** — tidak pernah memblokir penggunaan aplikasi.
 
 ### Tanpa Aktivasi (Basic / Unlicensed)
 | Fitur | Status |
 |---|---|
 | Company / Project / Procurement CRUD | ✅ Local only |
 | Documents, Events, Sticky Notes | ✅ Local only |
-| AI Chatbot | 🔒 LockOverlay |
-| Backup & Restore | 🔒 LockOverlay |
+| Backup & Restore | ✅ Local only |
 | Online sync | 🔒 Blokir |
 
 ### Konfigurasi Server (Opsional, Non-Blocking)
 - Server URL **tidak wajib diisi** saat pertama kali aplikasi dibuka.
-- Aplikasi tetap dapat digunakan **offline** tanpa URL server; fitur online (sync, aktivasi, AI, backup) otomatis tidak aktif.
+- Aplikasi tetap dapat digunakan **offline** tanpa URL server; fitur online (sync, aktivasi, backup) otomatis tidak aktif.
 - Pengguna dapat mengatur / mengubah URL server kapan saja melalui **Settings → Preferences**.
 - Modal konfigurasi server, jika muncul, dapat **dilewati** (tombol "Gunakan Offline").
 
@@ -124,7 +122,7 @@ flowchart LR
 ```
 
 
-## Feature Modules (19)
+## Feature Modules (18)
 
 | Module | Queries | Mutations | Auth |
 |--------|---------|-----------|------|
@@ -139,7 +137,6 @@ flowchart LR
 | **Search** | `smart_search` | — | TokenGuard |
 | **StickyNote** | `list_all_sticky_notes`, `list_sticky_notes` | CRUD | Mixed |
 | **Upload** | `upload_auth` | `compress_pdf`, `upload_file` | TokenGuard (upload only) |
-| **Chatbot** | `chat_history`, `documents` | `save_document`, `chat` | TokenGuard |
 | **Backup** | `backups` | `trigger_backup`, `restore_backup` | TokenGuard |
 | **Activation** | `license_keys`, `license_detail` | `generate_license_key`, `revoke_license_key`, `unbind_license_key`, `activate_license`, `heartbeat_license` | Mixed |
 | **Auth/Token** | — | `token_license`, `refresh_license_token` | Public |

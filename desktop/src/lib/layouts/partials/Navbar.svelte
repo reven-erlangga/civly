@@ -12,12 +12,12 @@
         Shield,
         Trash2,
         Calendar,
-        Sparkles,
     } from "@lucide/svelte";
     import QuickCreateIndex from "../../../features/core/quick-create/Index.svelte";
     import SearchInput from "../../../features/search/components/SearchInput.svelte";
     import SearchToggle from "../../../features/search/components/SearchToggle.svelte";
     import ActivityIndicator from "../../../features/core/activity-indicator/components/ActivityIndicator.svelte";
+    import LanguageSelector from "$lib/components/atoms/LanguageSelector.svelte";
     import { t } from "$lib/utils/i18n";
 
     let { isSidebarCollapsed } = $props();
@@ -36,16 +36,6 @@
         showMoreMenu = !showMoreMenu;
     }
 
-    function getFocusProjectIdFromActiveTab(): string | null {
-        const path = tabsState.activeTab.path;
-        const basePath = path.split("?")[0];
-        if (basePath !== "/projects") return null;
-        const queryIndex = path.indexOf("?");
-        if (queryIndex === -1) return null;
-        const params = new URLSearchParams(path.substring(queryIndex));
-        return params.get("id");
-    }
-
     // All possible menu items
     type MenuItem = {
         labelKey: string;
@@ -57,17 +47,16 @@
     function buildMenuItems(): MenuItem[] {
         return [
             { labelKey: 'navbar.stickyNotes', icon: FileText, action: () => tabsState.openTab("notes", "Sticky Notes", "/notes", "m-edit") },
-            { labelKey: 'navbar.activation', icon: Shield, action: () => uiState.openActivation(), condition: () => uiState.isActivated },
+            { labelKey: 'navbar.activation', icon: Shield, action: () => uiState.openActivation() },
             { labelKey: 'navbar.recycleBin', icon: Trash2, action: () => tabsState.openTab("trash", "Recycle Bin", "/trash", "m-trash") },
             { labelKey: 'navbar.events', icon: Calendar, action: () => tabsState.openTab("events", "Events", "/events", "m-calendar") },
-            { labelKey: 'navbar.aiAssistant', icon: Sparkles, action: () => uiState.toggleAiAssistant({ focusProjectId: getFocusProjectIdFromActiveTab() }) },
         ];
     }
 
     const allItems = buildMenuItems();
 
     // At lg+ (>=1024px): all items inline → overflow empty
-    // At md (768-1023px): only last item inline (AI Assistant) → rest in overflow
+    // At md (768-1023px): only last item inline → rest in overflow
     // Below md: nothing inline → all in overflow
     let overflowCount = $derived(
         windowWidth >= 1024 ? 0 :
@@ -84,7 +73,7 @@
 <header class="h-16 flex items-center justify-between pl-4 select-none bg-transparent relative z-30 {uiState.blockingOverlayActive ? 'z-[999999]' : ''}">
     <!-- Left: Breadcrumb -->
     <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-3 text-[13px]">
+        <div class="flex items-center gap-3 text-[calc(13px*var(--text-scale))]">
             <span class="text-[var(--text-dim)] font-medium hidden sm:inline">{t('navbar.brand')}</span>
             <span class="text-[var(--glass-border)] hidden sm:inline">/</span>
             <span class="text-[var(--text-main)] font-extrabold truncate">{tabsState.activeTab.title}</span>
@@ -137,7 +126,7 @@
                     in:fly={{ y: 8, duration: 250, opacity: 0 }}
                     out:fade={{ duration: 150 }}
                 >
-                    <div class="text-[10px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider px-3 py-2 pb-1">{t('navbar.moreActions')}</div>
+                    <div class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider px-3 py-2 pb-1">{t('navbar.moreActions')}</div>
 
                     {#each overflowItems as item}
                         <Button
@@ -158,6 +147,9 @@
         <div class="hidden md:flex">
             <ActivityIndicator />
         </div>
+
+        <!-- Language selector -->
+        <LanguageSelector />
 
         <!-- Notifications — always visible -->
         <Button

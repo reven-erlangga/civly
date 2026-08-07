@@ -22,7 +22,6 @@ type CalendarEvent = {
 
 class UIState {
   showProperties = false;
-  showAiAssistant = false;
   showNotificationsPanel = false;
   showActivityPanel = false;
   showPermissionGate = false;
@@ -41,8 +40,6 @@ class UIState {
   selectedDate: number | null = null;
   selectedMonth: number | null = null;
   selectedYear: number | null = null;
-  aiFocusProjectId: string | null = null;
-  aiSearchQuery: string | null = null;
   notificationsEnabled = true;
   notificationPermissionDecision: boolean | null = null;
   microphonePermissionDecision: boolean | null = null;
@@ -327,7 +324,6 @@ class UIState {
   openProperties(item: any) {
     this.selectedItem = item;
     this.showProperties = true;
-    this.showAiAssistant = false;
     this.showQuickActions = false;
     this.showNotificationsPanel = false;
   }
@@ -336,38 +332,10 @@ class UIState {
     this.showProperties = false;
   }
 
-  openAiAssistant(options?: { focusProjectId?: string | null }) {
-    this.showAiAssistant = true;
-    this.showProperties = false;
-    this.showQuickActions = false;
-    this.showNotificationsPanel = false;
-    if (options && "focusProjectId" in options) {
-      this.aiFocusProjectId = options.focusProjectId ?? null;
-    }
-  }
-
-  closeAiAssistant() {
-    this.showAiAssistant = false;
-  }
-
-  toggleAiAssistant(options?: { focusProjectId?: string | null; searchQuery?: string | null }) {
-    this.showAiAssistant = !this.showAiAssistant;
-    if (this.showAiAssistant) {
-      this.showProperties = false;
-      this.showNotificationsPanel = false;
-      this.aiFocusProjectId = options?.focusProjectId ?? null;
-      this.aiSearchQuery = options?.searchQuery ?? null;
-    } else {
-      this.aiFocusProjectId = null;
-      this.aiSearchQuery = null;
-    }
-  }
-
   toggleNotificationsPanel() {
     this.showNotificationsPanel = !this.showNotificationsPanel;
     if (this.showNotificationsPanel) {
       this.showProperties = false;
-      this.showAiAssistant = false;
     }
   }
 
@@ -375,7 +343,6 @@ class UIState {
     this.showActivityPanel = !this.showActivityPanel;
     if (this.showActivityPanel) {
       this.showProperties = false;
-      this.showAiAssistant = false;
       this.showNotificationsPanel = false;
     }
   }
@@ -395,7 +362,6 @@ class UIState {
   openQuickActions() {
     this.showQuickActions = true;
     this.showProperties = false;
-    this.showAiAssistant = false;
     this.showNotificationsPanel = false;
   }
 
@@ -407,7 +373,6 @@ class UIState {
     this.showQuickActions = !this.showQuickActions;
     if (this.showQuickActions) {
       this.showProperties = false;
-      this.showAiAssistant = false;
       this.showNotificationsPanel = false;
     }
   }
@@ -1196,13 +1161,11 @@ describe("UIState", () => {
   // ---- Panel methods ----
   describe("openProperties / closeProperties", () => {
     it("openProperties sets selectedItem and closes other panels", () => {
-      state.showAiAssistant = true;
       state.showQuickActions = true;
       state.showNotificationsPanel = true;
       state.openProperties({ id: "item1" });
       expect(state.selectedItem).toEqual({ id: "item1" });
       expect(state.showProperties).toBe(true);
-      expect(state.showAiAssistant).toBe(false);
       expect(state.showQuickActions).toBe(false);
       expect(state.showNotificationsPanel).toBe(false);
     });
@@ -1214,77 +1177,12 @@ describe("UIState", () => {
     });
   });
 
-  describe("openAiAssistant / closeAiAssistant", () => {
-    it("openAiAssistant shows assistant and closes other panels", () => {
-      state.showProperties = true;
-      state.showQuickActions = true;
-      state.showNotificationsPanel = true;
-      state.openAiAssistant();
-      expect(state.showAiAssistant).toBe(true);
-      expect(state.showProperties).toBe(false);
-      expect(state.showQuickActions).toBe(false);
-      expect(state.showNotificationsPanel).toBe(false);
-    });
-
-    it("openAiAssistant with focusProjectId sets it", () => {
-      state.openAiAssistant({ focusProjectId: "proj-1" });
-      expect(state.aiFocusProjectId).toBe("proj-1");
-    });
-
-    it("openAiAssistant with null focusProjectId sets null", () => {
-      state.openAiAssistant({ focusProjectId: null });
-      expect(state.aiFocusProjectId).toBeNull();
-    });
-
-    it("openAiAssistant without options leaves focusProjectId unchanged", () => {
-      state.aiFocusProjectId = "existing";
-      state.openAiAssistant();
-      expect(state.aiFocusProjectId).toBe("existing");
-    });
-
-    it("closeAiAssistant hides assistant", () => {
-      state.openAiAssistant();
-      state.closeAiAssistant();
-      expect(state.showAiAssistant).toBe(false);
-    });
-  });
-
-  describe("toggleAiAssistant", () => {
-    it("toggles from off to on, setting focus and closing other panels", () => {
-      state.showProperties = true;
-      state.showNotificationsPanel = true;
-      state.toggleAiAssistant({ focusProjectId: "proj-1", searchQuery: "test" });
-      expect(state.showAiAssistant).toBe(true);
-      expect(state.showProperties).toBe(false);
-      expect(state.showNotificationsPanel).toBe(false);
-      expect(state.aiFocusProjectId).toBe("proj-1");
-      expect(state.aiSearchQuery).toBe("test");
-    });
-
-    it("toggles from on to off, clearing focus and search", () => {
-      state.toggleAiAssistant({ focusProjectId: "proj-1", searchQuery: "test" });
-      state.toggleAiAssistant();
-      expect(state.showAiAssistant).toBe(false);
-      expect(state.aiFocusProjectId).toBeNull();
-      expect(state.aiSearchQuery).toBeNull();
-    });
-
-    it("sets null focus/query when toggling on without options", () => {
-      state.toggleAiAssistant();
-      expect(state.showAiAssistant).toBe(true);
-      expect(state.aiFocusProjectId).toBeNull();
-      expect(state.aiSearchQuery).toBeNull();
-    });
-  });
-
   describe("toggleNotificationsPanel", () => {
-    it("toggles from off to on, closing properties and ai", () => {
+    it("toggles from off to on, closing properties", () => {
       state.showProperties = true;
-      state.showAiAssistant = true;
       state.toggleNotificationsPanel();
       expect(state.showNotificationsPanel).toBe(true);
       expect(state.showProperties).toBe(false);
-      expect(state.showAiAssistant).toBe(false);
     });
 
     it("toggles from on to off", () => {
@@ -1297,12 +1195,10 @@ describe("UIState", () => {
   describe("toggleActivityPanel / closeActivityPanel", () => {
     it("toggles from off to on, closing other panels", () => {
       state.showProperties = true;
-      state.showAiAssistant = true;
       state.showNotificationsPanel = true;
       state.toggleActivityPanel();
       expect(state.showActivityPanel).toBe(true);
       expect(state.showProperties).toBe(false);
-      expect(state.showAiAssistant).toBe(false);
       expect(state.showNotificationsPanel).toBe(false);
     });
 
@@ -1335,12 +1231,10 @@ describe("UIState", () => {
   describe("openQuickActions / closeQuickActions / toggleQuickActions", () => {
     it("openQuickActions shows and closes other panels", () => {
       state.showProperties = true;
-      state.showAiAssistant = true;
       state.showNotificationsPanel = true;
       state.openQuickActions();
       expect(state.showQuickActions).toBe(true);
       expect(state.showProperties).toBe(false);
-      expect(state.showAiAssistant).toBe(false);
       expect(state.showNotificationsPanel).toBe(false);
     });
 

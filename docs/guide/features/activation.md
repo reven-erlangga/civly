@@ -32,10 +32,13 @@ graph TD
 | Feature | Basic Tier | Subscription Tier |
 | :--- | :---: | :---: |
 | **Execution Mode** | Offline Only | Offline + Online Sync |
-| **AI Assistant (Chatbot)** | ❌ Blocked |  Enabled |
-| **Backup & Restore** | ❌ Blocked |  Enabled |
-| **File Upload (ImageKit/DB)** | ❌ Blocked |  Enabled |
-| **Smart Search** | ❌ Blocked |  Enabled |
+| **Company/Project CRUD** | ✅ Local only | ✅ Local + Sync |
+| **Documents, Events, Calendar** | ✅ Local only | ✅ Local + Sync |
+| **Backup & Restore** | ✅ Local only | ✅ Local + Sync |
+| **Online Sync** | ❌ Blocked |  Enabled |
+
+> **Online sync is the ONLY subscription benefit.** All features are otherwise
+> identical between Basic and Subscription tiers.
 
 > [!IMPORTANT]
 > - **Node-Locking**: 1 license key maps to exactly 1 PC fingerprint.

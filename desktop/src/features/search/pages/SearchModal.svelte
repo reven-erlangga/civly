@@ -6,12 +6,25 @@
     import Input from "$lib/components/atoms/Input.svelte";
     import { projectsState } from "$lib/stores/projects.svelte";
     import { companiesState } from "$lib/stores/companies.svelte";
+    import { createProcurementFetchStore } from "../../management/procurement/stores/procurement-fetch.stores";
+    import { projectListStore } from "../../management/project/stores/project-list.stores";
     import {
         fetchSmartSearch,
         type SearchResult as BackendResult,
     } from "../services/search.service";
     import { navigationState } from "../stores/navigation.stores";
     import { keyboardState } from "../stores/keyboard.stores.svelte";
+
+    const procurementFetchStore = createProcurementFetchStore();
+    const procurementData = procurementFetchStore.data;
+
+    // Refresh real data whenever the search dialog opens
+    $effect(() => {
+        if (uiState.showSearch) {
+            procurementFetchStore.loadAll().catch(() => {});
+            projectListStore.loadProjects().catch(() => {});
+        }
+    });
 
     function portal(node: HTMLElement) {
         document.body.appendChild(node);
@@ -33,7 +46,6 @@
         Download,
         Briefcase,
         FileText,
-        Sparkles,
         ChevronRight,
         Building,
         LoaderCircle,
@@ -80,7 +92,9 @@
             // Search companies locally
             for (const company of companiesState.companies) {
                 const nameMatch = company.name.toLowerCase().includes(query);
-                const emailMatch = company.email?.toLowerCase().includes(query);
+                const emailMatch = (company.email || "")
+                    .toLowerCase()
+                    .includes(query);
                 const picMatch = company.pic?.toLowerCase().includes(query);
                 if (nameMatch || emailMatch || picMatch) {
                     results.push({
@@ -100,7 +114,60 @@
                 }
             }
 
-            // Search projects (and their files)
+            // Search procurements from the real store (local SQLite + backend)
+            const procurements = $procurementData ?? [];
+            for (const project of procurements) {
+                const projMatch =
+                    project.name.toLowerCase().includes(query) ||
+                    (project.description || "").toLowerCase().includes(query) ||
+                    (project.serviceProvider || "").toLowerCase().includes(query) ||
+                    (project.officer?.name || "").toLowerCase().includes(query);
+
+                if (projMatch) {
+                    results.push({
+                        id: `procurement-${project.id}`,
+                        name: project.name,
+                        category: t("search.projects"),
+                        icon: "project",
+                        action: () => {
+                            tabsState.openTab(
+                                `procurement-${project.id}`,
+                                project.name,
+                                `/procurement?id=${project.id}`,
+                                "m-box",
+                            );
+                        },
+                    });
+                }
+            }
+
+            // Search projects from the real store (GraphQL backend)
+            const projects = $projectListStore.projects ?? [];
+            for (const project of projects) {
+                const projMatch =
+                    project.name.toLowerCase().includes(query) ||
+                    (project.description || "").toLowerCase().includes(query) ||
+                    (project.serviceProvider || "").toLowerCase().includes(query);
+
+                if (projMatch) {
+                    results.push({
+                        id: `project-${project.id}`,
+                        name: project.name,
+                        category: t("search.projects"),
+                        icon: "project",
+                        action: () => {
+                            tabsState.openTab(
+                                `project-${project.id}`,
+                                project.name,
+                                `/projects?id=${project.id}`,
+                                "m-project",
+                            );
+                        },
+                    });
+                }
+            }
+
+            // Search files of visited procurements (local attachments only)
             for (const project of projectsState.projects) {
                 const projMatch =
                     project.name.toLowerCase().includes(query) ||
@@ -166,20 +233,6 @@
                         });
                     }
                 }
-            }
-
-            // Add AI ask command at top
-            if (results.length > 0 || query.length >= 2) {
-                results.unshift({
-                    id: "ask-ai-search",
-                    name: `${t("search.askAI")}: "${inputValue}"`,
-                    category: t("search.aiAssistant"),
-                    icon: "sparkles",
-                    action: () => {
-                        uiState.openAiAssistant();
-                        uiState.aiSearchQuery = inputValue;
-                    },
-                });
             }
         }
 
@@ -254,27 +307,27 @@
                     bind:value={inputValue}
                     onkeydown={(e) => keyboardState.handleKeyDown(e, allResults)}
                     placeholder={t("search.placeholder")}
-                    class="[&>div]:!h-14 [&>div]:!px-6 [&_input]:!text-[17px]"
+                    class="[&>div]:!h-14 [&>div]:!px-6 [&_input]:!text-[calc(17px*var(--text-scale))]"
                 >
                     {#snippet prefix()}
                         <Search size="20" class="!text-[var(--accent)]" />
                     {/snippet}
                     {#snippet suffix()}
-                        <div class="text-[10px] font-black text-[var(--text-dim)] bg-[var(--bg-card)] px-2.5 py-1 rounded-lg border border-[var(--glass-border)]">{t("search.esc")}</div>
+                        <div class="text-[calc(10px*var(--text-scale))] font-black text-[var(--text-dim)] bg-[var(--bg-card)] px-2.5 py-1 rounded-lg border border-[var(--glass-border)]">{t("search.esc")}</div>
                     {/snippet}
                 </Input>
             </div>
 
             <div class="max-h-[480px] overflow-y-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {#if isSearchingBackend && allResults.length === 0}
-                    <div class="flex items-center justify-center gap-2.5 p-5 text-[13px] font-bold text-[var(--text-dim)]">
+                    <div class="flex items-center justify-center gap-2.5 p-5 text-[calc(13px*var(--text-scale))] font-bold text-[var(--text-dim)]">
                         <LoaderCircle size="18" class="animate-spin" />
                         <span>{t("search.searchingServer")}</span>
                     </div>
                 {/if}
 
                 {#if allResults.length > 0}
-                    <div class="text-[11px] font-extrabold text-[var(--text-dim)] uppercase tracking-[0.12em] px-4 pt-3 pb-2">{t("search.suggestions")}</div>
+                    <div class="text-[calc(11px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-[0.12em] px-4 pt-3 pb-2">{t("search.suggestions")}</div>
                     <div class="flex flex-col gap-1 pb-3">
                         {#each allResults as result, idx}
                             <button
@@ -313,13 +366,10 @@
                                     {#if result.icon === "file" || result.icon === "folder"}<FileText
                                             size="20"
                                         />{/if}
-                                    {#if result.icon === "sparkles"}<Sparkles
-                                            size="20"
-                                        />{/if}
                                 </div>
                                 <div class="flex-1 flex flex-col">
-                                    <span class="text-base font-bold text-[var(--text-main)] group-hover:text-white group-active:text-white" class:text-white={idx === keyboardState.activeIndex}>{result.name}</span>
-                                    <span class="text-xs opacity-70 font-medium"
+                                    <span class="text-[calc(16px*var(--text-scale))] font-bold text-[var(--text-main)] group-hover:text-white group-active:text-white" class:text-white={idx === keyboardState.activeIndex}>{result.name}</span>
+                                    <span class="text-[calc(12px*var(--text-scale))] opacity-70 font-medium"
                                         >{result.category}</span
                                     >
                                 </div>
@@ -328,23 +378,23 @@
                         {/each}
 
                         {#if isSearchingBackend && backendResults.length > 0}
-                            <div class="flex items-center justify-center gap-2.5 p-5 text-[13px] font-bold text-[var(--text-dim)]">
+                            <div class="flex items-center justify-center gap-2.5 p-5 text-[calc(13px*var(--text-scale))] font-bold text-[var(--text-dim)]">
                                 <LoaderCircle size="14" class="animate-spin" />
                                 <span>{t("search.loadingMore")}</span>
                             </div>
                         {/if}
                     </div>
                 {:else if searchQuery.length > 0 && !isSearchingBackend}
-                    <div class="py-20 px-5 text-center text-[var(--text-dim)] text-base">
+                    <div class="py-20 px-5 text-center text-[var(--text-dim)] text-[calc(16px*var(--text-scale))]">
                         {t("search.noMatches")} "<span class="text-[var(--text-main)] font-bold">{searchQuery}</span>"
                     </div>
                 {/if}
             </div>
 
             <div class="px-8 py-4 border-t border-[var(--glass-border)] flex gap-8 bg-[var(--bg-card)]">
-                <div class="text-xs text-[var(--text-dim)] flex gap-2.5 items-center font-bold"><span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">↑↓</span> {t("search.navigate")}</div>
-                <div class="text-xs text-[var(--text-dim)] flex gap-2.5 items-center font-bold"><span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">↵</span> {t("search.select")}</div>
-                <div class="text-xs text-[var(--text-dim)] flex gap-2.5 items-center font-bold">
+                <div class="text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] flex gap-2.5 items-center font-bold"><span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">↑↓</span> {t("search.navigate")}</div>
+                <div class="text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] flex gap-2.5 items-center font-bold"><span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">↵</span> {t("search.select")}</div>
+                <div class="text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] flex gap-2.5 items-center font-bold">
                     <span class="text-[var(--text-main)] bg-[var(--bg-card)] border border-[var(--glass-border)] px-2 py-0.5 rounded-md">{t("search.esc")}</span>
                     {t("search.close")}
                 </div>

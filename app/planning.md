@@ -383,71 +383,20 @@ sequenceDiagram
 
 ---
 
-## Phase 5: Chatbot — Fingerprint Validation
+## Phase 5: Chatbot — REMOVED
 
-**Status**: ✅ Selesai (tier-based access control sudah aktif)
+**Status**: 🗑️ Dihapus total
 
-Chatbot untuk client mendapatkan bantuan. Hanya perangkat aktif (Subscription tier) yang bisa mengakses.
-
-### Alur
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant API
-    participant ActivationService
-    participant ChatbotService
-    participant AIProvider
-
-    Client->>API: Send Message + Fingerprint
-
-    API->>ActivationService: Validate Fingerprint (get_tier)
-
-    alt Tier = Subscription
-        ActivationService-->>API: Valid
-
-        API->>ChatbotService: Process Message
-        ChatbotService->>AIProvider: Generate Response
-        AIProvider-->>ChatbotService: AI Response
-
-        ChatbotService-->>API: Chat Response
-        API-->>Client: Success
-    else Tier = Basic / No Fingerprint
-        ActivationService-->>API: Invalid
-        API-->>Client: Activation Required
-    end
-```
-
-### Implementasi
-
-Sudah terimplementasi. Setiap resolver (`chat`, `chatHistory`, `documents`, `saveDocument`) memvalidasi:
-1. Extract `PcFingerprint` dari context
-2. `ActivationService::get_tier(pool, fingerprint)` → harus `Subscription`
-3. Reject dengan error message jika Basic/missing fingerprint
-
-### Unit Test
-
-| Test Case | Deskripsi |
-|-----------|-----------|
-| `test_chatbot_tier_gate` | `get_tier(pool, None)` → Basic → chat should be rejected |
-| `test_chatbot_active_access` | `get_tier(pool, Some("active-fp"))` → Subscription → chat proceeds |
-
-### Feature Test
-
-| Test Case | Deskripsi |
-|-----------|-----------|
-| E2E: Chat without fingerprint | `chat(message)` without header → error "Missing PC fingerprint" |
-| E2E: Chat with Basic tier | Fingerprint present but no active key → error "not available in Basic Tier" |
-| E2E: Chat with active device | Active FP → `chat(message)` → returns AI response string |
-| E2E: Chat history gated | `chatHistory` with active FP → returns message list |
-
----
+AI Chatbot tidak lagi menjadi bagian dari aplikasi. Fitur chatbot (backend
+`features/chatbot/` dan desktop `features/ai/`) dihapus seluruhnya. Subscription
+tidak lagi memberikan akses ke chatbot — **online sync adalah satu-satunya
+keuntungan langganan**.
 
 ## Phase 6: Backup & Restore — Remote ImageKit Sync
 
 **Status**: ✅ Selesai (remote sync via ImageKit + delete backup)
 
-Backup & Restore digunakan untuk mencadangkan dan memulihkan database sistem. Fitur ini **memerlukan aktivasi aktif** (Subscription tier) dan file backup di-upload ke **ImageKit** sebagai penyimpanan remote agar tetap aman meski file lokal hilang.
+Backup & Restore digunakan untuk mencadangkan dan memulihkan database sistem. Fitur ini tersedia untuk **semua tier** (bukan lagi hanya Subscription) dan file backup di-upload ke **ImageKit** sebagai penyimpanan remote agar tetap aman meski file lokal hilang. Sinkronisasi online adalah satu-satunya keuntungan langganan.
 
 ### Alur Backup ke Server Remote
 
@@ -553,5 +502,5 @@ sequenceDiagram
 | 2 | Banner Meta & ShowOnce + Caching | ✅ Selesai | Phase 1 (fingerprint untuk view tracking) |
 | 3 | Ticket Fingerprint Gate + REST API | ✅ Selesai | Phase 1 (fingerprint validation) |
 | 4 | Procurement Docs/Milestones/Assets | ✅ Selesai | Phase 1 (opsional), ImageKit |
-| 5 | Chatbot Fingerprint Validation | ✅ Selesai | Phase 1 (sudah terintegrasi) |
+| 5 | Chatbot | 🗑️ Dihapus | Fitur dihapus total; online sync adalah satu-satunya keuntungan langganan |
 | 6 | Backup & Restore Remote ImageKit Sync | ✅ Selesai | Phase 1 (fingerprint validation), ImageKit |

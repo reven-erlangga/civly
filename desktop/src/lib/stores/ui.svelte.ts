@@ -19,7 +19,6 @@ export type CalendarEvent = {
 
 class UIState {
     showProperties = $state(false);
-    showAiAssistant = $state(false);
     showNotificationsPanel = $state(false);
     showActivityPanel = $state(false);
     showPermissionGate = $state(false);
@@ -38,8 +37,6 @@ class UIState {
     selectedDate = $state<number | null>(null);
     selectedMonth = $state<number | null>(null);
     selectedYear = $state<number | null>(null);
-    aiFocusProjectId = $state<string | null>(null);
-    aiSearchQuery = $state<string | null>(null);
     notificationsEnabled = $state(true);
     notificationPermissionDecision = $state<boolean | null>(null);
     microphonePermissionDecision = $state<boolean | null>(null);
@@ -428,7 +425,6 @@ class UIState {
     openProperties(item: any) {
         this.selectedItem = item;
         this.showProperties = true;
-        this.showAiAssistant = false;
         this.showQuickActions = false;
         this.showNotificationsPanel = false;
     }
@@ -437,38 +433,10 @@ class UIState {
         this.showProperties = false;
     }
 
-    openAiAssistant(options?: { focusProjectId?: string | null }) {
-        this.showAiAssistant = true;
-        this.showProperties = false;
-        this.showQuickActions = false;
-        this.showNotificationsPanel = false;
-        if (options && "focusProjectId" in options) {
-            this.aiFocusProjectId = options.focusProjectId ?? null;
-        }
-    }
-
-    closeAiAssistant() {
-        this.showAiAssistant = false;
-    }
-
-    toggleAiAssistant(options?: { focusProjectId?: string | null; searchQuery?: string | null }) {
-        this.showAiAssistant = !this.showAiAssistant;
-        if (this.showAiAssistant) {
-            this.showProperties = false;
-            this.showNotificationsPanel = false;
-            this.aiFocusProjectId = options?.focusProjectId ?? null;
-            this.aiSearchQuery = options?.searchQuery ?? null;
-        } else {
-            this.aiFocusProjectId = null;
-            this.aiSearchQuery = null;
-        }
-    }
-
     toggleNotificationsPanel() {
         this.showNotificationsPanel = !this.showNotificationsPanel;
         if (this.showNotificationsPanel) {
             this.showProperties = false;
-            this.showAiAssistant = false;
         }
     }
 
@@ -476,7 +444,6 @@ class UIState {
         this.showActivityPanel = !this.showActivityPanel;
         if (this.showActivityPanel) {
             this.showProperties = false;
-            this.showAiAssistant = false;
             this.showNotificationsPanel = false;
         }
     }
@@ -496,7 +463,6 @@ class UIState {
     openQuickActions() {
         this.showQuickActions = true;
         this.showProperties = false;
-        this.showAiAssistant = false;
         this.showNotificationsPanel = false;
     }
 
@@ -508,7 +474,6 @@ class UIState {
         this.showQuickActions = !this.showQuickActions;
         if (this.showQuickActions) {
             this.showProperties = false;
-            this.showAiAssistant = false;
             this.showNotificationsPanel = false;
         }
     }

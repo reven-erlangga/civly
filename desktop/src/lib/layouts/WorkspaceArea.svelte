@@ -4,13 +4,12 @@
     import { fade } from "svelte/transition";
     import TabStrip from "$lib/components/organisms/TabStrip.svelte";
     import RightPanel from "$lib/layouts/partials/RightPanel.svelte";
-    import QuickActions from "../../features/core/quick-create/pages/QuickActionsPanel.svelte";
+    import QuickActions from "../../features/core/quick-create/components/QuickActionsPanel.svelte";
     import ContentLayout from "$lib/layouts/ContentLayout.svelte";
     import { getComponent } from "$lib/utils/routeMap";
 
     let isRightPanelExpanded = $derived(
         uiState.showProperties ||
-        uiState.showAiAssistant ||
         uiState.showNotificationsPanel ||
         uiState.showQuickActions ||
         uiState.showActivityPanel

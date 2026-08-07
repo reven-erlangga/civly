@@ -61,24 +61,23 @@ flowchart LR
 ### License gating
 ```mermaid
 flowchart TD
-    A[User Action] --> B{isLicensed?}
-    B -->|No| C[Save to Local DB]
-    B -->|Yes| D[Save to Local DB]
-    D --> E[Sync to Backend]
-    C --> F{Locked Feature?}
-    F -->|Yes| G[Show LockOverlay]
-    F -->|No| H[Proceed Normally]
+    A[User Action] --> B[Save to Local DB]
+    B --> C{isLicensed?}
+    C -->|No| D[Local only]
+    C -->|Yes| E[Sync to Backend]
 ```
 
 | Feature | UNLICENSED | LICENSED |
 |---|---|---|
 | Company CRUD | ✅ local only | ✅ local + sync |
 | Project CRUD | ✅ local only | ✅ local + sync |
-| Documents, Tasks, Events | ✅ local only | ✅ local + sync |
-| AI Chatbot | 🔒 lock overlay | ✅ full access |
-| Notifications | 🔒 lock overlay | ✅ full access |
-| Premium Events | 🔒 lock overlay | ✅ full access |
-| Backup & Restore | 🔒 lock overlay | ✅ full access |
+| Documents, Tasks, Events, Calendar | ✅ local only | ✅ local + sync |
+| Notifications | ✅ local | ✅ local + sync |
+| Backup & Restore | ✅ local only | ✅ local + sync |
+| Online sync | 🔒 blocked | ✅ full |
+
+**Online sync is the ONLY subscription benefit** — all features are otherwise
+identical between Basic and Subscription tiers.
 
 ## Design Patterns
 

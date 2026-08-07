@@ -19,10 +19,8 @@ features:
     details: Complete lifecycle management for company assets, procurements, contracts, and vendor relationships with multi-tenant isolation
   - title: Ticket & Maintenance
     details: Issue tracking with priority clustering, status workflow, and attachment management
-  - title: AI Chatbot Assistant
-    details: RAG-powered chatbot trained on uploaded documents for instant knowledge retrieval
   - title: License Activation
-    details: Device-bound license system with JWT authentication, token rotation, and tier-based feature gating
+    details: Device-bound license system with JWT authentication, token rotation, and online sync as the subscription benefit
   - title: Backup & Restore
     details: Automated database backup and restore with downloadable dump files
   - title: Offline-First Desktop
@@ -36,7 +34,7 @@ features:
 | **Backend** | Rust + Rocket + async-graphql |
 | **Database** | PostgreSQL (SeaORM + sqlx) |
 | **Cache** | Redis (caching, idempotency) |
-| **Vector Store** | MongoDB (chatbot documents) |
+| **Document Store** | MongoDB (document metadata & extracted text) |
 | **Desktop** | Tauri 2 + Svelte 5 + TailwindCSS 4 |
 
 ## Quick Links

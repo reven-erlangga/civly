@@ -32,10 +32,13 @@ graph TD
 | Fitur | Basic Tier | Subscription Tier |
 | :--- | :---: | :---: |
 | **Mode Eksekusi** | Offline Saja | Offline + Sinkronisasi Online |
-| **Asisten AI (Chatbot)** | ❌ Diblokir |  Aktif |
-| **Backup & Restore** | ❌ Diblokir |  Aktif |
-| **Upload File (ImageKit/DB)** | ❌ Diblokir |  Aktif |
-| **Smart Search** | ❌ Diblokir |  Aktif |
+| **CRUD Company/Proyek** | ✅ Lokal saja | ✅ Lokal + Sinkron |
+| **Dokumen, Event, Kalender** | ✅ Lokal saja | ✅ Lokal + Sinkron |
+| **Backup & Restore** | ✅ Lokal saja | ✅ Lokal + Sinkron |
+| **Sinkronisasi Online** | ❌ Diblokir |  Aktif |
+
+> **Sinkronisasi online adalah satu-satunya keuntungan langganan.** Semua fitur
+> lainnya identik antara tier Basic dan Subscription.
 
 > [!IMPORTANT]
 > - **Satu Perangkat**: 1 kunci lisensi hanya berlaku untuk 1 fingerprint PC.
