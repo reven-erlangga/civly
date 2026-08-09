@@ -3,6 +3,9 @@ pub mod service;
 pub mod controller;
 pub mod rest;
 
+#[cfg(test)]
+mod tests;
+
 // Keep backward-compatible `model` alias pointing to `types`
 pub use types as model;
 

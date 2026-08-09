@@ -410,5 +410,45 @@ async fn test_procurement_subresources() {
     let r = schema.execute(q).await;
     assert!(r.errors.is_empty(), "activities errors: {:?}", r.errors);
 
+    // Add document
+    let doc = format!(r#"mutation {{ addProcurementDocument(procurementId: "{pid}", input: {{ url: "http://d/d.pdf", meta: {{ fileName: "d.pdf" }} }}) {{ id fileSize }} }}"#);
+    let r = schema.execute(doc).await;
+    assert!(r.errors.is_empty(), "add doc errors: {:?}", r.errors);
+    let doc_id = serde_json::to_value(&r.data).unwrap()["addProcurementDocument"]["id"].as_str().unwrap().to_string();
+
+    // Update + delete milestone
+    let q = format!(r#"{{ procurementMilestones(procurementId: "{pid}") {{ id }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty());
+    let ms_id = serde_json::to_value(&r.data).unwrap()["procurementMilestones"][0]["id"].as_str().unwrap().to_string();
+    let q = format!(r#"mutation {{ updateProcurementMilestone(id: "{ms_id}", input: {{ progress: 50 }}) {{ id progress }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "upd ms errors: {:?}", r.errors);
+    let q = format!(r#"mutation {{ deleteProcurementMilestone(id: "{ms_id}") }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "del ms errors: {:?}", r.errors);
+
+    // Update + delete asset
+    let q = format!(r#"{{ procurementAssets(procurementId: "{pid}") {{ id }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty());
+    let a_id = serde_json::to_value(&r.data).unwrap()["procurementAssets"][0]["id"].as_str().unwrap().to_string();
+    let q = format!(r#"mutation {{ updateProcurementAsset(id: "{a_id}", input: {{ quantity: 5 }}) {{ id quantity }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "upd asset errors: {:?}", r.errors);
+    let q = format!(r#"mutation {{ deleteProcurementAsset(id: "{a_id}") }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "del asset errors: {:?}", r.errors);
+
+    // Delete document
+    let q = format!(r#"mutation {{ deleteProcurementDocument(id: "{doc_id}") }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "del doc errors: {:?}", r.errors);
+
+    // Delete procurement
+    let q = format!(r#"mutation {{ deleteProcurement(id: "{pid}") {{ id }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "del proc errors: {:?}", r.errors);
+
     eprintln!("PASS: test_procurement_subresources");
 }
