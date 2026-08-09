@@ -17,6 +17,9 @@ pub mod test_helpers;
 #[cfg(test)]
 pub mod graphql_integration_tests;
 
+#[cfg(test)]
+pub mod rest_integration_tests;
+
 use rocket::serde::json::Json;
 
 // Shared AppState untuk seluruh endpoint

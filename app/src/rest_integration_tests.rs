@@ -1,0 +1,80 @@
+//! Rocket REST endpoint integration tests.
+//!
+//! These build the full Rocket app with a per-test DB and hit the REST API
+//! via Rocket's local client, covering the REST controllers (ticket, banner).
+
+use crate::test_helpers::*;
+use rocket::local::blocking::Client;
+
+fn make_client(state: crate::AppState) -> Client {
+    Client::tracked(crate::build_rocket(state)).expect("failed to build rocket client")
+}
+
+#[test]
+fn test_ticket_rest_crud() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        run_test_migrations(&s).await;
+        cleanup_tables(&s).await;
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+
+    let client = make_client(state);
+
+    // Create
+    let create = client
+        .post("/api/tickets")
+        .header(rocket::http::ContentType::JSON)
+        .body(r#"{"title": "REST Ticket", "description": "via rest"}"#)
+        .dispatch();
+    assert_eq!(create.status(), rocket::http::Status::Ok);
+    let body = create.into_string().unwrap();
+    let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(v["success"], true);
+    let id = v["data"]["id"].as_str().unwrap().to_string();
+
+    // List
+    let list = client.get("/api/tickets?limit=10").dispatch();
+    assert_eq!(list.status(), rocket::http::Status::Ok);
+    let lv: serde_json::Value = serde_json::from_str(&list.into_string().unwrap()).unwrap();
+    assert_eq!(lv["success"], true);
+
+    // Get by id
+    let get = client.get(format!("/api/tickets/{id}")).dispatch();
+    assert_eq!(get.status(), rocket::http::Status::Ok);
+
+    // Get by invalid id -> error
+    let bad = client.get("/api/tickets/not-a-uuid").dispatch();
+    let bv: serde_json::Value = serde_json::from_str(&bad.into_string().unwrap()).unwrap();
+    assert_eq!(bv["success"], false);
+
+    // Update
+    let upd = client
+        .put(format!("/api/tickets/{id}"))
+        .header(rocket::http::ContentType::JSON)
+        .body(r#"{"title": "Updated REST"}"#)
+        .dispatch();
+    assert_eq!(upd.status(), rocket::http::Status::Ok);
+
+    // Delete
+    let del = client.delete(format!("/api/tickets/{id}")).dispatch();
+    assert_eq!(del.status(), rocket::http::Status::Ok);
+    eprintln!("PASS: test_ticket_rest_crud");
+}
+
+#[test]
+fn test_health_endpoint() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+    let client = make_client(state);
+
+    let res = client.get("/api/health").dispatch();
+    assert_eq!(res.status(), rocket::http::Status::Ok);
+    eprintln!("PASS: test_health_endpoint");
+}

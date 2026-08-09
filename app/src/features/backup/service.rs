@@ -389,6 +389,12 @@ impl BackupService {
     }
 
     pub fn start_background_worker(state: AppState) {
+        // Only spawn when a tokio runtime is active (e.g. normal launch). In
+        // tests that build the rocket via the blocking local client there is
+        // no ambient runtime, so we skip the worker to avoid a panic.
+        if tokio::runtime::Handle::try_current().is_err() {
+            return;
+        }
         rocket::tokio::spawn(async move {
             let mut interval =
                 rocket::tokio::time::interval(rocket::tokio::time::Duration::from_secs(43200)); // 12 Hours
