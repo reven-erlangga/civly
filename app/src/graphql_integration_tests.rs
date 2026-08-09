@@ -1,0 +1,246 @@
+//! Comprehensive GraphQL integration tests.
+//!
+//! These build the full schema and execute real queries/mutations against a
+//! per-test PostgreSQL database, exercising the GraphQL controller layer
+//! (which the service-level tests do not cover).
+
+use crate::graphql::{MutationRoot, QueryRoot, SubscriptionRoot};
+use crate::idempotency::IdempotencyKey;
+use crate::middleware::PcFingerprint;
+use crate::test_helpers::*;
+use async_graphql::Schema;
+
+fn build_schema(state: crate::AppState) -> Schema<QueryRoot, MutationRoot, SubscriptionRoot> {
+    Schema::build(QueryRoot::default(), MutationRoot::default(), SubscriptionRoot::default())
+        .data(state)
+        .data(IdempotencyKey(None))
+        .data(PcFingerprint(Some("test-fp".into())))
+        .finish()
+}
+
+#[tokio::test]
+async fn test_company_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    // Create
+    let create = r#"mutation { createCompany(companyData: { name: "PT Contoh GraphQL" }) { id name } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createCompany"]["id"].as_str().unwrap().to_string();
+
+    // Query list + by id
+    let list = schema.execute(r#"{ companies { id name } }"#).await;
+    assert!(list.errors.is_empty());
+    let q = format!(r#"{{ company(id: "{id}") {{ id name }} }}"#);
+    let byid = schema.execute(q).await;
+    assert!(byid.errors.is_empty());
+
+    // Search
+    let search = schema.execute(r#"{ companiesSearch(query: "Contoh") { id } }"#).await;
+    assert!(search.errors.is_empty());
+
+    // Update
+    let upd = format!(r#"mutation {{ updateCompany(id: "{id}", companyData: {{ name: "PT Diubah" }}) {{ id name }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    // Delete
+    let del = format!(r#"mutation {{ deleteCompany(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty());
+    eprintln!("PASS: test_company_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_project_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createProject(input: { name: "Proyek Test", budget: 1000000, status: "draft" }) { id name } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createProject"]["id"].as_str().unwrap().to_string();
+
+    let list = schema.execute(r#"{ projects { id name } }"#).await;
+    assert!(list.errors.is_empty());
+    let q = format!(r#"{{ project(id: "{id}") {{ id name }} }}"#);
+    let byid = schema.execute(q).await;
+    assert!(byid.errors.is_empty());
+    let docs = format!(r#"{{ projectDocuments(projectId: "{id}") {{ id }} }}"#);
+    let dq = schema.execute(docs).await;
+    assert!(dq.errors.is_empty());
+
+    let upd = format!(r#"mutation {{ updateProject(id: "{id}", input: {{ status: "active" }}) {{ id status }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    let del = format!(r#"mutation {{ deleteProject(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty());
+    eprintln!("PASS: test_project_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_ticket_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createTicket(ticketData: { title: "Ticket Test" }) { id title } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createTicket"]["id"].as_str().unwrap().to_string();
+
+    let list = schema.execute(r#"{ listTickets(limit: 10) { data { id title } } }"#).await;
+    assert!(list.errors.is_empty());
+    let q = format!(r#"{{ ticket(id: "{id}") {{ id title }} }}"#);
+    let byid = schema.execute(q).await;
+    assert!(byid.errors.is_empty());
+
+    let upd = format!(r#"mutation {{ updateTicket(id: "{id}", ticketData: {{ title: "Updated" }}) {{ id title }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    let del = format!(r#"mutation {{ deleteTicket(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty());
+    eprintln!("PASS: test_ticket_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_event_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createEvent(input: { title: "Event Test", eventDate: "2026-08-10T00:00:00Z" }) { id title } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createEvent"]["id"].as_str().unwrap().to_string();
+
+    let list = schema.execute(r#"{ events(month: 8, year: 2026) { id title } }"#).await;
+    assert!(list.errors.is_empty(), "list errors: {:?}", list.errors);
+
+    let upd = format!(r#"mutation {{ updateEvent(id: "{id}", input: {{ title: "Updated Event" }}) {{ id title }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    let del = format!(r#"mutation {{ deleteEvent(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty());
+    eprintln!("PASS: test_event_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_sticky_note_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createStickyNote(input: { title: "Note", content: "content" }) { id title } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createStickyNote"]["id"].as_str().unwrap().to_string();
+
+    let list = schema.execute(r#"{ listStickyNotes(limit: 10) { id title } }"#).await;
+    assert!(list.errors.is_empty(), "list errors: {:?}", list.errors);
+
+    let upd = format!(r#"mutation {{ updateStickyNote(input: {{ id: "{id}", title: "Updated" }}) {{ id title }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    let del = format!(r#"mutation {{ deleteStickyNote(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty());
+    eprintln!("PASS: test_sticky_note_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_sync_online() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    let schema = build_schema(state);
+    let res = schema.execute(r#"mutation { syncOnline }"#).await;
+    assert!(res.errors.is_empty(), "syncOnline errors: {:?}", res.errors);
+    eprintln!("PASS: test_sync_online");
+}
+
+#[tokio::test]
+async fn test_banner_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createBanner(input: { title: "Banner Test", content: "content" }) { id title } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createBanner"]["id"].as_str().unwrap().to_string();
+
+    let list = schema.execute(r#"{ banners { id title } }"#).await;
+    assert!(list.errors.is_empty(), "list errors: {:?}", list.errors);
+    let active = schema.execute(r#"{ activeBanners { id title } }"#).await;
+    assert!(active.errors.is_empty(), "active errors: {:?}", active.errors);
+    let one = format!(r#"{{ banner(id: "{id}") {{ id title }} }}"#);
+    let byid = schema.execute(one).await;
+    assert!(byid.errors.is_empty());
+
+    let upd = format!(r#"mutation {{ updateBanner(id: "{id}", input: {{ title: "Updated Banner" }}) {{ id title }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    let toggle = format!(r#"mutation {{ toggleBannerActive(id: "{id}", isActive: false) {{ id isActive }} }}"#);
+    let t = schema.execute(toggle).await;
+    assert!(t.errors.is_empty(), "toggle errors: {:?}", t.errors);
+
+    let viewed = format!(r#"mutation {{ markBannerViewed(bannerId: "{id}") }}"#);
+    let v = schema.execute(viewed).await;
+    assert!(v.errors.is_empty(), "view errors: {:?}", v.errors);
+
+    let del = format!(r#"mutation {{ deleteBanner(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty());
+    eprintln!("PASS: test_banner_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_search_graphql() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let res = schema.execute(r#"{ smartSearch(input: { query: "te" }) { id title category } }"#).await;
+    assert!(res.errors.is_empty(), "search errors: {:?}", res.errors);
+    eprintln!("PASS: test_search_graphql");
+}
+
+#[tokio::test]
+async fn test_backup_graphql_flow() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let trigger = r#"mutation { triggerBackup { id status } }"#;
+    let res = schema.execute(trigger).await;
+    assert!(res.errors.is_empty(), "trigger errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["triggerBackup"]["id"].as_str().unwrap().to_string();
+
+    let list = r#"{ backups { id filename } }"#;
+    let l = schema.execute(list).await;
+    assert!(l.errors.is_empty(), "list errors: {:?}", l.errors);
+
+    let del = format!(r#"mutation {{ deleteBackup(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty(), "delete errors: {:?}", d.errors);
+    eprintln!("PASS: test_backup_graphql_flow");
+}
