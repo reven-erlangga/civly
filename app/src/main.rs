@@ -140,3 +140,28 @@ pub async fn run_migrations(pool: &sqlx::PgPool) {
         Err(e) => rocket::error!("Migration error: {:?}", e),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::test_helpers::*;
+
+    #[tokio::test]
+    async fn test_run_migrations() {
+        let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+        // run_migrations should succeed (idempotent).
+        crate::run_migrations(&state.db_pool).await;
+        // Verify a table exists (e.g. companies).
+        let row = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM companies")
+            .fetch_one(&state.db_pool).await;
+        assert!(row.is_ok());
+        eprintln!("PASS: test_run_migrations");
+    }
+
+    #[tokio::test]
+    async fn test_create_app_state() {
+        // create_app_state connects to real services; verify it works.
+        let state = crate::create_app_state().await;
+        let _ = state;
+        eprintln!("PASS: test_create_app_state");
+    }
+}
