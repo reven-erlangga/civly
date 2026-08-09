@@ -23,6 +23,6 @@ export const zIndex = {
   /** Toasts / notifications. */
   toast: 2000,
 
-  /** Full-screen blocking overlay (activation/permission/loading). */
+  /** Full-screen blocking overlay (permission/loading). */
   blockingOverlay: 999999,
 } as const;

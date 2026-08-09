@@ -185,9 +185,6 @@ impl BackupService {
             tickets: Self::query_table(state, "tickets")
                 .await
                 .unwrap_or_default(),
-            license_keys: Self::query_table(state, "license_keys")
-                .await
-                .unwrap_or_default(),
             banners: Self::query_table(state, "banners")
                 .await
                 .unwrap_or_default(),
@@ -263,7 +260,7 @@ impl BackupService {
         let db_backend = tx.get_database_backend();
         tx.execute(Statement::from_string(
             db_backend,
-            "TRUNCATE tickets, procurements, activities, documents, events, assets, officers, companies, identifiers, contacts, banner_views, banners, license_keys CASCADE".to_owned(),
+            "TRUNCATE tickets, procurements, activities, documents, events, assets, officers, companies, identifiers, contacts, banner_views, banners CASCADE".to_owned(),
         ))
         .await?;
 
@@ -280,7 +277,6 @@ impl BackupService {
         Self::insert_rows_from_json(&tx, "tickets", &dump.tickets).await?;
         Self::insert_rows_from_json(&tx, "banners", &dump.banners).await?;
         Self::insert_rows_from_json(&tx, "banner_views", &dump.banner_views).await?;
-        Self::insert_rows_from_json(&tx, "license_keys", &dump.license_keys).await?;
 
         // Update backup status to Restored (cast to the backup_status enum).
         let backend = tx.get_database_backend();

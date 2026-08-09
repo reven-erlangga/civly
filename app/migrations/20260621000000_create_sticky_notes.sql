@@ -1,7 +1,7 @@
--- Create sticky_notes table
+-- Create sticky_notes table (per-PC fingerprint, no license dependency)
 CREATE TABLE IF NOT EXISTS sticky_notes (
     id UUID PRIMARY KEY,
-    license_key_id UUID NOT NULL REFERENCES license_keys(id) ON DELETE CASCADE,
+    pc_fingerprint VARCHAR(512) NOT NULL,
     title VARCHAR(255) NOT NULL,
     content TEXT NOT NULL,
     color VARCHAR(50),
@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS sticky_notes (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS sticky_notes_lk_id_idx ON sticky_notes(license_key_id);
+CREATE INDEX IF NOT EXISTS sticky_notes_fp_idx ON sticky_notes(pc_fingerprint);

@@ -10,6 +10,7 @@
 
 use crate::AppState;
 use sea_orm::ConnectionTrait;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Get the database URL from environment or use the Docker default.
 pub fn get_db_url() -> String {
@@ -29,42 +30,161 @@ pub fn get_mongo_uri() -> String {
         .unwrap_or_else(|_| "mongodb://admin:admin@127.0.0.1:27017".to_string())
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Per-test database isolation
+//
+// Tests run in parallel and previously shared one database (`civly`), which
+// caused flaky failures (tests deleting each other's rows via `cleanup_tables`
+// or asserting on leftover data). Instead, each call to `get_test_state()` now
+// creates a unique database (`civly_test_<pid>_<seq>`) cloned from a template
+// database (`civly_test_template`), so parallel tests never touch the same data.
+// ─────────────────────────────────────────────────────────────────────────────
+
+static TEST_DB_SEQ: AtomicUsize = AtomicUsize::new(0);
+static TEMPLATE_INIT: tokio::sync::OnceCell<Result<(), String>> = tokio::sync::OnceCell::const_new();
+
+/// Unique template database name per process, so parallel `cargo test` runs
+/// (or a dev running tests while CI does) never clash on the same template.
+fn template_db_name() -> String {
+    format!("civly_test_template_{}", std::process::id())
+}
+
+/// Split `postgres://user:pass@host:port/dbname` into (base_url, dbname).
+fn split_db_url(db_url: &str) -> (String, String) {
+    match db_url.rfind('/') {
+        Some(pos) => (db_url[..pos + 1].to_string(), db_url[pos + 1..].to_string()),
+        None => (db_url.to_string(), String::new()),
+    }
+}
+
+/// Drop a database, tolerating both PG >= 13 (WITH FORCE) and older versions.
+async fn drop_db_if_exists(admin_db: &sea_orm::DatabaseConnection, db_name: &str) {
+    let backend = admin_db.get_database_backend();
+    for stmt in [
+        format!("DROP DATABASE IF EXISTS \"{}\" WITH (FORCE)", db_name),
+        format!("DROP DATABASE IF EXISTS \"{}\"", db_name),
+    ] {
+        if admin_db
+            .execute(sea_orm::Statement::from_string(backend, stmt))
+            .await
+            .is_ok()
+        {
+            break;
+        }
+    }
+}
+
+/// Once per process: drop stale test DBs from previous runs, then create the
+/// template database and run all migrations on it exactly once.
+async fn ensure_template_db(admin_url: &str, base_url: &str) -> Result<(), String> {
+    let admin_db = sea_orm::Database::connect(admin_url)
+        .await
+        .map_err(|e| e.to_string())?;
+    let backend = admin_db.get_database_backend();
+
+    // Clean up test DBs left by previous process runs (their pid differs).
+    // Databases created by THIS process are kept until the next run.
+    let template_db = template_db_name();
+    let list_stmt = sea_orm::Statement::from_string(
+        backend,
+        "SELECT datname FROM pg_database WHERE datname LIKE 'civly_test_%'".to_owned(),
+    );
+    let rows = admin_db
+        .query_all(list_stmt)
+        .await
+        .map_err(|e| e.to_string())?;
+    let my_prefix = format!("civly_test_{}_", std::process::id());
+    for row in rows {
+        if let Ok(name) = row.try_get_by_index::<String>(0) {
+            // Drop this process's own (stale) template before recreating it, and
+            // drop test DBs belonging to other process runs (cleaned on next run).
+            let is_my_template = name == template_db;
+            let is_my_test_db = name.starts_with(&my_prefix);
+            if is_my_template || !is_my_test_db {
+                drop_db_if_exists(&admin_db, &name).await;
+            }
+        }
+    }
+
+    // Create the template database fresh and run migrations on it once.
+    drop_db_if_exists(&admin_db, &template_db).await;
+    let create_stmt = sea_orm::Statement::from_string(
+        backend,
+        format!("CREATE DATABASE \"{}\"", template_db),
+    );
+    admin_db
+        .execute(create_stmt)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let template_url = format!("{}{}", base_url, template_db);
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&template_url)
+        .await
+        .map_err(|e| e.to_string())?;
+    crate::run_migrations(&pool).await;
+    pool.close().await;
+
+    Ok(())
+}
+
 /// Create a test AppState by connecting to all services.
 ///
 /// Returns `None` if any connection fails (e.g., Docker not running),
 /// allowing tests to gracefully skip.
 pub async fn get_test_state() -> Option<AppState> {
     let db_url = get_db_url();
+    let (base_url, _orig_db) = split_db_url(&db_url);
+    let admin_url = format!("{}postgres", base_url);
 
-    // Try to create DB if it doesn't exist
-    if let Some(pos) = db_url.rfind('/') {
-        let base_url = &db_url[..pos + 1];
-        let db_name = &db_url[pos + 1..];
-        let admin_url = format!("{}postgres", base_url);
-        if let Ok(admin_db) = sea_orm::Database::connect(&admin_url).await {
-            let backend = admin_db.get_database_backend();
-            let check_stmt = sea_orm::Statement::from_string(
-                backend,
-                format!(
-                    "SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = '{}')",
-                    db_name
-                ),
-            );
-            if let Ok(Some(row)) = admin_db.query_one(check_stmt).await {
-                if let Ok(exists) = row.try_get_by_index::<bool>(0) {
-                    if !exists {
-                        let create_stmt = sea_orm::Statement::from_string(
-                            backend,
-                            format!("CREATE DATABASE {}", db_name),
-                        );
-                        let _ = admin_db.execute(create_stmt).await;
-                    }
-                }
-            }
-        }
+    // Ensure the template database is migrated exactly once per process.
+    let init = TEMPLATE_INIT
+        .get_or_init(|| ensure_template_db(&admin_url, &base_url))
+        .await;
+    if let Err(e) = init {
+        eprintln!("SKIP: failed to init test DB template: {}", e);
+        return None;
     }
 
-    let db = sea_orm::Database::connect(&db_url).await.ok()?;
+    // Clone a unique database from the template for this test call.
+    let seq = TEST_DB_SEQ.fetch_add(1, Ordering::SeqCst);
+    let db_name = format!("civly_test_{}_{}", std::process::id(), seq);
+    let admin_db = sea_orm::Database::connect(&admin_url).await.ok()?;
+    let backend = admin_db.get_database_backend();
+    let template_db = template_db_name();
+    let create_stmt = sea_orm::Statement::from_string(
+        backend,
+        format!(
+            "CREATE DATABASE \"{}\" TEMPLATE \"{}\"",
+            db_name, template_db
+        ),
+    );
+    let mut created = admin_db.execute(create_stmt).await.is_ok();
+    if !created {
+        // Template may have been dropped by a concurrent `cargo test` process.
+        // Self-heal: rebuild it, then retry the clone once.
+        if let Err(e) = ensure_template_db(&admin_url, &base_url).await {
+            eprintln!("SKIP: template rebuild failed: {}", e);
+            return None;
+        }
+        drop_db_if_exists(&admin_db, &db_name).await;
+        let retry = sea_orm::Statement::from_string(
+            backend,
+            format!(
+                "CREATE DATABASE \"{}\" TEMPLATE \"{}\"",
+                db_name, template_db
+            ),
+        );
+        created = admin_db.execute(retry).await.is_ok();
+    }
+    if !created {
+        eprintln!("SKIP: failed to create test DB {}", db_name);
+        return None;
+    }
+
+    let unique_url = format!("{}{}", base_url, db_name);
+    let db = sea_orm::Database::connect(&unique_url).await.ok()?;
 
     // Drop check constraint that causes migration issues
     let _ = db
@@ -78,7 +198,7 @@ pub async fn get_test_state() -> Option<AppState> {
     let cache = crate::services::redis::CacheClient::from_env();
     let db_pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(2)
-        .connect(&get_db_url())
+        .connect(&unique_url)
         .await
         .ok()?;
     let mongo_client = mongodb::Client::with_uri_str(&get_mongo_uri())
@@ -168,7 +288,7 @@ pub async fn cleanup_tables(state: &AppState) {
         "procurements", "officers", "admin_users", "clients", "client_types",
         "procurement_types", "procurement_forms", "companies", "contacts",
         "identifiers", "tickets", "events", "assets", "banners", "banner_views",
-        "sticky_notes", "activities", "license_keys", "refresh_tokens",
+        "sticky_notes", "activities",
         "documents", "ticket_number_seq",
     ];
 

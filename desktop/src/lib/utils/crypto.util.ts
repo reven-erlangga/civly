@@ -4,8 +4,8 @@
  * Design:
  * - Key is derived from a user PIN via PBKDF2 (SHA-256, 100k iterations).
  * - Files are encrypted with AES-GCM (256-bit) using a random per-file IV.
- * - Everything happens in the browser (Web Crypto), so it works offline and
- *   without a serial number / activation. The backend never sees plaintext.
+ * - Everything happens in the browser (Web Crypto), so it works offline. The
+ *   backend never sees plaintext.
  *
  * Envelope format (base64url):
  *   salt(16) | iv(12) | ciphertext+tag

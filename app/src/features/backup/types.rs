@@ -69,7 +69,6 @@ pub struct DbDump {
     pub activities: Vec<serde_json::Value>,
     pub procurements: Vec<serde_json::Value>,
     pub tickets: Vec<serde_json::Value>,
-    pub license_keys: Vec<serde_json::Value>,
     pub banners: Vec<serde_json::Value>,
     pub banner_views: Vec<serde_json::Value>,
 }
