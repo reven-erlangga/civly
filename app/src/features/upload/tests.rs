@@ -137,4 +137,52 @@ mod tests {
         let result = UploadService::upload_file(&state, input).await;
         assert!(result.is_err(), "disallowed file type should error");
     }
+
+    #[tokio::test]
+    async fn test_upload_file_success_with_mock_imagekit() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        cleanup_tables(&state).await;
+
+        // Spin up a mock ImageKit server that returns a valid upload response.
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let handle = tokio::spawn(async move {
+            loop {
+                let Ok((mut sock, _)) = listener.accept().await else { break };
+                let mut buf = vec![0u8; 4096];
+                let _ = sock.read(&mut buf).await;
+                let body = r#"{"fileId":"fid1","name":"a.pdf","url":"https://ik/a.pdf","filePath":"/a.pdf","size":10}"#;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(), body
+                );
+                let _ = sock.write_all(resp.as_bytes()).await;
+            }
+        });
+
+        // Point ImageKit at the mock server.
+        std::env::set_var("IMAGEKIT_UPLOAD_URL", &base);
+        std::env::set_var("IMAGEKIT_URL_ENDPOINT", "https://ik.imagekit.io/civly/");
+        std::env::set_var("IMAGEKIT_PUBLIC_KEY", "pk");
+        std::env::set_var("IMAGEKIT_PRIVATE_KEY", "sk");
+
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(b"%PDF-1.4 hello");
+        let input = crate::features::upload::types::UploadFileInput {
+            file_base64: b64,
+            file_name: "success.pdf".into(),
+            mime_type: "application/pdf".into(),
+        };
+        let asset = UploadService::upload_file(&state, input).await.expect("upload_file");
+        assert_eq!(asset.name, "success.pdf");
+        assert_eq!(asset.url.as_deref(), Some("https://ik/a.pdf"));
+        handle.abort();
+        eprintln!("PASS: test_upload_file_success_with_mock_imagekit");
+    }
 }
