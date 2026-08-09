@@ -258,3 +258,31 @@ fn find_subseq(haystack: &[u8], needle: &[u8], start: usize) -> Option<usize> {
         .position(|w| w == needle)
         .map(|i| i + start)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{find_subseq, parse_multipart_bytes};
+
+    #[test]
+    fn test_find_subseq() {
+        let hay = b"hello world";
+        assert_eq!(find_subseq(hay, b"world", 0), Some(6));
+        assert_eq!(find_subseq(hay, b"hello", 0), Some(0));
+        assert_eq!(find_subseq(hay, b"zzz", 0), None);
+        assert_eq!(find_subseq(hay, b"lo w", 2), Some(3));
+        // start beyond length
+        assert_eq!(find_subseq(hay, b"o", 100), None);
+    }
+
+    #[test]
+    fn test_parse_multipart_bytes_missing_procurement_id() {
+        let boundary = "xyz";
+        let body = format!(
+            "--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\n\r\ndata\r\n--{b}--\r\n",
+            b = boundary
+        );
+        let err = parse_multipart_bytes(body.as_bytes(), boundary).unwrap_err();
+        assert_eq!(err.0, rocket::http::Status::BadRequest);
+        assert!(err.1.contains("procurement_id"));
+    }
+}
