@@ -1,0 +1,27 @@
+import { defineConfig } from "@playwright/test";
+
+/**
+ * E2E / browsing tests for the Civly desktop app.
+ *
+ * These run against the SvelteKit/Vite dev server (NOT the Tauri shell) using
+ * the Playwright browser. The app is offline-first, so most flows work without
+ * a backend; a local backend (Rocket) is optional.
+ */
+export default defineConfig({
+    testDir: "./e2e",
+    fullyParallel: true,
+    timeout: 30_000,
+    expect: { timeout: 5_000 },
+    retries: process.env.CI ? 2 : 0,
+    reporter: "list",
+    use: {
+        baseURL: process.env.E2E_BASE_URL || "http://127.0.0.1:1420",
+        trace: "on-first-retry",
+    },
+    webServer: {
+        command: "pnpm dev -- --host 127.0.0.1",
+        port: 1420,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+    },
+});
