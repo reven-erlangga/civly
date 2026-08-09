@@ -107,6 +107,11 @@ async fn test_ticket_graphql_crud() {
     let u = schema.execute(upd).await;
     assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
 
+    // sync_ticket_attachments (empty)
+    let sync = format!(r#"mutation {{ syncTicketAttachments(ticketId: "{id}", assetIds: []) {{ id }} }}"#);
+    let r = schema.execute(sync).await;
+    assert!(r.errors.is_empty(), "sync attach errors: {:?}", r.errors);
+
     let del = format!(r#"mutation {{ deleteTicket(id: "{id}") }}"#);
     let d = schema.execute(del).await;
     assert!(d.errors.is_empty());
