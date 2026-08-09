@@ -244,3 +244,58 @@ async fn test_backup_graphql_flow() {
     assert!(d.errors.is_empty(), "delete errors: {:?}", d.errors);
     eprintln!("PASS: test_backup_graphql_flow");
 }
+
+#[tokio::test]
+async fn test_procurement_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    // Create client type + client to satisfy multi-tenant refs (optional, but exercise them)
+    let create = r#"mutation { createProcurement(input: { name: "Pengadaan Test", budget: 5000000, status: Draft }) { id name } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createProcurement"]["id"].as_str().unwrap().to_string();
+
+    let list = r#"{ procurements { id name } }"#;
+    let l = schema.execute(list).await;
+    assert!(l.errors.is_empty(), "list errors: {:?}", l.errors);
+
+    let detail = format!(r#"{{ procurementDetail(id: "{id}") {{ id name }} }}"#);
+    let d = schema.execute(detail).await;
+    assert!(d.errors.is_empty(), "detail errors: {:?}", d.errors);
+
+    let docs = format!(r#"{{ procurementDocuments(procurementId: "{id}") {{ id }} }}"#);
+    let docs_r = schema.execute(docs).await;
+    assert!(docs_r.errors.is_empty(), "docs errors: {:?}", docs_r.errors);
+
+    let upd = format!(r#"mutation {{ updateProcurement(id: "{id}", input: {{ status: Active }}) {{ id status }} }}"#);
+    let u = schema.execute(upd).await;
+    assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
+
+    let del = format!(r#"mutation {{ deleteProcurement(id: "{id}") {{ id }} }}"#);
+    let d2 = schema.execute(del).await;
+    assert!(d2.errors.is_empty(), "delete errors: {:?}", d2.errors);
+    eprintln!("PASS: test_procurement_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_procurement_lookup_queries() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    for q in [
+        r#"{ clientTypes { id } }"#,
+        r#"{ clients { id } }"#,
+        r#"{ procurementTypes { id } }"#,
+        r#"{ procurementForms { id } }"#,
+        r#"{ officers { id } }"#,
+    ] {
+        let r = schema.execute(q).await;
+        assert!(r.errors.is_empty(), "query {q} errors: {:?}", r.errors);
+    }
+    eprintln!("PASS: test_procurement_lookup_queries");
+}
