@@ -189,3 +189,26 @@ fn test_updater_rest_check_update() {
     assert_eq!(res.status(), rocket::http::Status::NoContent);
     eprintln!("PASS: test_updater_rest_check_update");
 }
+
+#[test]
+fn test_root_and_playground() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        run_test_migrations(&s).await;
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+    let client = make_client(state);
+
+    // GET / redirects to playground (SeeOther 303)
+    let res = client.get("/").dispatch();
+    assert_eq!(res.status(), rocket::http::Status::SeeOther);
+
+    // GET /graphql (rank 2) serves the playground HTML
+    let res = client.get("/graphql").dispatch();
+    assert!(res.status() == rocket::http::Status::Ok);
+    let body = res.into_string().unwrap_or_default();
+    assert!(body.contains("graphql"), "playground should reference graphql");
+    eprintln!("PASS: test_root_and_playground");
+}

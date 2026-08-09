@@ -388,7 +388,7 @@ async fn test_procurement_subresources() {
     let ct = r#"mutation { createClientType(input: { name: "CT" }) { id } }"#;
     let r = schema.execute(ct).await;
     assert!(r.errors.is_empty(), "ct errors: {:?}", r.errors);
-    let ct_id = serde_json::to_value(&r.data).unwrap()["createClientType"]["id"].as_str().unwrap().to_string();
+    let _ct_id = serde_json::to_value(&r.data).unwrap()["createClientType"]["id"].as_str().unwrap().to_string();
 
     let client = r#"mutation { createClient(input: { name: "Client A" }) { id name } }"#;
     let r = schema.execute(client).await;
