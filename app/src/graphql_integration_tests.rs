@@ -609,3 +609,34 @@ async fn test_trash_graphql_flow() {
 
     eprintln!("PASS: test_trash_graphql_flow");
 }
+
+#[tokio::test]
+async fn test_company_contact_accessors() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state.clone());
+
+    // Seed a company + 3 contacts directly, then link them.
+    use sea_orm::*;
+    let backend = state.db.get_database_backend();
+    let company_id = uuid::Uuid::new_v4();
+    let email_id = uuid::Uuid::new_v4();
+    let phone_id = uuid::Uuid::new_v4();
+    let fax_id = uuid::Uuid::new_v4();
+    // Insert contacts FIRST (FK order), then the company referencing them.
+    for (id, typ) in [(email_id, "email"), (phone_id, "phone"), (fax_id, "fax")] {
+        state.db.execute(Statement::from_sql_and_values(backend,
+            "INSERT INTO contacts (id, censored, encrypted, type, created_at) VALUES ($1,$2,NULL,$3::contact_type,NOW())",
+            vec![id.into(), format!("{}@test.com", typ).into(), typ.into()])).await.unwrap();
+    }
+    state.db.execute(Statement::from_sql_and_values(backend,
+        "INSERT INTO companies (id, name, code, email_contact_id, phone_contact_id, fax_contact_id, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,NOW(),NOW())",
+        vec![company_id.into(), "Contact Co".into(), "CONTACT01".into(), email_id.into(), phone_id.into(), fax_id.into()])).await.unwrap();
+
+    // Query the company selecting email/phone/fax subfields.
+    let q = format!(r#"{{ company(id: "{company_id}") {{ id email {{ id }} phone {{ id }} fax {{ id }} }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "accessor errors: {:?}", r.errors);
+    eprintln!("PASS: test_company_contact_accessors");
+}
