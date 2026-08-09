@@ -92,7 +92,7 @@ async fn test_ticket_graphql_crud() {
     cleanup_tables(&state).await;
     let schema = build_schema(state);
 
-    let create = r#"mutation { createTicket(ticketData: { title: "Ticket Test" }) { id title } }"#;
+    let create = r#"mutation { createTicket(ticketData: { title: "Ticket Test" }) { id ticketNumber title description status priority companyId attachmentAssetIds createdBy } }"#;
     let res = schema.execute(create).await;
     assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
     let id = serde_json::to_value(&res.data).unwrap()["createTicket"]["id"].as_str().unwrap().to_string();

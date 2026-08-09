@@ -1,7 +1,7 @@
 //! Unit tests for ticket enum conversions and helpers.
 
 use crate::entity::enums::{TicketPriorityEnum, TicketStatusEnum};
-use crate::features::ticket::types::{TicketPriority, TicketStatus};
+use crate::features::ticket::types::{Ticket, TicketPriority, TicketStatus};
 
 #[test]
 fn test_ticket_status_as_and_from_str() {
@@ -38,4 +38,38 @@ fn test_ticket_status_enum_conversion() {
 fn test_ticket_priority_enum_conversion() {
     assert_eq!(TicketPriority::from(TicketPriorityEnum::Low), TicketPriority::Low);
     assert_eq!(TicketPriority::from(TicketPriorityEnum::Critical), TicketPriority::Critical);
+}
+
+#[test]
+fn test_ticket_pagination_trait() {
+    use crate::services::repository::Paginable;
+    use crate::features::ticket::types::TicketPagination;
+    let cols = TicketPagination::allowed_columns();
+    assert!(cols.contains(&"title"));
+    assert!(cols.contains(&"status"));
+    assert!(TicketPagination::base_select().contains("FROM tickets"));
+    assert_eq!(TicketPagination::default_sort(), ("created_at", true));
+    assert!(TicketPagination::enum_columns().contains(&"status"));
+}
+
+#[test]
+fn test_ticket_has_attachments() {
+    use crate::features::ticket::types::HasAttachments;
+    // Use a Ticket instance
+    let mut t = Ticket {
+        id: uuid::Uuid::new_v4(),
+        ticket_number: None,
+        title: "t".into(),
+        description: None,
+        status: TicketStatus::Open,
+        priority: TicketPriority::Low,
+        company_id: None,
+        attachment_asset_ids: vec![uuid::Uuid::new_v4()],
+        created_by: "x".into(),
+        created_at: Some(chrono::Utc::now()),
+        updated_at: Some(chrono::Utc::now()),
+    };
+    assert_eq!(t.attachment_ids().len(), 1);
+    t.set_attachment_ids(vec![]);
+    assert!(t.attachment_ids().is_empty());
 }
