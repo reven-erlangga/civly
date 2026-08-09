@@ -73,3 +73,28 @@ fn test_ticket_has_attachments() {
     t.set_attachment_ids(vec![]);
     assert!(t.attachment_ids().is_empty());
 }
+
+#[test]
+fn test_ticket_from_model() {
+    use crate::entity::enums::{TicketPriorityEnum, TicketStatusEnum};
+    let m = crate::entity::ticket::Model {
+        id: uuid::Uuid::new_v4(),
+        ticket_number: Some("TKT-1".into()),
+        title: "t".into(),
+        description: Some("d".into()),
+        status: TicketStatusEnum::Open,
+        priority: TicketPriorityEnum::High,
+        company_id: None,
+        attachment_asset_ids: vec![],
+        created_by: "x".into(),
+        created_at: chrono::Utc::now(),
+        updated_at: chrono::Utc::now(),
+    };
+    let t = Ticket::from(m);
+    assert_eq!(t.title, "t");
+    assert_eq!(t.ticket_number.as_deref(), Some("TKT-1"));
+    assert_eq!(t.status, TicketStatus::Open);
+    assert_eq!(t.priority, TicketPriority::High);
+    assert!(t.created_at.is_some());
+    assert!(t.updated_at.is_some());
+}
