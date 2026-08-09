@@ -397,6 +397,7 @@ async fn test_procurement_subresources() {
     let ptype = r#"mutation { createProcurementType(input: { name: "PT", codePrefix: "PR" }) { id } }"#;
     let r = schema.execute(ptype).await;
     assert!(r.errors.is_empty(), "ptype errors: {:?}", r.errors);
+    let ptype_id = serde_json::to_value(&r.data).unwrap()["createProcurementType"]["id"].as_str().unwrap().to_string();
 
     let officer = r#"mutation { createOfficer(input: { name: "Officer A", title: "Manager" }) { id name } }"#;
     let r = schema.execute(officer).await;
@@ -429,6 +430,16 @@ async fn test_procurement_subresources() {
     let q = format!(r#"{{ procurementActivities(procurementId: "{pid}") {{ id }} }}"#);
     let r = schema.execute(q).await;
     assert!(r.errors.is_empty(), "activities errors: {:?}", r.errors);
+
+    // Procurement form (covers ProcurementForm.schema() accessor)
+    let form = format!(r#"mutation {{ createProcurementForm(input: {{ name: "Form", procurementTypeId: "{ptype_id}", schema: {{ field: "x" }} }}) {{ id schema }} }}"#);
+    let r = schema.execute(form).await;
+    assert!(r.errors.is_empty(), "form errors: {:?}", r.errors);
+
+    // Officer with email + phone (covers Officer.email/phone accessors)
+    let officer2 = r#"mutation { createOfficer(input: { name: "Off2", email: "off2@test.com", phone: "0812" }) { id } }"#;
+    let r = schema.execute(officer2).await;
+    assert!(r.errors.is_empty(), "officer2 errors: {:?}", r.errors);
 
     // ComplexObject accessors: officer (+ email/phone contacts) + client
     let q = format!(r#"{{ procurementDetail(id: "{pid}") {{ id officer {{ id name email {{ id }} phone {{ id }} }} client {{ id name }} materials {{ name quantity unit }} milestones {{ name }} settings notes upcomingEventIds administrationDocumentIds }} }}"#);
