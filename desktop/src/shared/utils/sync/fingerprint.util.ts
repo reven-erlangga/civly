@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getAccessToken } from "./session.util";
 
 let cachedFingerprint: string | null = null;
 let fingerprintPromise: Promise<string> | null = null;
@@ -26,7 +25,9 @@ export async function getDeviceHeaders(): Promise<Record<string, string>> {
     const rawFp = await getDeviceFingerprint();
     const parts = rawFp.split(":");
 
-    const headers: Record<string, string> = {
+    // Device fingerprint headers only — used for per-device scoping of
+    // functional features (sticky notes, banner view tracking). No auth.
+    return {
         "X-Machine-UUID": parts[0] || "unknown-machine-uuid",
         "X-Motherboard-UUID": parts[1] || "unknown-motherboard-uuid",
         "X-CPU-ID": parts[2] || "unknown-cpu-id",
@@ -35,11 +36,4 @@ export async function getDeviceHeaders(): Promise<Record<string, string>> {
         "X-MAC-Address": parts[5] || "00:00:00:00:00:00",
         "X-App-Version": "1.0.0",
     };
-
-    const token = await getAccessToken();
-    if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-    }
-
-    return headers;
 }

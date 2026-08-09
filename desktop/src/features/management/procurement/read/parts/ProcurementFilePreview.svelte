@@ -1,0 +1,133 @@
+<script lang="ts">
+    import { fade } from "svelte/transition";
+import { Delete } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
+    import { projectsState, type ProjectFile } from "$lib/stores/projects.svelte";
+    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { highlightStore } from "$lib/stores/highlightStore.svelte";
+    import { uiState } from "$lib/stores/ui.svelte";
+    import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock.stores";
+    import { isValidPin } from "$lib/utils/crypto.util";
+    import Modal from "$lib/components/atoms/Modal.svelte";
+    import DocViewer from "../../../../content/doc-viewer/read/Index.svelte";
+    import { fetchDocuments } from "../../shared/services/document.service";
+    import type { ProcurementDocumentResult } from "../../shared/services/document.service";
+
+    let { tab } = $props<{ tab: { path: string } }>();
+
+    const params = $derived(new URLSearchParams(tab.path.includes("?") ? tab.path.split("?")[1] : ""));
+    const projectId = $derived(params.get("id"));
+    const fileName = $derived(params.get("previewFile"));
+    const project = $derived(projectsState.projects.find((p) => p.id === projectId));
+
+    // Remote (backend-synced) documents are resolved by name from the backend.
+    let remoteFiles = $state<ProjectFile[]>([]);
+
+    $effect(() => {
+        if (!projectId || !fileName || !uiState.isBackendConnected) return;
+        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        fetchDocuments(srv, projectId).then((docs: ProcurementDocumentResult[]) => {
+            remoteFiles = docs.map((d: ProcurementDocumentResult) => ({
+                name: d.documentName || d.url.split('/').pop() || "Document",
+                size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : "",
+                type: (d.documentName || d.url).split('.').pop()?.toUpperCase() || "DOC",
+                uploadedAt: d.createdAt ? d.createdAt.split('T')[0] : "",
+                url: d.url,
+            }));
+        }).catch(() => {});
+    });
+
+    const file = $derived(
+        (project?.files.find((f) => f.name === fileName)) ||
+        remoteFiles.find((f) => f.name === fileName) ||
+        null
+    );
+
+    // If the file was already unlocked this session, render its plaintext copy.
+    const unlockedCopy = $derived(
+      file && projectId && fileName ? getUnlockedFile(projectId, fileName) : null
+    );
+    const displayFile = $derived<ProjectFile | null>(unlockedCopy ?? file ?? null);
+
+    function goBack() {
+        if (projectId) tabsState.openTab(`procurement-${projectId}`, "Procurement", `/procurement?id=${projectId}`, "m-box");
+        else tabsState.openTab("procurement", "Procurement", "/procurement", "m-box");
+        tabsState.closeTab(tab.id);
+    }
+
+    let activeFileHighlights = $derived(
+        project && file ? highlightStore.highlights.filter(h => h.projectId === project.id && h.fileName === file.name) : []
+    );
+
+    // ---- PIN Check for encrypted file ---- //
+    let showPinPrompt = $state(false);
+    let pinEntry = $state("");
+    let pinError = $state("");
+    let decrypting = $state(false);
+
+    $effect(() => {
+        if (file && project && projectId) {
+            const isLocked = isFileLocked(file);
+            const alreadyUnlocked = getUnlockedFile(projectId, file.name);
+            if (isLocked && !alreadyUnlocked && !unlockedCopy) {
+                showPinPrompt = true;
+            }
+        }
+    });
+
+    async function verifyPin() {
+        if (!project || !file || !projectId) return;
+        const pin = pinEntry.trim();
+        if (!isValidPin(pin)) { pinError = "PIN harus 6 digit."; return; }
+        decrypting = true;
+        pinError = "";
+        try {
+            // Decrypt with the PIN; throws on wrong PIN (GCM auth failure).
+            await unlockFileAction(projectId, file, pin);
+            showPinPrompt = false;
+            pinEntry = "";
+        } catch (e) {
+            pinError = "PIN salah. Tidak dapat membuka berkas.";
+        } finally {
+            decrypting = false;
+        }
+    }
+</script>
+
+{#if displayFile && project}
+    <div class="flex flex-col w-full h-full overflow-hidden" in:fade={{ duration: 150 }}>
+        <!-- DocViewer -->
+        <DocViewer file={displayFile} projectId={projectId ?? ""} highlights={activeFileHighlights} onBack={goBack} />
+    </div>
+
+    <!-- PIN Prompt Modal -->
+    <Modal
+        bind:open={showPinPrompt}
+        title={t('procurement.pinTitle')}
+        maxWidth="340px"
+        onClose={() => { showPinPrompt = false; pinEntry = ""; pinError = ""; }}
+    >
+        {#snippet children()}
+            <div class="flex flex-col items-center gap-4">
+                <div class="flex gap-3">
+                    {#each Array(6) as _, i}
+                        <div class="w-[14px] h-[14px] rounded-full border-2 border-(--glass-border)" class:bg-(--accent)!={pinEntry[i]} class:border-(--accent)!={pinEntry[i]}></div>
+                    {/each}
+                </div>
+                {#if pinError}<p class="text-[calc(12px*var(--text-scale))] font-bold text-(--color-danger) m-0">{pinError}</p>{/if}
+                <div class="grid grid-cols-3 gap-2.5 w-full">
+                    {#each ["1","2","3","4","5","6","7","8","9"] as d}
+                        <button onclick={() => { if (pinEntry.length < 6) pinEntry += d; pinError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[calc(18px*var(--text-scale))] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">{d}</button>
+                    {/each}
+                    <button onclick={() => pinEntry = pinEntry.slice(0, -1)} aria-label={t('common.delete')} title={t('common.delete')} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-dim) font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors flex items-center justify-center">
+                        <Delete size={16} stroke-width={2.5} />
+                    </button>
+                    <button onclick={() => { if (pinEntry.length < 6) pinEntry += "0"; pinError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[calc(18px*var(--text-scale))] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">0</button>
+                    <button onclick={verifyPin} disabled={pinEntry.length !== 6 || decrypting} class="p-3 rounded-[12px] border-none bg-(--accent) text-white text-[calc(14px*var(--text-scale))] font-extrabold cursor-pointer disabled:opacity-30 hover:opacity-90 transition-opacity">{decrypting ? "..." : t('procurement.pinOpen')}</button>
+                </div>
+            </div>
+        {/snippet}
+    </Modal>
+{:else if project && fileName}
+    <div class="flex items-center justify-center h-full text-(--text-dim) font-bold text-[calc(14px*var(--text-scale))]">{t('procurement.fileNotFound')}</div>
+{/if}

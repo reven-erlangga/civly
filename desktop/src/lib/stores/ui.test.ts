@@ -34,8 +34,7 @@ class UIState {
   showEventDetail = false;
   showDayEvents = false;
   showDateSelector = false;
-  showActivation = false;
-  isActivated = false;
+  isBackendConnected = false;
   selectedItem: any = null;
   selectedDate: number | null = null;
   selectedMonth: number | null = null;
@@ -422,12 +421,8 @@ class UIState {
     this.showDateSelector = false;
   }
 
-  openActivation() {
-    this.showActivation = true;
-  }
-
-  closeActivation() {
-    this.showActivation = false;
+  setBackendConnected(connected: boolean) {
+    this.isBackendConnected = connected;
   }
 
   // ---- Drag methods ----
@@ -1354,16 +1349,16 @@ describe("UIState", () => {
     });
   });
 
-  describe("openActivation / closeActivation", () => {
-    it("openActivation sets showActivation to true", () => {
-      state.openActivation();
-      expect(state.showActivation).toBe(true);
+  describe("setBackendConnected", () => {
+    it("sets isBackendConnected to true", () => {
+      state.setBackendConnected(true);
+      expect(state.isBackendConnected).toBe(true);
     });
 
-    it("closeActivation sets showActivation to false", () => {
-      state.openActivation();
-      state.closeActivation();
-      expect(state.showActivation).toBe(false);
+    it("sets isBackendConnected to false", () => {
+      state.setBackendConnected(true);
+      state.setBackendConnected(false);
+      expect(state.isBackendConnected).toBe(false);
     });
   });
 

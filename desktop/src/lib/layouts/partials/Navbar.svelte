@@ -1,7 +1,7 @@
 <script lang="ts">
     import { tabsState } from "$lib/stores/tabs.svelte";
-    import { themeState } from "../../../features/core/theme/stores/theme.svelte";
-    import ThemeTogglePage from "../../../features/core/theme/pages/ThemeTogglePage.svelte";
+    import { themeState } from "../../../features/core/theme/apply/stores/theme.svelte";
+    import ThemeTogglePage from "../../../features/core/theme/apply/Index.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade, fly } from "svelte/transition";
     import Button from "$lib/components/atoms/Button.svelte";
@@ -9,14 +9,13 @@
         Bell,
         MoreHorizontal,
         FileText,
-        Shield,
         Trash2,
         Calendar,
     } from "@lucide/svelte";
-    import QuickCreateIndex from "../../../features/core/quick-create/Index.svelte";
-    import SearchInput from "../../../features/search/components/SearchInput.svelte";
-    import SearchToggle from "../../../features/search/components/SearchToggle.svelte";
-    import ActivityIndicator from "../../../features/core/activity-indicator/components/ActivityIndicator.svelte";
+    import QuickCreateIndex from "../../../features/core/quick-create/create/Index.svelte";
+    import SearchInput from "../../../features/search/query/parts/SearchInput.svelte";
+    import SearchToggle from "../../../features/search/query/parts/SearchToggle.svelte";
+    import ActivityIndicator from "../../../features/core/activity-indicator/read/parts/ActivityIndicator.svelte";
     import LanguageSelector from "$lib/components/atoms/LanguageSelector.svelte";
     import { t } from "$lib/utils/i18n";
 
@@ -47,7 +46,6 @@
     function buildMenuItems(): MenuItem[] {
         return [
             { labelKey: 'navbar.stickyNotes', icon: FileText, action: () => tabsState.openTab("notes", "Sticky Notes", "/notes", "m-edit") },
-            { labelKey: 'navbar.activation', icon: Shield, action: () => uiState.openActivation() },
             { labelKey: 'navbar.recycleBin', icon: Trash2, action: () => tabsState.openTab("trash", "Recycle Bin", "/trash", "m-trash") },
             { labelKey: 'navbar.events', icon: Calendar, action: () => tabsState.openTab("events", "Events", "/events", "m-calendar") },
         ];
@@ -99,7 +97,7 @@
                 variant="ghost"
                 onclick={item.action}
                 title={t(item.labelKey)}
-                class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] flex {item.condition?.() ? 'text-[#32d74b]' : ''}"
+                class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] flex {item.condition?.() ? 'text-(--color-success)' : ''}"
             >
                 <item.icon size="18" />
             </Button>
@@ -122,7 +120,7 @@
 
             {#if showMoreMenu}
                 <div
-                    class="absolute top-[calc(100%+12px)] right-0 w-[220px] p-2 z-[1000] flex flex-col gap-0.5 shadow-[0_15px_40px_rgba(0,0,0,0.08)] floating-glass"
+                    class="absolute top-[calc(100%+12px)] right-0 w-[220px] p-2 z-[1000] flex flex-col gap-0.5 shadow-(--shadow-elevation-xl) floating-glass"
                     in:fly={{ y: 8, duration: 250, opacity: 0 }}
                     out:fade={{ duration: 150 }}
                 >
@@ -134,7 +132,7 @@
                             class="w-full justify-start gap-3 py-2.5 px-3 rounded-lg border-none text-left text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-main)]"
                             onclick={() => { showMoreMenu = false; item.action(); }}
                         >
-                            <item.icon size="16" class="opacity-70 {item.condition?.() ? 'opacity-100 text-[#32d74b]' : ''}" />
+                            <item.icon size="16" class="opacity-70 {item.condition?.() ? 'opacity-100 text-(--color-success)' : ''}" />
                             <span>{t(item.labelKey)}</span>
                         </Button>
                     {/each}

@@ -31,8 +31,7 @@ class UIState {
     showEventDetail = $state(false);
     showDayEvents = $state(false);
     showDateSelector = $state(false);
-    showActivation = $state(false);
-    isActivated = $state(false);
+    isBackendConnected = $state(false);
     selectedItem = $state<any>(null);
     selectedDate = $state<number | null>(null);
     selectedMonth = $state<number | null>(null);
@@ -76,7 +75,7 @@ class UIState {
             this.serverUrl = savedServerUrl ?? "";
 
             // Server config is OPTIONAL & non-blocking. The app is usable offline
-            // without a server; online features (sync, activation, backup) simply
+            // without a server; online features (sync, backup) simply
             // stay inactive until the user configures a server via Settings.
             this.showServerConfigGate = false;
             this.showPermissionGate =
@@ -523,12 +522,8 @@ class UIState {
         this.showDateSelector = false;
     }
 
-    openActivation() {
-        this.showActivation = true;
-    }
-
-    closeActivation() {
-        this.showActivation = false;
+    setBackendConnected(connected: boolean) {
+        this.isBackendConnected = connected;
     }
 
     // DROP ZONE METHODS
