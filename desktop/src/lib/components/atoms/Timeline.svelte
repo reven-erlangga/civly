@@ -14,7 +14,7 @@
     }: { items?: TimelineItem[]; emptyText?: string } = $props();
 
     function indicatorColor(type: string): string {
-        const map: Record<string, string> = { success: "#34c759", warning: "#ff9500", error: "#ff3b30" };
+        const map: Record<string, string> = { success: "var(--color-success)", warning: "var(--color-warning)", error: "var(--color-danger)" };
         return map[type] || "var(--accent)";
     }
 </script>
@@ -31,15 +31,15 @@
                 </div>
                 <div class="flex-1 pb-5">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-[13px] font-extrabold text-(--text-main)">{item.title}</span>
-                        <span class="text-[11px] font-bold text-(--text-dim)">{item.date}</span>
+                        <span class="text-[calc(13px*var(--text-scale))] font-extrabold text-(--text-main)">{item.title}</span>
+                        <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim)">{item.date}</span>
                     </div>
-                    <p class="text-[12px] text-(--text-muted) leading-relaxed m-0 mt-1 text-justify">{item.description}</p>
-                    <span class="text-[11px] font-bold text-(--text-dim) mt-1 block">- {item.user}</span>
+                    <p class="text-[calc(12px*var(--text-scale))] text-(--text-muted) leading-relaxed m-0 mt-1 text-justify">{item.description}</p>
+                    <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim) mt-1 block">- {item.user}</span>
                 </div>
             </div>
         {/each}
     </div>
 {:else}
-    <div class="text-center py-8 text-(--text-dim) font-bold text-[13px]">{emptyText}</div>
+    <div class="text-center py-8 text-(--text-dim) font-bold text-[calc(13px*var(--text-scale))]">{emptyText}</div>
 {/if}

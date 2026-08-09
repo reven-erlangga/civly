@@ -30,13 +30,15 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["civly"]
+        "schemes": [
+          "civly"
+        ]
       }
     },
     "updater": {
-      "pubkey": "YOUR_MINISIGN_PUBKEY_HERE",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJCMzczMjc1NTg5OTMxMkEKUldRcU1abFlkVEkzSzFOQVB1Q3VPQ3hQZVBHdnlJTXVQc3lmcjY4UkFwdDlHdWNwdTdsTFQvR1gK",
       "endpoints": [
-        "https://your-backend-host/api/update/{{target}}/{{current_version}}"
+        "http://127.0.0.1:8080/api/update/{{target}}/{{current_version}}"
       ]
     }
   },
@@ -49,6 +51,10 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "10.15",
+      "infoPlist": "Info.plist"
+    }
   }
 }

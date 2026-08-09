@@ -1,13 +1,18 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
     import type { Snippet } from "svelte";
-import { ArrowLeft } from "@lucide/svelte";
+    import { ArrowLeft } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
+    import {
+        computeEffectiveLayout,
+        computeMaxWidth,
+        computeMargins,
+    } from "$lib/utils/layout.util";
 
     let {
         title = "",
         subtitle = "",
         showBack = false,
-        backLabel = "Kembali",
+        backLabel = t('common.back'),
         onBack = () => {},
         fullBleed = false,
         children,
@@ -34,44 +39,18 @@ import { ArrowLeft } from "@lucide/svelte";
         return () => window.removeEventListener("resize", onResize);
     });
 
-    // Force full layout on small viewports
-    let effectiveLayout = $derived(
-        fullBleed ? 'full' :
-        windowWidth < 768 ? 'full' :
-        windowWidth < 1024 && uiState.layout !== 'full' ? 'center' :
-        uiState.layout
-    );
+    // Force full layout on small viewports (shared with MainLayout)
+    let effectiveLayout = $derived(computeEffectiveLayout(windowWidth, fullBleed));
 
     // Responsive max-width that adapts to viewport
     // Use pixel values (not %) so CSS transitions can interpolate smoothly
-    let responsiveMaxWidth = $derived.by(() => {
-        if (fullBleed || effectiveLayout === 'full') return '9999px';
-        if (windowWidth >= 1400) return '960px';
-        if (windowWidth >= 1200) return '860px';
-        if (windowWidth >= 1024) return '780px';
-        if (windowWidth >= 900) return '700px';
-        return '9999px';
-    });
+    let responsiveMaxWidth = $derived(computeMaxWidth(windowWidth, fullBleed));
 
     // Compute responsive margin for left/center/right using calc() instead of auto
     // so CSS transitions can animate between values smoothly
-    let marginLeftStyle = $derived.by(() => {
-        if (fullBleed) return '0';
-        const mw = responsiveMaxWidth;
-        if (mw === '9999px') return '0';
-        if (effectiveLayout === 'center') return `calc(max(0px, (100% - ${mw}) / 2))`;
-        if (effectiveLayout === 'right') return `calc(max(0px, 100% - ${mw}))`;
-        return '0'; // left
-    });
-
-    let marginRightStyle = $derived.by(() => {
-        if (fullBleed) return '0';
-        const mw = responsiveMaxWidth;
-        if (mw === '9999px') return '0';
-        if (effectiveLayout === 'center') return `calc(max(0px, (100% - ${mw}) / 2))`;
-        if (effectiveLayout === 'left') return `calc(max(0px, 100% - ${mw}))`;
-        return '0'; // right
-    });
+    let margins = $derived(computeMargins(windowWidth, fullBleed));
+    let marginLeftStyle = $derived(margins.marginLeft);
+    let marginRightStyle = $derived(margins.marginRight);
 </script>
 
 <div
@@ -84,7 +63,7 @@ import { ArrowLeft } from "@lucide/svelte";
 >
     {#if showBack}
         <button
-            class="inline-flex items-center gap-[10px] px-[14px] py-[10px] rounded-[12px] border border-(--glass-border) bg-transparent text-(--text-main) font-extrabold text-[12px] whitespace-nowrap transition-[var(--transition)] hover:-translate-y-px hover:border-(--accent)/35 hover:bg-(--accent)/[0.08] hover:text-(--accent) mb-4"
+            class="inline-flex items-center gap-[10px] px-[14px] py-[10px] rounded-[12px] border border-(--glass-border) bg-transparent text-(--text-main) font-extrabold text-[calc(12px*var(--text-scale))] whitespace-nowrap transition-[var(--transition)] hover:-translate-y-px hover:border-(--accent)/35 hover:bg-(--accent)/[0.08] hover:text-(--accent) mb-4"
             onclick={onBack}
         >
             <ArrowLeft size={16} stroke-width={2.5} />
@@ -95,9 +74,9 @@ import { ArrowLeft } from "@lucide/svelte";
     {#if title}
         <div class="flex items-start justify-between gap-4 mb-[18px]">
             <div class="min-w-0">
-                <h1 class="text-[22px] font-extrabold text-(--text-main) tracking-tight m-0">{title}</h1>
+                <h1 class="text-[calc(22px*var(--text-scale))] font-extrabold text-(--text-main) tracking-tight m-0">{title}</h1>
                 {#if subtitle}
-                    <p class="text-[13px] text-(--text-dim) mt-1 m-0">{subtitle}</p>
+                    <p class="text-[calc(13px*var(--text-scale))] text-(--text-dim) mt-1 m-0">{subtitle}</p>
                 {/if}
             </div>
             {#if actions}

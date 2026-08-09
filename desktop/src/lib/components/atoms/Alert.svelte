@@ -46,7 +46,7 @@
 
 {#if visible && (message || title || children)}
     <div
-        class="relative flex items-start gap-3 p-4 rounded-xl border text-sm transition-all duration-200 {containerClasses[resolvedType]} {className}"
+        class="relative flex items-start gap-3 p-4 rounded-xl border text-[calc(14px*var(--text-scale))] transition-all duration-200 {containerClasses[resolvedType]} {className}"
         transition:slide={{ duration: 150 }}
         role="alert"
     >
@@ -64,7 +64,7 @@
 
         <div class="flex-1 min-w-0">
             {#if title}
-                <h5 class="m-0 font-extrabold text-sm leading-tight mb-1">{title}</h5>
+                <h5 class="m-0 font-extrabold text-[calc(14px*var(--text-scale))] leading-tight mb-1">{title}</h5>
             {/if}
             {#if message}
                 <p class="m-0 leading-relaxed font-medium">{message}</p>

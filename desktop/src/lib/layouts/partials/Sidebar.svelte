@@ -4,7 +4,7 @@
     import { fade } from "svelte/transition";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import { ExternalLink, Pencil, Layers } from "@lucide/svelte";
-    import ComputerSpecButton from "../../../features/analytics/computer-spec/Index.svelte";
+    import ComputerSpecButton from "../../../features/analytics/computer-spec/read/Index.svelte";
     import { t } from "$lib/utils/i18n";
 
     type NavItem = { id: string; name: string; icon: string; path: string };
@@ -109,6 +109,14 @@
     function closeContextMenu() {
         contextMenu.visible = false;
     }
+
+    function isNavActive(item: NavItem) {
+        if (tabsState.activeTabId === item.id) return true;
+        const active = tabsState.activeTab;
+        if (active && active.parentId === item.id) return true;
+        if (item.path !== "/" && active && active.path && item.path && active.path.startsWith(item.path)) return true;
+        return false;
+    }
 </script>
 
 <svelte:window
@@ -144,7 +152,7 @@
                         {#each section.items as item}
                             <button
                                 class="nav-item"
-                                class:active={tabsState.activeTabId === item.id}
+                                class:active={isNavActive(item)}
                                 onclick={() =>
                                     tabsState.openTab(
                                         item.id,
@@ -284,11 +292,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 8px 24px rgba(10, 132, 255, 0.4);
+        box-shadow: var(--shadow-accent-xl);
     }
     .logo-text {
         font-weight: 800;
-        font-size: 18px;
+        font-size: calc(18px*var(--text-scale));
         letter-spacing: -0.02em;
         color: var(--text-main);
     }
@@ -314,7 +322,7 @@
     .section-title {
         padding: 0 16px;
         margin-bottom: 4px;
-        font-size: 11px;
+        font-size: calc(11px*var(--text-scale));
         font-weight: 800;
         color: var(--text-dim);
         text-transform: uppercase;
@@ -335,7 +343,7 @@
         padding: 10px 16px;
         border-radius: 12px;
         color: var(--text-muted);
-        font-size: 14px;
+        font-size: calc(14px*var(--text-scale));
         font-weight: 600;
         text-align: left;
         transition: background-color 0.15s, color 0.15s, box-shadow 0.15s, padding 0.3s, justify-content 0.3s;
@@ -359,7 +367,7 @@
     .nav-item.active {
         background: var(--accent);
         color: #fff;
-        box-shadow: 0 8px 20px rgba(10, 132, 255, 0.3);
+        box-shadow: var(--shadow-accent-lg);
     }
 
     .sidebar-footer {

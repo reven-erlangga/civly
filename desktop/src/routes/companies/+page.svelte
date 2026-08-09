@@ -1,5 +1,5 @@
 <script lang="ts">
-    import CompanyPage from "../../features/management/company/pages/CompanyPage.svelte";
+    import CompanyPage from "../../features/management/company/read/Index.svelte";
 </script>
 
 <CompanyPage />

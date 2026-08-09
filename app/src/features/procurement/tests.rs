@@ -260,6 +260,10 @@ mod tests {
                 milestones: None,
                 priority: None,
                 officer_id: None,
+                officer_name: None,
+                officer_title: None,
+                officer_phone: None,
+                officer_email: None,
                 procurement_type_id: None,
                 procurement_form_id: None,
                 settings: None,
@@ -291,6 +295,10 @@ mod tests {
                 milestones: None,
                 priority: None,
                 officer_id: None,
+                officer_name: None,
+                officer_title: None,
+                officer_phone: None,
+                officer_email: None,
                 procurement_type_id: None,
                 procurement_form_id: None,
                 settings: None,
@@ -761,6 +769,8 @@ mod tests {
         )
         .await
         .expect("Failed to update milestone");
+        assert_eq!(ms_updated.progress, Some(75));
+        assert_eq!(ms_updated.status.as_deref(), Some("in_progress"));
 
         // 5. Add an asset — should log CREATE
         let _asset = ProcurementService::add_asset(

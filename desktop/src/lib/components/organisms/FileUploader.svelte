@@ -12,6 +12,8 @@
         type: string;
         uploadedAt?: string;
         isPinned?: boolean;
+        /** Remote document URL (backend-synced documents). */
+        url?: string;
     }
 
     let {
@@ -22,6 +24,9 @@
         onUpload = (_files: File[]) => {},
         onOpenFile = (_file: FileItem) => {},
         onTogglePin = (_file: FileItem) => {},
+        onShareFile = (_file: FileItem) => {},
+        onPrintFile = (_file: FileItem) => {},
+        onDeleteFile = (_file: FileItem) => {},
         title = "Dokumen & Berkas",
         class: className = "",
         accept = "",
@@ -34,6 +39,9 @@
         onUpload?: (files: File[]) => void;
         onOpenFile?: (file: FileItem) => void;
         onTogglePin?: (file: FileItem) => void;
+        onShareFile?: (file: FileItem) => void;
+        onPrintFile?: (file: FileItem) => void;
+        onDeleteFile?: (file: FileItem) => void;
         title?: string;
         class?: string;
         accept?: string;
@@ -59,7 +67,7 @@
 
 <Card class="flex flex-col gap-4 {className}">
     <div class="flex items-center justify-between">
-        <h3 class="text-[15px] font-extrabold text-(--text-main) m-0">{title} ({files.length})</h3>
+        <h3 class="text-[calc(15px*var(--text-scale))] font-extrabold text-(--text-main) m-0">{title} ({files.length})</h3>
     </div>
 
     <input
@@ -81,10 +89,10 @@
     >
         <DynamicIcon name="m-cloud" size={28} />
         {#if isUploading}
-            <span class="text-[13px] font-bold text-(--accent)">{uploadStatus || `${t('common.loading')} ${uploadProgress}%`}</span>
+            <span class="text-[calc(13px*var(--text-scale))] font-bold text-(--accent)">{uploadStatus || `${t('common.loading')} ${uploadProgress}%`}</span>
         {:else}
-            <span class="text-[13px] font-bold text-(--text-main)">{t('fileUploader.dropzone')}</span>
-            <span class="text-[11px] font-bold text-(--text-dim)">{t('fileUploader.supportedFormats')}</span>
+            <span class="text-[calc(13px*var(--text-scale))] font-bold text-(--text-main)">{t('fileUploader.dropzone')}</span>
+            <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim)">{t('fileUploader.supportedFormats')}</span>
         {/if}
     </div>
 
@@ -92,23 +100,41 @@
     <div class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1">
         {#each files as file (file.id || file.name)}
             <div class="flex items-center gap-3 p-3 rounded-[12px] bg-(--bg-card) hover:bg-white/5 transition-colors border border-(--glass-border)">
-                <span class="text-[11px] font-extrabold px-2 py-1 rounded-[6px] bg-(--accent)/10 text-(--accent)">{file.type}</span>
+                <span class="text-[calc(11px*var(--text-scale))] font-extrabold px-2 py-1 rounded-[6px] bg-(--accent)/10 text-(--accent)">{file.type}</span>
                 <div class="min-w-0 flex-1">
-                    <div class="text-[13px] font-bold text-(--text-main) truncate">{file.name}</div>
+                    <div class="text-[calc(13px*var(--text-scale))] font-bold text-(--text-main) truncate">{file.name}</div>
                     {#if file.size || file.uploadedAt}
-                        <div class="text-[11px] text-(--text-dim)">{file.size || ''} {file.uploadedAt ? `• ${file.uploadedAt}` : ''}</div>
+                        <div class="text-[calc(11px*var(--text-scale))] text-(--text-dim)">{file.size || ''} {file.uploadedAt ? `• ${file.uploadedAt}` : ''}</div>
                     {/if}
                 </div>
-                <div class="flex items-center gap-1">                        <Button variant="secondary" size="sm" onclick={() => onTogglePin(file)} title={file.isPinned ? t('fileUploader.unpin') || 'Unpin' : t('fileUploader.pin') || 'Pin'}>
-                        <DynamicIcon name={file.isPinned ? "m-lock" : "m-unlock"} size={14} />
+                <div class="flex items-center gap-1">
+                    {#if !file.url}
+                        <Button variant="secondary" size="sm" onclick={() => onTogglePin(file)} title={file.isPinned ? t('fileUploader.unpin') || 'Unpin' : t('fileUploader.pin') || 'Pin'}>
+                            <DynamicIcon name={file.isPinned ? "m-lock" : "m-unlock"} size={14} />
+                        </Button>
+                    {/if}
+                    <Button variant="ghost" size="sm" onclick={() => onShareFile(file)} title={t('common.share')}>
+                        <DynamicIcon name="m-share" size={14} />
+                    </Button>
+                    <Button variant="ghost" size="sm" onclick={() => onPrintFile(file)} title={t('common.print')}>
+                        <DynamicIcon name="m-print" size={14} />
                     </Button>
                     <Button variant="primary" size="sm" onclick={() => onOpenFile(file)} title={t('fileUploader.openFile')}>
                         <DynamicIcon name="m-file-pdf" size={14} />
                     </Button>
+                    <Button variant="ghost" size="sm" onclick={() => onDeleteFile(file)} title={t('common.delete')} class="text-(--color-danger) hover:bg-(--color-danger)/10">
+                        <DynamicIcon name="m-trash" size={14} />
+                    </Button>
                 </div>
             </div>
         {:else}
-            <div class="text-center py-6 text-(--text-dim) font-bold text-[13px]">{t('fileUploader.empty')}</div>
+            <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                <div class="w-11 h-11 rounded-2xl bg-(--accent-dim) text-(--accent) flex items-center justify-center">
+                    <DynamicIcon name="m-folder" size={22} />
+                </div>
+                <div class="text-[calc(13px*var(--text-scale))] font-bold text-(--text-main)">{t('fileUploader.empty')}</div>
+                <div class="text-[calc(11px*var(--text-scale))] font-semibold text-(--text-dim) max-w-[280px]">{t('fileUploader.emptyHint')}</div>
+            </div>
         {/each}
     </div>
 </Card>

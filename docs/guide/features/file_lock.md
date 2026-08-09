@@ -47,8 +47,8 @@ flowchart TD
 | `desktop/src/lib/utils/crypto.util.ts` | PBKDF2 key derivation, AES-GCM encrypt/decrypt, PIN hash & validation |
 | `desktop/src/lib/services/file-lock.service.ts` | `lockFile` / `unlockFile` / `verifyFilePin`, offline blob persistence |
 | `desktop/src/lib/stores/file-lock.stores.ts` | Session-scoped plaintext cache + lock actions |
-| `desktop/src/features/management/procurement/pages/ProcurementDetail.svelte` | Lock/unlock UI (6-digit PIN modal) |
-| `desktop/src/features/management/procurement/pages/ProcurementFilePreview.svelte` | PIN gate + decrypt before preview |
+| `desktop/src/features/management/procurement/read/parts/ProcurementDetail.svelte` | Lock/unlock UI (6-digit PIN modal) |
+| `desktop/src/features/management/procurement/read/parts/ProcurementFilePreview.svelte` | PIN gate + decrypt before preview |
 
 ## Testing
 

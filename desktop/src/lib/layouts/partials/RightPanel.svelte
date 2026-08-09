@@ -2,8 +2,8 @@
     import Expanded from "$lib/components/atoms/Expanded.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { Bell, Activity, RotateCw } from "@lucide/svelte";
-    import { activityState } from "../../../features/core/activity-indicator/stores/activity-indicator.stores.svelte";
-    import SyncHistoryModal from "../../../features/core/activity-indicator/components/SyncHistoryModal.svelte";
+    import { activityState } from "../../../features/core/activity-indicator/read/stores/activity-indicator.stores.svelte";
+    import SyncHistoryModal from "../../../features/core/activity-indicator/read/parts/SyncHistoryModal.svelte";
     import Properties from "$lib/components/molecules/Properties.svelte";
     import { t } from "$lib/utils/i18n";
 
@@ -74,7 +74,7 @@
                                 <div class="flex items-start gap-3 p-3 bg-(--bg-card) border border-(--glass-border) rounded-[10px] transition-all hover:bg-(--bg-window)">
                                     <span
                                         class="w-2 h-2 min-w-[8px] rounded-full mt-1"
-                                        style="background: {item.status === "synced" ? "#34c759" : item.status === "syncing" ? "var(--accent)" : item.status === "pending" ? "#ff9500" : "#ff3b30"}"
+                                        style="background: {item.status === "synced" ? "var(--color-success)" : item.status === "syncing" ? "var(--accent)" : item.status === "pending" ? "var(--color-warning)" : "var(--color-danger)"}"
                                     ></span>
                                     <div class="flex flex-col gap-0.5 min-w-0 flex-1">
                                         <span class="text-[calc(12px*var(--text-scale))] font-semibold text-(--text-main) truncate">{item.name}</span>
@@ -82,7 +82,7 @@
                                             {statusLabel(item.status)}
                                         </span>
                                         {#if item.error}
-                                            <span class="text-[calc(10px*var(--text-scale))] text-[#ff3b30] mt-0.5">{item.error}</span>
+                                            <span class="text-[calc(10px*var(--text-scale))] text-(--color-danger) mt-0.5">{item.error}</span>
                                         {/if}
                                     </div>
                                 </div>

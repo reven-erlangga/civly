@@ -3,8 +3,9 @@
  *
  * Import tokens from this single entry point:
  *
- *   import { colors, spacing, layout, typography, buttons, zIndex } from "$lib/guidelines";
+ *   import { tokens, colors, spacing, layout, typography, buttons, zIndex } from "$lib/guidelines";
  */
+export * from "./tokens";
 export * from "./colors";
 export * from "./spacing";
 export * from "./layout";

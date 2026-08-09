@@ -1,5 +1,16 @@
-# Upload Feature
+# Upload & Compression
 
+The Upload feature handles file attachments:
 
-The Upload feature generates secure ImageKit direct upload tokens, compresses large PDF files using base64 stream processing, and provides best-practice patterns for attaching uploaded files to entities like tickets.
+- Generates secure **ImageKit direct upload tokens** (REST `POST /api/upload`).
+- Compresses large **PDF files** using base64 stream processing.
+- Provides the pattern for attaching uploaded files to entities such as procurement documents and tickets.
 
+## Desktop Workflow
+
+1. In a procurement detail, drag files into the **Dokumen & Berkas** dropzone.
+2. Licensed: files upload to ImageKit via the backend; metadata (name, size, mime) is saved and the document URL is returned.
+3. The document list shows the file with open/share/print/delete actions.
+
+> [!IMPORTANT]
+> The upload endpoint has **no auth guard** — treat the token as the access control mechanism.

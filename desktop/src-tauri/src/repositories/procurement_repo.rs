@@ -17,8 +17,10 @@ impl LocalDb {
         conn.execute(
             "INSERT INTO procurements (
                 id, name, code, description, budget, deadline, notes, status, priority,
+                start_date, category, currency, location, progress,
+                service_provider, client_id,
                 client_name, officer_name, officer_title, officer_phone, officer_email, is_store
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 0)",
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, 0)",
             rusqlite::params![
                 id,
                 input.name,
@@ -29,6 +31,13 @@ impl LocalDb {
                 "",
                 "Draft",
                 input.priority.as_deref().unwrap_or("Medium"),
+                input.start_date.as_deref().unwrap_or(""),
+                input.category.as_deref().unwrap_or(""),
+                input.currency.as_deref().unwrap_or(""),
+                input.location.as_deref().unwrap_or(""),
+                input.progress.unwrap_or(0.0),
+                input.service_provider.as_deref().unwrap_or(""),
+                input.client_id.as_deref().unwrap_or(""),
                 "", // client_name placeholder or we can resolve it
                 input.officer_name.as_deref().unwrap_or(""),
                 input.officer_title.as_deref().unwrap_or(""),
@@ -54,6 +63,15 @@ impl LocalDb {
             status: "Draft".to_string(),
             priority: input.priority.clone().unwrap_or_else(|| "Medium".to_string()),
             notes: None,
+            service_provider: input.service_provider.clone(),
+            client_id: input.client_id.clone(),
+            procurement_type_id: None,
+            procurement_form_id: None,
+            start_date: input.start_date.clone(),
+            category: input.category.clone(),
+            currency: input.currency.clone(),
+            location: input.location.clone(),
+            progress: input.progress,
             officer,
             client: None,
             created_at: None,
@@ -65,12 +83,14 @@ impl LocalDb {
         let conn = self.conn.lock()?;
         let mut stmt = conn.prepare(
             "SELECT id, name, code, description, budget, deadline, notes, status, priority,
+                    start_date, category, currency, location, progress,
+                    service_provider, client_id, procurement_type_id, procurement_form_id,
                     client_name, officer_name, officer_title, officer_phone, officer_email,
                     is_store, created_at, updated_at FROM procurements ORDER BY created_at DESC"
         )?;
         
         let rows = stmt.query_map([], |row| {
-            let client_name: String = row.get(9)?;
+            let client_name: String = row.get(18)?;
             let client = if !client_name.is_empty() {
                 Some(ClientInfo {
                     id: "".to_string(),
@@ -80,10 +100,10 @@ impl LocalDb {
                 None
             };
 
-            let o_name: String = row.get(10)?;
-            let o_title: Option<String> = row.get(11)?;
-            let o_phone: Option<String> = row.get(12)?;
-            let o_email: Option<String> = row.get(13)?;
+            let o_name: String = row.get(19)?;
+            let o_title: Option<String> = row.get(20)?;
+            let o_phone: Option<String> = row.get(21)?;
+            let o_email: Option<String> = row.get(22)?;
             let officer = if !o_name.is_empty() {
                 Some(OfficerInfo {
                     name: o_name,
@@ -105,10 +125,19 @@ impl LocalDb {
                 notes: row.get(6)?,
                 status: row.get(7)?,
                 priority: row.get(8)?,
+                start_date: row.get(9)?,
+                category: row.get(10)?,
+                currency: row.get(11)?,
+                location: row.get(12)?,
+                progress: row.get(13)?,
+                service_provider: row.get(14)?,
+                client_id: row.get(15)?,
+                procurement_type_id: row.get(16)?,
+                procurement_form_id: row.get(17)?,
                 officer,
                 client,
-                created_at: row.get(15)?,
-                updated_at: row.get(16)?,
+                created_at: row.get(24)?,
+                updated_at: row.get(25)?,
             })
         })?;
 
@@ -123,12 +152,14 @@ impl LocalDb {
         let conn = self.conn.lock()?;
         let mut stmt = conn.prepare(
             "SELECT id, name, code, description, budget, deadline, notes, status, priority,
+                    start_date, category, currency, location, progress,
+                    service_provider, client_id, procurement_type_id, procurement_form_id,
                     client_name, officer_name, officer_title, officer_phone, officer_email,
                     is_store, created_at, updated_at FROM procurements WHERE id = ?1"
         )?;
 
         let mut rows = stmt.query_map(rusqlite::params![id], |row| {
-            let client_name: String = row.get(9)?;
+            let client_name: String = row.get(18)?;
             let client = if !client_name.is_empty() {
                 Some(ClientInfo {
                     id: "".to_string(),
@@ -138,10 +169,10 @@ impl LocalDb {
                 None
             };
 
-            let o_name: String = row.get(10)?;
-            let o_title: Option<String> = row.get(11)?;
-            let o_phone: Option<String> = row.get(12)?;
-            let o_email: Option<String> = row.get(13)?;
+            let o_name: String = row.get(19)?;
+            let o_title: Option<String> = row.get(20)?;
+            let o_phone: Option<String> = row.get(21)?;
+            let o_email: Option<String> = row.get(22)?;
             let officer = if !o_name.is_empty() {
                 Some(OfficerInfo {
                     name: o_name,
@@ -163,10 +194,19 @@ impl LocalDb {
                 notes: row.get(6)?,
                 status: row.get(7)?,
                 priority: row.get(8)?,
+                start_date: row.get(9)?,
+                category: row.get(10)?,
+                currency: row.get(11)?,
+                location: row.get(12)?,
+                progress: row.get(13)?,
+                service_provider: row.get(14)?,
+                client_id: row.get(15)?,
+                procurement_type_id: row.get(16)?,
+                procurement_form_id: row.get(17)?,
                 officer,
                 client,
-                created_at: row.get(15)?,
-                updated_at: row.get(16)?,
+                created_at: row.get(24)?,
+                updated_at: row.get(25)?,
             })
         })?;
 
@@ -187,13 +227,19 @@ impl LocalDb {
                 deadline = COALESCE(?4, deadline), 
                 priority = COALESCE(?5, priority), 
                 status = COALESCE(?6, status), 
-                officer_name = COALESCE(?7, officer_name), 
-                officer_title = COALESCE(?8, officer_title), 
-                officer_phone = COALESCE(?9, officer_phone), 
-                officer_email = COALESCE(?10, officer_email), 
-                notes = COALESCE(?11, notes),
+                start_date = COALESCE(?7, start_date), 
+                category = COALESCE(?8, category), 
+                currency = COALESCE(?9, currency), 
+                location = COALESCE(?10, location), 
+                progress = COALESCE(?11, progress), 
+                service_provider = COALESCE(?12, service_provider), 
+                officer_name = COALESCE(?13, officer_name), 
+                officer_title = COALESCE(?14, officer_title), 
+                officer_phone = COALESCE(?15, officer_phone), 
+                officer_email = COALESCE(?16, officer_email), 
+                notes = COALESCE(?17, notes),
                 updated_at = datetime('now') 
-             WHERE id = ?12",
+             WHERE id = ?18",
             rusqlite::params![
                 input.name,
                 input.description,
@@ -201,6 +247,12 @@ impl LocalDb {
                 input.deadline,
                 input.priority,
                 input.status,
+                input.start_date,
+                input.category,
+                input.currency,
+                input.location,
+                input.progress,
+                input.service_provider,
                 input.officer_name,
                 input.officer_title,
                 input.officer_phone,
@@ -231,6 +283,11 @@ impl LocalDb {
         let conn = self.conn.lock()?;
         
         let client_name = p.client.as_ref().map(|c| c.name.as_str()).unwrap_or("");
+        let client_id = p
+            .client_id
+            .as_deref()
+            .or_else(|| p.client.as_ref().map(|c| c.id.as_str()))
+            .unwrap_or("");
         let o_name = p.officer.as_ref().map(|o| o.name.as_str()).unwrap_or("");
         let o_title = p.officer.as_ref().and_then(|o| o.title.as_deref()).unwrap_or("");
         let o_phone = p.officer.as_ref().and_then(|o| o.phone.as_ref()).map(|c| c.censored.as_str()).unwrap_or("");
@@ -239,9 +296,11 @@ impl LocalDb {
         conn.execute(
             "INSERT OR REPLACE INTO procurements (
                 id, name, code, description, budget, deadline, notes, status, priority,
+                start_date, category, currency, location, progress,
+                service_provider, client_id, procurement_type_id, procurement_form_id,
                 client_name, officer_name, officer_title, officer_phone, officer_email,
                 is_store, created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 1, ?15, ?16)",
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, 1, ?24, ?25)",
             rusqlite::params![
                 p.id,
                 p.name,
@@ -252,6 +311,15 @@ impl LocalDb {
                 p.notes.as_deref().unwrap_or(""),
                 p.status,
                 p.priority,
+                p.start_date.as_deref().unwrap_or(""),
+                p.category.as_deref().unwrap_or(""),
+                p.currency.as_deref().unwrap_or(""),
+                p.location.as_deref().unwrap_or(""),
+                p.progress.unwrap_or(0.0),
+                p.service_provider.as_deref().unwrap_or(""),
+                client_id,
+                p.procurement_type_id.as_deref().unwrap_or(""),
+                p.procurement_form_id.as_deref().unwrap_or(""),
                 client_name,
                 o_name,
                 o_title,

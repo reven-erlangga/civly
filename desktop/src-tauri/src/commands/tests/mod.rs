@@ -17,7 +17,12 @@ fn test_company_commands_work() {
     let (cs, _ps, _db) = setup();
     let input = CreateCompanyPayload {
         name: "Cmd Co".into(), description: None, pic: None,
-        status: None, logo: None, locations: None,
+        status: None, logo: None,
+        code: None, full_address: None, website: None, industry: None,
+        city: None, country: None, tax_id: None,
+        province: None, postal_code: None, legal_entity: None,
+        founded_year: None, employees_count: None,
+        locations: None,
         contacts: Some(vec![CreateContactInput {
             contact_type: "email".into(), value: "cmd@test.com".into(),
             encrypt: None, censored: None,
@@ -48,6 +53,8 @@ fn test_procurement_commands_work() {
     let input = CreateProcurementPayload {
         name: "Cmd Project".into(), description: Some("desc".into()),
         budget: 100000.0, deadline: None, priority: Some("High".into()),
+        start_date: None, category: None, currency: None, location: None, progress: None,
+        service_provider: None, client_id: None,
         officer_name: Some("Budi".into()), officer_title: None,
         officer_phone: None, officer_email: None,
     };

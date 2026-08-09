@@ -16,7 +16,7 @@
     let {
         activities = [] as TimelineActivity[],
         title = "Aktivitas Terbaru",
-        emptyText = "Belum ada aktivitas.",
+        emptyText = "{t('timeline.empty')}",
         height = "360px",
         onRefresh = () => {},
         class: className = "",
@@ -32,10 +32,10 @@
 
 <Card class="flex flex-col gap-4 min-h-0 h-[360px] {className}">
     <div class="flex items-center justify-between shrink-0">
-        <h3 class="text-[15px] font-extrabold text-(--text-main) m-0">{title}</h3>
+        <h3 class="text-[calc(15px*var(--text-scale))] font-extrabold text-(--text-main) m-0">{title}</h3>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto pr-1">
+    <div class="flex-1 min-h-0 overflow-y-auto pr-1 mt-2">
         <Timeline items={activities} {emptyText} />
     </div>
 </Card>

@@ -84,18 +84,18 @@
         justify-content: center;
         border-radius: 30px;
         background: rgba(28, 28, 30, 0.9);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
         border: 1.5px dashed rgba(255,255,255,0.2);
         transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+        box-shadow: var(--shadow-elevation-overlay);
         color: #fff;
     }
 
     :global([data-theme="light"]) .drop-zone {
         background: rgba(255, 255, 255, 0.95);
         border-color: rgba(0,0,0,0.1);
-        box-shadow: 0 40px 80px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.05);
+        box-shadow: var(--shadow-elevation-overlay-hover);
         color: #000;
     }
 
@@ -130,7 +130,7 @@
         gap: 16px;
         color: inherit;
         font-weight: 800;
-        font-size: 16px;
+        font-size: calc(16px*var(--text-scale));
     }
 
     .icon-wiggle {
@@ -159,20 +159,20 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 22px;
+        font-size: calc(22px*var(--text-scale));
         font-weight: 900;
-        box-shadow: 0 8px 24px rgba(0, 122, 255, 0.3);
+        box-shadow: var(--shadow-accent-lg);
     }
 
     .meta { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-    .title { font-size: 17px; font-weight: 850; color: inherit; }
-    .subtitle { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+    .title { font-size: calc(17px*var(--text-scale)); font-weight: 850; color: inherit; }
+    .subtitle { font-size: calc(12px*var(--text-scale)); color: var(--text-dim); font-weight: 600; }
 
     .actions { display: flex; gap: 10px; }
     .btn-action {
         padding: 10px 18px;
         border-radius: 12px;
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
         font-weight: 750;
         border: none;
         background: rgba(255,255,255,0.05);
@@ -189,6 +189,6 @@
     :global([data-theme="light"]) .btn-action:hover { background: rgba(0,0,0,0.08); }
 
     .btn-action.primary { background: var(--accent); color: #fff; }
-    .btn-action.danger { color: #ff3b30; }
-    .btn-action.danger:hover { background: rgba(255, 59, 48, 0.1); }
+    .btn-action.danger { color: var(--color-danger); }
+    .btn-action.danger:hover { background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
 </style>

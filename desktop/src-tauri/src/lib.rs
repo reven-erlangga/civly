@@ -6,7 +6,70 @@ mod services;
 mod state;
 
 use state::app_state::AppState;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+
+/// Native menu bar (macOS File/Edit/View/Window/Help, and Windows/Linux equivalents).
+/// Menu clicks are forwarded to the webview via events (`menu:*`) so the Svelte
+/// frontend handles the actual actions (e.g. "Check for Updates…").
+#[cfg(desktop)]
+fn build_app_menu(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{
+        MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder,
+    };
+
+    let check_updates = MenuItemBuilder::with_id("check-updates", "Check for Updates…").build(app)?;
+    let toggle_sidebar = MenuItemBuilder::with_id("toggle-sidebar", "Toggle Sidebar").build(app)?;
+    let reload = MenuItemBuilder::with_id("reload", "Reload").build(app)?;
+
+    let file_menu = SubmenuBuilder::new(app, "File")
+        .item(&check_updates)
+        .separator()
+        .item(&PredefinedMenuItem::close_window(app, None)?)
+        .build()?;
+    let edit_menu = SubmenuBuilder::new(app, "Edit")
+        .item(&PredefinedMenuItem::undo(app, None)?)
+        .item(&PredefinedMenuItem::redo(app, None)?)
+        .separator()
+        .item(&PredefinedMenuItem::cut(app, None)?)
+        .item(&PredefinedMenuItem::copy(app, None)?)
+        .item(&PredefinedMenuItem::paste(app, None)?)
+        .item(&PredefinedMenuItem::select_all(app, None)?)
+        .build()?;
+    let view_menu = SubmenuBuilder::new(app, "View")
+        .item(&reload)
+        .item(&toggle_sidebar)
+        .build()?;
+    let window_menu = SubmenuBuilder::new(app, "Window")
+        .item(&PredefinedMenuItem::minimize(app, None)?)
+        .item(&PredefinedMenuItem::maximize(app, None)?)
+        .item(&PredefinedMenuItem::close_window(app, None)?)
+        .build()?;
+    let help_menu = SubmenuBuilder::new(app, "Help")
+        .item(&check_updates)
+        .build()?;
+
+    let menu = MenuBuilder::new(app)
+        .items(&[&file_menu, &edit_menu, &view_menu, &window_menu, &help_menu])
+        .build()?;
+    app.set_menu(menu)?;
+
+    app.on_menu_event(|app, event| match event.id().as_ref() {
+        "check-updates" => {
+            let _ = app.emit("menu:check-updates", ());
+        }
+        "toggle-sidebar" => {
+            let _ = app.emit("menu:toggle-sidebar", ());
+        }
+        "reload" => {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.eval("window.location.reload()");
+            }
+        }
+        _ => {}
+    });
+
+    Ok(())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -46,6 +109,9 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
             }
+
+            #[cfg(desktop)]
+            build_app_menu(app)?;
 
             Ok(())
         })

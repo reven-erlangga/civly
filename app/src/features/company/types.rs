@@ -16,7 +16,12 @@ pub struct Company {
     pub website: Option<String>,
     pub industry: Option<String>,
     pub city: Option<String>,
+    pub province: Option<String>,
     pub country: Option<String>,
+    pub postal_code: Option<String>,
+    pub legal_entity: Option<String>,
+    pub founded_year: Option<i32>,
+    pub employees_count: Option<i32>,
     pub status: Option<String>,
     pub description: Option<String>,
     pub logo: Option<String>,
@@ -38,7 +43,12 @@ impl From<company::Model> for Company {
             website: m.website,
             industry: m.industry,
             city: m.city,
+            province: m.province,
             country: m.country,
+            postal_code: m.postal_code,
+            legal_entity: m.legal_entity,
+            founded_year: m.founded_year,
+            employees_count: m.employees_count,
             status: m.status,
             description: m.description,
             logo: m.logo,
@@ -81,8 +91,23 @@ impl Company {
     async fn city(&self) -> Option<&str> {
         self.city.as_deref()
     }
+    async fn province(&self) -> Option<&str> {
+        self.province.as_deref()
+    }
     async fn country(&self) -> Option<&str> {
         self.country.as_deref()
+    }
+    async fn postal_code(&self) -> Option<&str> {
+        self.postal_code.as_deref()
+    }
+    async fn legal_entity(&self) -> Option<&str> {
+        self.legal_entity.as_deref()
+    }
+    async fn founded_year(&self) -> Option<i32> {
+        self.founded_year
+    }
+    async fn employees_count(&self) -> Option<i32> {
+        self.employees_count
     }
     async fn status(&self) -> Option<&str> {
         self.status.as_deref()
@@ -185,7 +210,12 @@ pub struct CreateCompanyInput {
     pub website: Option<String>,
     pub industry: Option<String>,
     pub city: Option<String>,
+    pub province: Option<String>,
     pub country: Option<String>,
+    pub postal_code: Option<String>,
+    pub legal_entity: Option<String>,
+    pub founded_year: Option<i32>,
+    pub employees_count: Option<i32>,
     pub status: Option<String>,
     pub description: Option<String>,
     pub logo: Option<String>,
@@ -204,7 +234,12 @@ pub struct UpdateCompanyInput {
     pub website: Option<String>,
     pub industry: Option<String>,
     pub city: Option<String>,
+    pub province: Option<String>,
     pub country: Option<String>,
+    pub postal_code: Option<String>,
+    pub legal_entity: Option<String>,
+    pub founded_year: Option<i32>,
+    pub employees_count: Option<i32>,
     pub status: Option<String>,
     pub description: Option<String>,
     pub logo: Option<String>,

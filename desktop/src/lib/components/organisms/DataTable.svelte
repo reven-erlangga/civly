@@ -45,7 +45,7 @@
 <Card class="flex flex-col gap-4 {className}">
     <!-- Header Controls -->
     <div class="flex items-center justify-between gap-4 flex-wrap">
-        <h3 class="text-[15px] font-extrabold text-(--text-main) m-0">{title} ({filteredData.length})</h3>
+        <h3 class="text-[calc(15px*var(--text-scale))] font-extrabold text-(--text-main) m-0">{title} ({filteredData.length})</h3>
         <div class="w-[220px]">
             <Input bind:value={searchQuery} placeholder={searchPlaceholder} />
         </div>
@@ -53,9 +53,9 @@
 
     <!-- Table Container -->
     <div class="w-full overflow-x-auto rounded-[12px] border border-(--glass-border)">
-        <table class="w-full border-collapse text-left text-[13px]">
+        <table class="w-full border-collapse text-left text-[calc(13px*var(--text-scale))]">
             <thead>
-                <tr class="bg-(--bg-card) border-b border-(--glass-border) text-(--text-dim) font-extrabold text-[11px] uppercase tracking-wider">
+                <tr class="bg-(--bg-card) border-b border-(--glass-border) text-(--text-dim) font-extrabold text-[calc(11px*var(--text-scale))] uppercase tracking-wider">
                     {#each columns as col}
                         <th class="px-4 py-3" style="text-align: {col.align || 'left'}; width: {col.width || 'auto'}">
                             {col.label}

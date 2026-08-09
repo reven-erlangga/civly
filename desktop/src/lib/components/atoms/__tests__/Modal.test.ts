@@ -64,7 +64,7 @@ describe("Modal", () => {
         render(Modal, {
             props: { open: true, title: "Test" },
         });
-        const closeButtons = screen.getAllByRole("button", { name: /close modal/i });
+        const closeButtons = screen.getAllByRole("button", { name: /tutup|close/i });
         // One is the backdrop overlay, the other is the X close button
         expect(closeButtons.length).toBeGreaterThanOrEqual(2);
     });
@@ -73,7 +73,7 @@ describe("Modal", () => {
         render(Modal, {
             props: { open: true, title: "Test", showCloseButton: false },
         });
-        const buttons = screen.getAllByRole("button", { name: /close modal/i });
+        const buttons = screen.getAllByRole("button", { name: /tutup|close/i });
         expect(buttons).toHaveLength(1); // only backdrop
     });
 
@@ -83,7 +83,7 @@ describe("Modal", () => {
             props: { open: true, title: "Test", onClose },
         });
         // The X close button is the second button with "Close modal" label
-        const closeButtons = screen.getAllByRole("button", { name: /close modal/i });
+        const closeButtons = screen.getAllByRole("button", { name: /tutup|close/i });
         const xButton = closeButtons[1];
         await fireEvent.click(xButton);
         expect(onClose).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe("Modal", () => {
         render(Modal, {
             props: { open: true, title: "Test", onClose, closeOnBackdrop: true },
         });
-        const backdrop = screen.getAllByRole("button", { name: /close modal/i })[0];
+        const backdrop = screen.getAllByRole("button", { name: /tutup|close/i })[0];
         await fireEvent.click(backdrop);
         expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -121,7 +121,7 @@ describe("Modal", () => {
         render(Modal, {
             props: { open: true, title: "Test", onClose, closeOnBackdrop: false },
         });
-        const backdrop = screen.getAllByRole("button", { name: /close modal/i })[0];
+        const backdrop = screen.getAllByRole("button", { name: /tutup|close/i })[0];
         await fireEvent.click(backdrop);
         expect(onClose).not.toHaveBeenCalled();
     });

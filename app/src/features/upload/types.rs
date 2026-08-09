@@ -8,6 +8,7 @@ pub struct Asset {
     pub file_path: String,
     pub file_size: i64,
     pub mime_type: String,
+    pub url: Option<String>,
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }

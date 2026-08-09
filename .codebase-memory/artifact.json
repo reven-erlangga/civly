@@ -1,0 +1,11 @@
+{
+    "schema_version": 2,
+    "commit": "e64acd2bec2d4fe330590702b4a10e2bba94947d",
+    "indexed_at": "2026-08-09T06:22:24Z",
+    "project": "Civly",
+    "nodes": 8603,
+    "edges": 18398,
+    "original_size": 14548992,
+    "compressed_size": 2935625,
+    "compression_level": 3
+}

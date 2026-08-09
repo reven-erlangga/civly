@@ -39,6 +39,18 @@ impl LocalDb {
                 pic TEXT DEFAULT '',
                 status TEXT DEFAULT 'active',
                 logo TEXT DEFAULT '',
+                code TEXT DEFAULT '',
+                full_address TEXT DEFAULT '',
+                website TEXT DEFAULT '',
+                industry TEXT DEFAULT '',
+                city TEXT DEFAULT '',
+                country TEXT DEFAULT '',
+                tax_id TEXT DEFAULT '',
+                province TEXT DEFAULT '',
+                postal_code TEXT DEFAULT '',
+                legal_entity TEXT DEFAULT '',
+                founded_year INTEGER,
+                employees_count INTEGER,
                 is_store INTEGER DEFAULT 0,
                 created_at TEXT DEFAULT (datetime('now')),
                 updated_at TEXT DEFAULT (datetime('now'))
@@ -86,6 +98,15 @@ impl LocalDb {
                 notes TEXT DEFAULT '',
                 status TEXT DEFAULT 'Draft',
                 priority TEXT DEFAULT 'Medium',
+                start_date TEXT DEFAULT '',
+                category TEXT DEFAULT '',
+                currency TEXT DEFAULT '',
+                location TEXT DEFAULT '',
+                progress REAL DEFAULT 0,
+                service_provider TEXT DEFAULT '',
+                client_id TEXT DEFAULT '',
+                procurement_type_id TEXT DEFAULT '',
+                procurement_form_id TEXT DEFAULT '',
                 client_name TEXT DEFAULT '',
                 officer_name TEXT DEFAULT '',
                 officer_title TEXT DEFAULT '',
@@ -130,6 +151,27 @@ impl LocalDb {
                 .expect("Migration failed");
         // ponytail: add is_store column for existing databases, ignore if already exists
         let _ = conn.execute_batch("ALTER TABLE companies ADD COLUMN is_store INTEGER DEFAULT 0;");
+        // Defensive migration: ensure all companies columns exist (older local DBs may lack them)
+        let company_cols: &[&str] = &[
+            "code TEXT DEFAULT ''",
+            "full_address TEXT DEFAULT ''",
+            "website TEXT DEFAULT ''",
+            "industry TEXT DEFAULT ''",
+            "city TEXT DEFAULT ''",
+            "country TEXT DEFAULT ''",
+            "tax_id TEXT DEFAULT ''",
+            "province TEXT DEFAULT ''",
+            "postal_code TEXT DEFAULT ''",
+            "legal_entity TEXT DEFAULT ''",
+            "founded_year INTEGER",
+            "employees_count INTEGER",
+        ];
+        for col in company_cols {
+            let _ = conn.execute_batch(&format!(
+                "ALTER TABLE companies ADD COLUMN {};",
+                col
+            ));
+        }
         // Defensive migration: ensure all procurements columns exist (older local DBs may lack them)
         let procurement_cols: &[&str] = &[
             "description TEXT DEFAULT ''",
@@ -138,6 +180,15 @@ impl LocalDb {
             "notes TEXT DEFAULT ''",
             "status TEXT DEFAULT 'Draft'",
             "priority TEXT DEFAULT 'Medium'",
+            "start_date TEXT DEFAULT ''",
+            "category TEXT DEFAULT ''",
+            "currency TEXT DEFAULT ''",
+            "location TEXT DEFAULT ''",
+            "progress REAL DEFAULT 0",
+            "service_provider TEXT DEFAULT ''",
+            "client_id TEXT DEFAULT ''",
+            "procurement_type_id TEXT DEFAULT ''",
+            "procurement_form_id TEXT DEFAULT ''",
             "client_name TEXT DEFAULT ''",
             "officer_name TEXT DEFAULT ''",
             "officer_title TEXT DEFAULT ''",
@@ -327,13 +378,13 @@ impl LocalDb {
         Ok(())
     }
 
-    pub fn mark_sticky_note_stored(&self, id: &str) -> Result<(), CommandError> {
-        let conn = self.conn.lock()?;
-        conn.execute(
-            "UPDATE sticky_notes SET is_store = 1 WHERE id = ?1",
-            rusqlite::params![id],
-        )?;
-        Ok(())
+    pub fn mark_sticky_note_stored(&self, id: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE sticky_notes SET is_store = 1 WHERE id = ?1",
+            rusqlite::params![id],
+        )?;
+        Ok(())
     }
 
     pub fn save_sticky_note_sync(&self, note: &StickyNote) -> Result<(), CommandError> {

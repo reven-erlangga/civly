@@ -31,8 +31,8 @@ class OnlineStatusTest {
     isOnline = true;
     lastSynced = "Never";
     isSyncing = false;
-    private localStorageStore: Record<string, string>;
-    private mockDispatch: ReturnType<typeof vi.fn>;
+    localStorageStore: Record<string, string>;
+    private mockDispatch: any;
     private triggerSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(

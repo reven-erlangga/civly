@@ -1,47 +1,31 @@
 <script lang="ts">
     import { tabsState } from "$lib/stores/tabs.svelte";
-    import { contextMenuState } from "../../../features/core/context-menu/stores/context-menu.stores.svelte";
+    import { contextMenuState } from "../../../features/core/context-menu/show/stores/context-menu.stores.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade } from "svelte/transition";
+    import { flip } from "svelte/animate";
     import { tick } from "svelte";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
-import { X } from "@lucide/svelte";
+import { X, Pin } from "@lucide/svelte";
 
     const tabRefs = new Map<string, HTMLElement>();
 
-    let draggedIndex = $state<number | null>(null);
-    let hoverIndex = $state<number | null>(null);
-
-    function handleDragStart(e: DragEvent, index: number) {
-        draggedIndex = index;
-        if (e.dataTransfer) {
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", index.toString());
-        }
+    interface DragState {
+        id: string;
+        pointerId: number;
+        startX: number;
+        startY: number;
+        offsetX: number;
+        offsetY: number;
+        width: number;
+        height: number;
+        active: boolean;
+        ghostX: number;
+        ghostY: number;
     }
 
-    function handleDragOver(e: DragEvent, index: number) {
-        e.preventDefault();
-    }
-
-    function handleDragEnter(e: DragEvent, index: number) {
-        e.preventDefault();
-        hoverIndex = index;
-    }
-
-    function handleDragEnd() {
-        draggedIndex = null;
-        hoverIndex = null;
-    }
-
-    function handleDrop(e: DragEvent, targetIndex: number) {
-        e.preventDefault();
-        if (draggedIndex !== null && draggedIndex !== targetIndex) {
-            tabsState.moveTab(draggedIndex, targetIndex);
-        }
-        draggedIndex = null;
-        hoverIndex = null;
-    }
+    let drag = $state<DragState | null>(null);
+    let suppressClick = false;
 
     function registerTab(node: HTMLElement, params: { id: string }) {
         tabRefs.set(params.id, node);
@@ -85,25 +69,93 @@ import { X } from "@lucide/svelte";
             }
         ]);
     }
+
+    // ── Pointer-based drag & drop ──
+    function onPointerDown(e: PointerEvent, tab: any) {
+        if (e.button !== 0) return;
+        if ((e.target as Element).closest(".close-tab-btn")) return;
+        const el = e.currentTarget as HTMLElement;
+        const rect = el.getBoundingClientRect();
+        drag = {
+            id: tab.id,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            offsetX: e.clientX - rect.left,
+            offsetY: e.clientY - rect.top,
+            width: rect.width,
+            height: rect.height,
+            active: false,
+            ghostX: e.clientX,
+            ghostY: e.clientY,
+        };
+        suppressClick = false;
+        // Listen on window so DOM reordering during drag doesn't cancel it.
+        window.addEventListener("pointermove", onWindowPointerMove);
+        window.addEventListener("pointerup", onWindowPointerUp);
+        window.addEventListener("pointercancel", onWindowPointerUp);
+    }
+
+    function getDropIndex(clientX: number): number {
+        const tabs = tabsState.tabs;
+        for (let i = 0; i < tabs.length; i++) {
+            const el = tabRefs.get(tabs[i].id);
+            if (!el) continue;
+            const rect = el.getBoundingClientRect();
+            if (clientX < rect.left + rect.width / 2) return i;
+        }
+        return tabs.length;
+    }
+
+    function onWindowPointerMove(e: PointerEvent) {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        e.preventDefault();
+        const d = drag;
+        const dx = e.clientX - d.startX;
+        const dy = e.clientY - d.startY;
+        if (!d.active && Math.hypot(dx, dy) < 6) return;
+        d.active = true;
+        suppressClick = true;
+        d.ghostX = e.clientX;
+        d.ghostY = e.clientY;
+
+        const fromIndex = tabsState.tabs.findIndex((t) => t.id === d.id);
+        if (fromIndex === -1) return;
+        const rawPos = getDropIndex(e.clientX);
+        let toIndex = rawPos;
+        if (rawPos > fromIndex) toIndex = rawPos - 1;
+        if (fromIndex !== toIndex && toIndex >= 0 && toIndex < tabsState.tabs.length) {
+            tabsState.moveTab(fromIndex, toIndex);
+        }
+    }
+
+    function onWindowPointerUp(e: PointerEvent) {
+        if (drag && e.pointerId !== drag.pointerId) return;
+        window.removeEventListener("pointermove", onWindowPointerMove);
+        window.removeEventListener("pointerup", onWindowPointerUp);
+        window.removeEventListener("pointercancel", onWindowPointerUp);
+        drag = null;
+    }
+
+    const draggedTab = $derived.by(() => {
+        const d = drag;
+        return d && d.active ? tabsState.tabs.find((t) => t.id === d.id) : null;
+    });
 </script>
 
 <div class="tab-strip" class:overlay-top={uiState.blockingOverlayActive}>
     <div class="tabs-scroll-area">
-        {#each tabsState.tabs as tab, index (tab.id)}
+        {#each tabsState.tabs as tab (tab.id)}
             <div 
                 class="tab-item" 
                 use:registerTab={{ id: tab.id }}
                 class:active={tabsState.activeTabId === tab.id}
                 class:pinned={tab.pinned}
-                class:dragging={draggedIndex === index}
-                class:drag-over={hoverIndex === index && draggedIndex !== index}
-                draggable="true"
-                ondragstart={(e) => handleDragStart(e, index)}
-                ondragover={(e) => handleDragOver(e, index)}
-                ondragenter={(e) => handleDragEnter(e, index)}
-                ondragend={handleDragEnd}
-                ondrop={(e) => handleDrop(e, index)}
-                onclick={() => tabsState.setActive(tab.id)}
+                class:dragging={drag?.active && drag.id === tab.id}
+                animate:flip={{ duration: 200, easing: (t) => t }}
+                draggable="false"
+                onpointerdown={(e) => onPointerDown(e, tab)}
+                onclick={() => { if (!suppressClick) tabsState.setActive(tab.id); suppressClick = false; }}
                 onmousedown={(e) => handleMiddleClick(tab.id, e)}
                 oncontextmenu={(e) => showTabMenu(e, tab)}
                 role="button"
@@ -112,7 +164,9 @@ import { X } from "@lucide/svelte";
             >
                 <!-- PIN INDICATOR -->
                 {#if tab.pinned}
-                    <div class="pin-dot" transition:fade={{ duration: 150 }}></div>
+                    <div class="pin-indicator" transition:fade={{ duration: 120 }}>
+                        <Pin size={10} stroke-width={3} />
+                    </div>
                 {/if}
 
                 <div class="tab-icon">
@@ -131,6 +185,20 @@ import { X } from "@lucide/svelte";
                 {/if}
             </div>
         {/each}
+
+        {#if drag?.active && draggedTab}
+            <div
+                class="drag-ghost"
+                style="width:{drag.width}px; height:{drag.height}px; transform: translate({drag.ghostX - drag.offsetX}px, {drag.ghostY - drag.offsetY}px);"
+            >
+                <div class="tab-icon">
+                    <DynamicIcon name={draggedTab.icon} size={14} />
+                </div>
+                {#if !draggedTab.pinned}
+                    <span class="ghost-title">{draggedTab.title}</span>
+                {/if}
+            </div>
+        {/if}
     </div>
 </div>
 
@@ -181,10 +249,13 @@ import { X } from "@lucide/svelte";
         border-bottom: 1px solid var(--glass-border);
         transition: all 0.2s ease;
         position: relative;
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
         font-weight: 600;
         flex-shrink: 0;
         cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
     }
 
     .tab-item.pinned {
@@ -214,35 +285,78 @@ import { X } from "@lucide/svelte";
     }
 
     .tab-item.dragging {
-        opacity: 0.4;
+        opacity: 0.35;
         background: var(--bg-app);
+        box-shadow: none;
     }
 
-    .tab-item.drag-over {
-        border-left: 2px solid var(--accent) !important;
-    }
-
-    /* PIN INDICATOR STYLE */
-    .pin-dot {
+    /* PIN INDICATOR — animated pop-in when tab is pinned */
+    .pin-indicator {
         position: absolute;
+        top: 3px;
+        right: 3px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 0 8px var(--accent);
+        animation: pin-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes pin-pop {
+        0% { transform: scale(0) rotate(-120deg); opacity: 0; }
+        60% { transform: scale(1.35) rotate(12deg); opacity: 1; }
+        100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .tab-item.active .pin-indicator {
         top: 4px;
         right: 4px;
-        width: 6px;
-        height: 6px;
-        background: var(--accent);
-        border-radius: 50%;
-        box-shadow: 0 0 8px var(--accent);
     }
 
-    .tab-item.active .pin-dot {
-        top: 6px;
-        right: 6px;
+    /* Animated collapse/expand when pinning */
+    .tab-item.pinned {
+        transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .tab-item:not(.pinned) {
+        transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .tab-icon { display: flex; align-items: center; opacity: 0.6; }
     .tab-item.active .tab-icon { color: var(--accent); opacity: 1; }
+    .tab-item.pinned .tab-icon { opacity: 1; color: var(--accent); }
 
     .tab-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Ghost element following the pointer while dragging */
+    .drag-ghost {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 999999;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        background: var(--bg-window);
+        color: var(--text-main);
+        font-size: calc(13px*var(--text-scale));
+        font-weight: 800;
+        border: 1px solid var(--accent);
+        border-radius: 12px;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+        opacity: 0.92;
+        will-change: transform;
+    }
+    .drag-ghost .tab-icon { color: var(--accent); opacity: 1; }
+    .ghost-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .close-tab-btn {
         width: 18px;
@@ -260,5 +374,5 @@ import { X } from "@lucide/svelte";
     }
 
     .tab-item:hover .close-tab-btn, .tab-item.active .close-tab-btn { opacity: 0.4; }
-    .close-tab-btn:hover { background: rgba(0, 0, 0, 0.08); opacity: 1; color: #ff3b30; }
+    .close-tab-btn:hover { background: rgba(0, 0, 0, 0.08); opacity: 1; color: var(--color-danger); }
 </style>

@@ -722,6 +722,58 @@ impl ProcurementService {
         Ok(officer)
     }
 
+    pub async fn update_officer(
+        state: &AppState,
+        officer_id: uuid::Uuid,
+        name: Option<String>,
+        title: Option<String>,
+        email: Option<String>,
+        phone: Option<String>,
+    ) -> FieldResult<Officer> {
+        let model = <OfficerRepository as BaseRepository>::find_by_id(state, officer_id)
+            .await?
+            .ok_or_else(|| async_graphql::Error::new("Officer not found"))?;
+        let old_model = model.clone();
+
+        let email_contact_id = match email {
+            Some(val) => {
+                ContactService::sync_contact_field(state, model.email_contact_id, Some(&val), ContactType::Email)
+                    .await?
+            }
+            None => model.email_contact_id,
+        };
+        let phone_contact_id = match phone {
+            Some(val) => {
+                ContactService::sync_contact_field(state, model.phone_contact_id, Some(&val), ContactType::Phone)
+                    .await?
+            }
+            None => model.phone_contact_id,
+        };
+
+        let am = officer::ActiveModel {
+            id: Set(officer_id),
+            name: Set(name.unwrap_or(model.name)),
+            title: Set(title.or(model.title)),
+            division: Set(model.division),
+            email_contact_id: Set(email_contact_id),
+            phone_contact_id: Set(phone_contact_id),
+            nip_identifier_id: Set(model.nip_identifier_id),
+            created_at: Set(model.created_at),
+        };
+
+        let model = <OfficerRepository as BaseRepository>::update(state, am).await?;
+        let officer: Officer = model.into();
+        let old_officer: Officer = old_model.into();
+        ActivityService::log_update(state, &old_officer, &officer).await.ok();
+        let _ = log_action_to_redis(
+            &state.redis_client,
+            &format!("Officer updated: {}", officer.name),
+        )
+        .await;
+
+        Ok(officer)
+    }
+
     pub async fn find_all_officers(state: &AppState) -> FieldResult<Vec<Officer>> {
         let models = <OfficerRepository as BaseRepository>::find_all(state).await?;
         Ok(models.into_iter().map(Into::into).collect())
@@ -982,7 +1034,39 @@ impl ProcurementService {
             Some(m) => m.into_iter().map(Into::into).collect(),
             None => existing.milestones.clone(),
         };
-        let officer_id = input.officer_id.or(existing.officer_id);
+        // Handle officer inline: update the existing officer when officer
+        // fields are provided, otherwise fall back to the given/existing id.
+        let officer_id = if input.officer_name.is_some() {
+            match existing.officer_id {
+                Some(oid) => {
+                    Some(
+                        Self::update_officer(
+                            state,
+                            oid,
+                            input.officer_name,
+                            input.officer_title,
+                            input.officer_email,
+                            input.officer_phone,
+                        )
+                        .await?
+                        .id,
+                    )
+                }
+                None => {
+                    let oi = super::types::CreateOfficerInput {
+                        name: input.officer_name.unwrap_or_default(),
+                        title: input.officer_title,
+                        division: None,
+                        email: input.officer_email,
+                        phone: input.officer_phone,
+                        nip: None,
+                    };
+                    Some(Self::create_officer(state, oi).await?.id)
+                }
+            }
+        } else {
+            input.officer_id.or(existing.officer_id)
+        };
 
         let priority = match input.priority {
             Some(p) => p,

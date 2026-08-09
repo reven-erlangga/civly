@@ -332,40 +332,9 @@ impl ActivityService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::redis::CacheClient;
-
-    fn get_db_url() -> String {
-        std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string())
-    }
-
-    fn get_redis_url() -> String {
-        std::env::var("REDIS_URL")
-            .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string())
-    }
 
     async fn get_test_state() -> Option<AppState> {
-        let db_url = get_db_url();
-        let db = sea_orm::Database::connect(&db_url).await.ok()?;
-        let redis_client = redis::Client::open(get_redis_url()).ok()?;
-        let cache = CacheClient::from_env();
-        let db_pool = sqlx::postgres::PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&db_url)
-            .await
-            .ok()?;
-        // Ensure schema exists (table created by migrations).
-        crate::run_migrations(&db_pool).await;
-        let mongo_client = mongodb::Client::with_uri_str("mongodb://admin:admin@127.0.0.1:27017")
-            .await
-            .ok()?;
-        Some(AppState {
-            redis_client,
-            cache,
-            db,
-            db_pool,
-            mongo_client,
-        })
+        crate::test_helpers::get_test_state().await
     }
 
     // Mock entity for testing

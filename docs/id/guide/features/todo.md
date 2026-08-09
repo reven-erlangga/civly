@@ -1,5 +1,12 @@
 # Fitur Todo
 
+Fitur Todo menyediakan operasi CRUD sederhana untuk tugas pribadi atau tim, disimpan dalam memori pada backend dengan idempotensi dan log audit bawaan.
 
-Fitur Todo menyediakan operasi CRUD sederhana untuk tugas pribadi atau tim. Data disimpan di dalam memori (in-memory) pada backend dan menawarkan operasi cepat, aman, dengan fitur idempotensi dan log audit bawaan.
+## Penggunaan
 
+- **Buat** todo dengan judul (dan detail opsional).
+- **Daftar** semua todo (dengan pencarian/filter bila tersedia).
+- **Perbarui / Hapus** item — setiap operasi idempoten dan tercatat.
+
+> [!NOTE]
+> Data Todo tersimpan di memori backend; memulai ulang backend akan menghapusnya. Gunakan fitur **Tugas (Milestone)** di desktop untuk pelacakan tugas persisten yang terkait pengadaan.

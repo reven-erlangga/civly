@@ -24,7 +24,7 @@
     {#if label}
         <label
             for={id}
-            class="text-[11px] font-extrabold text-[var(--text-dim)] uppercase tracking-wider"
+            class="text-[calc(11px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider"
             >{label}</label
         >
     {/if}
@@ -36,7 +36,7 @@
             {id}
             bind:value
             {onchange}
-            class="flex-1 bg-transparent border-none outline-none text-[var(--text-main)] text-[13px] font-semibold p-0 w-full appearance-none cursor-pointer pr-6"
+            class="flex-1 bg-transparent border-none outline-none text-[var(--text-main)] text-[calc(13px*var(--text-scale))] font-semibold p-0 w-full appearance-none cursor-pointer pr-6"
         >
             {#if children}
                 {@render children()}

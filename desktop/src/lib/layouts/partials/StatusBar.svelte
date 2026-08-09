@@ -11,13 +11,13 @@
 
     let BannerFeature = $state<any>(null);
     onMount(async () => {
-        const b = await import("../../../features/content/banner/pages/BannerFooter.svelte");
+        const b = await import("../../../features/content/banner/read/parts/BannerFooter.svelte");
         BannerFeature = b.default;
     });
 </script>
 
 <footer
-    class="h-12 flex items-center justify-between px-3 relative z-10 gap-3 text-[10px] text-[var(--text-dim)]"
+    class="h-12 flex items-center justify-between px-3 relative z-10 gap-3 text-[calc(10px*var(--text-scale))] text-[var(--text-dim)]"
     class:z-[999999]={uiState.blockingOverlayActive}
 >
     <!-- Left: online status + sync time -->
@@ -25,12 +25,12 @@
         <div class="flex items-center gap-1.5">
             <span
                 class="w-1.5 h-1.5 rounded-full"
-                class:bg-[#32d74b]={isOnline && !isSyncing}
-                class:shadow-[0_0_8px_rgba(50,215,75,0.6)]={isOnline && !isSyncing}
-                class:bg-[#ff453a]={!isOnline}
-                class:shadow-[0_0_8px_rgba(255,69,58,0.6)]={!isOnline}
-                class:bg-[#ff9f0a]={isSyncing}
-                class:shadow-[0_0_8px_rgba(255,159,10,0.6)]={isSyncing}
+                class:bg-(--color-success)={isOnline && !isSyncing}
+                class:shadow-[0_0_8px_color-mix(in_srgb,var(--color-success)_60%,transparent)]={isOnline && !isSyncing}
+                class:bg-(--color-danger)={!isOnline}
+                class:shadow-[0_0_8px_color-mix(in_srgb,var(--color-danger)_60%,transparent)]={!isOnline}
+                class:bg-(--color-warning)={isSyncing}
+                class:shadow-[0_0_8px_color-mix(in_srgb,var(--color-warning)_60%,transparent)]={isSyncing}
                 class:animate-pulse={isSyncing}
             ></span>
             <span>{isOnline ? (isSyncing ? t('statusBar.syncing') : t('statusBar.online')) : t('statusBar.offline')}</span>

@@ -13,6 +13,7 @@ fn row_to_asset(row: &sea_orm::QueryResult) -> Option<Asset> {
         file_path: row.try_get_by_index::<String>(2).ok()?,
         file_size: row.try_get_by_index::<i64>(3).ok()?,
         mime_type: row.try_get_by_index::<String>(4).ok()?,
+        url: None,
         created_at: row
             .try_get_by_index::<Option<chrono::DateTime<chrono::Utc>>>(5)
             .ok()?,
@@ -140,13 +141,17 @@ impl UploadService {
             .map_err(|e| async_graphql::Error::new(format!("ImageKit error: {}", e)))?;
 
         let file_size = file_bytes.len() as i64;
-        Self::create_asset(
+        let mut asset = Self::create_asset(
             state,
             &input.file_name,
             &resp.file_path,
             file_size,
             &input.mime_type,
         )
-        .await
+        .await?;
+        // Expose the public ImageKit URL so clients can store/display it
+        // (e.g. company logo) without reconstructing it from file_path.
+        asset.url = Some(resp.url.clone());
+        Ok(asset)
     }
 }

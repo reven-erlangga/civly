@@ -91,7 +91,12 @@ impl CompanyService {
             website: Set(input.website.clone()),
             industry: Set(input.industry.clone()),
             city: Set(input.city.clone()),
+            province: Set(input.province.clone()),
             country: Set(input.country.clone()),
+            postal_code: Set(input.postal_code.clone()),
+            legal_entity: Set(input.legal_entity.clone()),
+            founded_year: Set(input.founded_year),
+            employees_count: Set(input.employees_count),
             status: Set(input.status.clone().or(Some("active".to_string()))),
             description: Set(input.description.clone()),
             logo: Set(input.logo.clone()),
@@ -181,7 +186,12 @@ impl CompanyService {
         let website = input.website.clone().or(existing.website.clone());
         let industry = input.industry.clone().or(existing.industry.clone());
         let city = input.city.clone().or(existing.city.clone());
+        let province = input.province.clone().or(existing.province.clone());
         let country = input.country.clone().or(existing.country.clone());
+        let postal_code = input.postal_code.clone().or(existing.postal_code.clone());
+        let legal_entity = input.legal_entity.clone().or(existing.legal_entity.clone());
+        let founded_year = input.founded_year.or(existing.founded_year);
+        let employees_count = input.employees_count.or(existing.employees_count);
         let status = input.status.clone().or(existing.status.clone());
         let description = input.description.clone().or(existing.description.clone());
         let logo = input.logo.clone().or(existing.logo.clone());
@@ -197,7 +207,12 @@ impl CompanyService {
         active.website = Set(website);
         active.industry = Set(industry);
         active.city = Set(city);
+        active.province = Set(province);
         active.country = Set(country);
+        active.postal_code = Set(postal_code);
+        active.legal_entity = Set(legal_entity);
+        active.founded_year = Set(founded_year);
+        active.employees_count = Set(employees_count);
         active.status = Set(status);
         active.description = Set(description);
         active.logo = Set(logo);
@@ -243,7 +258,12 @@ mod tests {
             website: Some("https://e2etest.com".to_string()),
             industry: Some("Teknologi".to_string()),
             city: Some("Jakarta".to_string()),
+            province: Some("DKI Jakarta".to_string()),
             country: Some("Indonesia".to_string()),
+            postal_code: Some("12190".to_string()),
+            legal_entity: Some("PT".to_string()),
+            founded_year: Some(2018),
+            employees_count: Some(120),
             status: Some("active".to_string()),
             description: Some("Perusahaan uji".to_string()),
             logo: None,
@@ -277,7 +297,12 @@ mod tests {
             website: Some("https://e2e-updated.com".to_string()),
             industry: None,
             city: None,
+            province: Some("Jawa Barat".to_string()),
             country: None,
+            postal_code: None,
+            legal_entity: None,
+            founded_year: None,
+            employees_count: None,
             status: None,
             description: None,
             logo: None,

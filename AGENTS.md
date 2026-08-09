@@ -109,16 +109,23 @@ settings/             — preferences, trash
 ```
 
 ### Per-feature pattern (frontend)
+Features are organized **by action** (no `components/` or `pages/` folders):
 ```
-types/*.type.ts       — TypeScript interfaces
-graphql/*.graphql.ts  — GraphQL queries & mutations
-services/*.service.ts — API calls (Apollo + REST + local)
-stores/*.store.ts     — state management
-schemas/*.schema.ts   — Zod validation
-components/*.svelte   — UI components
-pages/*.svelte        — page/modal views
-Index.svelte          — feature entry
+<feature>/shared/        — used across actions: types, parts, schemas, cross-action services/stores
+<feature>/<action>/      — one folder per action (read/create/edit/remove, or per function:
+                           query/, activate/, heartbeat/, backup/, restore/, run/, apply/, update/, show/)
+    types/*.type.ts      — TypeScript interfaces
+    graphql/*.graphql.ts — GraphQL queries & mutations for this action
+    parts/*.svelte       — UI parts (was `components/`)
+    services/*.service.ts — API calls (Apollo + REST + local)
+    stores/*.store.ts    — state management
+    schemas/*.schema.ts  — Zod validation (form actions)
+    Index.svelte         — this action's page/entry (was `pages/`)
 ```
+- Shared create/edit form modals live once in `desktop/src/lib/components/molecules/<Feature>Modal.svelte`;
+  `create/Index.svelte` and `edit/Index.svelte` mount them with `mode="create"/"edit"`.
+- Form stores shared by create+edit live in `desktop/src/shared/stores/`.
+- Example: `features/management/company/{shared, read, create, edit, remove}`.
 
 ---
 

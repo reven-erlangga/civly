@@ -56,7 +56,7 @@
         box-shadow: 0 10px 30px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.05);
     }
 
-    .icon { font-size: 44px; }
-    .name { font-size: 14px; font-weight: 800; color: var(--text-main); }
-    .type { font-size: 10px; font-weight: 850; text-transform: uppercase; color: var(--text-dim); }
+    .icon { font-size: calc(44px*var(--text-scale)); }
+    .name { font-size: calc(14px*var(--text-scale)); font-weight: 800; color: var(--text-main); }
+    .type { font-size: calc(10px*var(--text-scale)); font-weight: 850; text-transform: uppercase; color: var(--text-dim); }
 </style>

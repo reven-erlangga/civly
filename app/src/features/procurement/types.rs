@@ -407,6 +407,10 @@ pub struct UpdateProcurementInput {
     pub milestones: Option<Vec<MilestoneInput>>,
     pub priority: Option<ProcurementPriority>,
     pub officer_id: Option<uuid::Uuid>,
+    pub officer_name: Option<String>,
+    pub officer_title: Option<String>,
+    pub officer_phone: Option<String>,
+    pub officer_email: Option<String>,
 
     // Multi-tenant additions
     pub procurement_type_id: Option<uuid::Uuid>,

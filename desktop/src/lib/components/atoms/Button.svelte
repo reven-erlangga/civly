@@ -32,13 +32,13 @@
         danger: "border-[var(--glass-border)] text-[var(--text-muted)] hover:bg-red-500/15 hover:border-red-500 hover:text-red-500",
         success: "border-[var(--glass-border)] text-[var(--text-muted)] hover:bg-emerald-500/15 hover:border-emerald-500 hover:text-emerald-500",
         ghost: "border-transparent text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-main)]",
-        pin: "!border-none !rounded-[12px] p-3 text-[18px] font-extrabold bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--accent)]/10"
+        pin: "!border-none !rounded-[12px] p-3 text-[calc(18px*var(--text-scale))] font-extrabold bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--accent)]/10"
     };
 
     const sizeClasses = {
-        sm: "h-[30px] min-w-[30px] px-2.5 text-[11px] rounded-md",
-        md: "h-[34px] min-w-[34px] px-3 text-[11.5px]",
-        lg: "h-[38px] min-w-[38px] px-4 text-[13px]",
+        sm: "h-[30px] min-w-[30px] px-2.5 text-[calc(11px*var(--text-scale))] rounded-md",
+        md: "h-[34px] min-w-[34px] px-3 text-[calc(11.5px*var(--text-scale))]",
+        lg: "h-[38px] min-w-[38px] px-4 text-[calc(13px*var(--text-scale))]",
     };
 </script>
 

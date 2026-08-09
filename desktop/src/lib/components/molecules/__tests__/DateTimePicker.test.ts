@@ -25,7 +25,7 @@ afterEach(() => cleanup());
 describe("DateTimePicker", () => {
   it("renders trigger button with default placeholder", () => {
     const { getByText } = render(DateTimePicker, { props: { mode: "date" } });
-    expect(getByText("Pilih tanggal/waktu...")).toBeTruthy();
+    expect(getByText(/Pilih/i)).toBeTruthy();
   });
 
   it("shows label when provided", () => {
@@ -76,8 +76,8 @@ describe("DateTimePicker", () => {
     await fireEvent.click(trigger);
     await tick();
 
-    // Navigation buttons exist in the dropdown
-    const buttons = container.querySelectorAll("button");
+    // Navigation buttons exist in the dropdown (ported to document.body)
+    const buttons = document.body.querySelectorAll("button");
     expect(buttons.length).toBeGreaterThanOrEqual(3); // trigger + prev + next
   });
 
@@ -120,7 +120,7 @@ describe("DateTimePicker", () => {
     await fireEvent.click(trigger);
     await tick();
 
-    const timeInput = container.querySelector('input[type="time"]');
+    const timeInput = document.body.querySelector('input[type="time"]');
     expect(timeInput).toBeTruthy();
   });
 

@@ -9,7 +9,10 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    // Allows `.ts` import specifiers — required by `scripts/tokens-sync.mjs`,
+    // which runs `tokens.ts` directly under Node's native type stripping.
+    "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.d.ts", "src/**/*.js", "src/**/*.ts", "src/**/*.svelte"],
   // If you want to overwrite includes/excludes, make sure to copy over the relevant includes/excludes

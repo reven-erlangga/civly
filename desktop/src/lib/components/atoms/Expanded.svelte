@@ -92,14 +92,14 @@
     .expanded-title {
         margin: 0;
         color: var(--text-main);
-        font-size: 15px;
+        font-size: calc(15px*var(--text-scale));
         font-weight: 700;
         letter-spacing: -0.01em;
     }
 
     .expanded-subtitle {
         margin-top: 2px;
-        font-size: 11px;
+        font-size: calc(11px*var(--text-scale));
         color: var(--text-dim);
     }
 

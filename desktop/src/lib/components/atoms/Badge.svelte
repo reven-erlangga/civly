@@ -26,7 +26,7 @@
 </script>
 
 <span
-    class="inline-flex items-center px-3 py-1 rounded text-[10px] font-extrabold uppercase tracking-wide transition-all duration-200 {variantClasses[
+    class="inline-flex items-center px-3 py-1 rounded text-[calc(10px*var(--text-scale))] font-extrabold uppercase tracking-wide transition-all duration-200 {variantClasses[
         variant
     ]} {className}"
 >

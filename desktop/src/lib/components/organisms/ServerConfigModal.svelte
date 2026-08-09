@@ -107,7 +107,7 @@
 
     .icon-server {
         color: var(--accent);
-        background: var(--accent-dim, rgba(10, 132, 255, 0.12));
+        background: var(--accent-dim);
         width: 44px;
         height: 44px;
         border-radius: 12px;
@@ -118,14 +118,14 @@
     }
 
     h3 {
-        font-size: 18px;
+        font-size: calc(18px*var(--text-scale));
         font-weight: 850;
         color: var(--text-main);
         letter-spacing: -0.02em;
     }
 
     p {
-        font-size: 12.5px;
+        font-size: calc(12.5px*var(--text-scale));
         font-weight: 650;
         color: var(--text-dim);
         line-height: 1.5;
@@ -145,7 +145,7 @@
     }
 
     .form-field label {
-        font-size: 11px;
+        font-size: calc(11px*var(--text-scale));
         font-weight: 800;
         color: var(--text-dim);
         text-transform: uppercase;
@@ -171,13 +171,13 @@
         border: none;
         outline: none;
         color: var(--text-main);
-        font-size: 13.5px;
+        font-size: calc(13.5px*var(--text-scale));
         width: 100%;
         font-weight: 600;
     }
 
     .tip {
-        font-size: 11px;
+        font-size: calc(11px*var(--text-scale));
         color: var(--text-dim);
         font-weight: 500;
     }
@@ -185,10 +185,10 @@
     .error-box {
         padding: 12px;
         border-radius: 14px;
-        background: rgba(255, 69, 58, 0.08);
-        border: 1px solid rgba(255, 69, 58, 0.18);
-        color: #ff453a;
-        font-size: 12px;
+        background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+        border: 1px solid color-mix(in srgb, var(--color-danger) 18%, transparent);
+        color: var(--color-danger);
+        font-size: calc(12px*var(--text-scale));
         font-weight: 700;
         line-height: 1.4;
     }
@@ -204,13 +204,13 @@
         color: white;
         border-radius: var(--radius-md);
         padding: 12px 20px;
-        font-size: 13.5px;
+        font-size: calc(13.5px*var(--text-scale));
         font-weight: 750;
         display: flex;
         align-items: center;
         gap: 8px;
         transition: all 0.2s;
-        box-shadow: 0 4px 12px rgba(10, 132, 255, 0.2);
+        box-shadow: var(--shadow-accent-sm);
     }
 
     .btn-primary:hover {
@@ -223,7 +223,7 @@
         color: var(--text-dim);
         border-radius: var(--radius-md);
         padding: 12px 16px;
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
         font-weight: 650;
         border: 1px solid var(--glass-border);
         transition: all 0.2s;

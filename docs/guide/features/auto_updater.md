@@ -103,7 +103,7 @@ flowchart LR
 | File | Role |
 |------|------|
 | `stores/updater.stores.ts` | Store: `checkForUpdates`, `downloadAndInstall`, status state machine |
-| `components/UpdateChecker.svelte` | Navbar badge + modal for available / downloading / installing states |
+| `features/core/updater/update/Index.svelte` (UpdateChecker) | Navbar badge + modal for available / downloading / installing states |
 
 The `UpdateChecker` component auto-checks on app launch, shows a "Update available" badge when a new version is found, and opens a modal to download & install. Progress is shown during download, and the app relaunches after install.
 

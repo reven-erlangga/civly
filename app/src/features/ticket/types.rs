@@ -188,12 +188,12 @@ impl Ticket {
         let state = ctx.data::<crate::AppState>()?;
         use sea_orm::*;
         let db_backend = state.db.get_database_backend();
-        let ids_val: serde_json::Value =
-            serde_json::to_value(&self.attachment_asset_ids).unwrap_or_default();
+        let uuid_strs: Vec<String> = self.attachment_asset_ids.iter().map(|id| id.to_string()).collect();
+        let array_str = format!("{{{}}}", uuid_strs.join(","));
         let stmt = Statement::from_sql_and_values(
             db_backend,
-            "SELECT id, name, file_path, file_size, mime_type, created_at FROM assets WHERE id = ANY($1)",
-            [ids_val.into()],
+            "SELECT id, name, file_path, file_size, mime_type, created_at FROM assets WHERE id = ANY($1::uuid[])",
+            [array_str.into()],
         );
         let rows = state.db.query_all(stmt).await?;
         let attachments = rows
@@ -326,5 +326,48 @@ impl HasAttachments for Ticket {
 
     fn set_attachment_ids(&mut self, ids: Vec<uuid::Uuid>) {
         self.attachment_asset_ids = ids;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn has_attachments_add_remove() {
+        let mut t = Ticket {
+            id: uuid::Uuid::new_v4(),
+            ticket_number: None,
+            title: "T".into(),
+            description: None,
+            status: TicketStatus::Open,
+            priority: TicketPriority::Low,
+            company_id: None,
+            attachment_asset_ids: vec![],
+            created_by: "me".into(),
+            created_at: None,
+            updated_at: None,
+        };
+        let a = uuid::Uuid::new_v4();
+        let b = uuid::Uuid::new_v4();
+
+        assert!(t.attachment_ids().is_empty());
+
+        // add
+        t.add_attachment(a);
+        t.add_attachment(b);
+        assert_eq!(t.attachment_ids().len(), 2);
+
+        // add duplicate -> no-op
+        t.add_attachment(a);
+        assert_eq!(t.attachment_ids().len(), 2);
+
+        // remove
+        t.remove_attachment(&a);
+        assert_eq!(t.attachment_ids(), &[b]);
+
+        // set
+        t.set_attachment_ids(vec![a, b]);
+        assert_eq!(t.attachment_ids().len(), 2);
     }
 }

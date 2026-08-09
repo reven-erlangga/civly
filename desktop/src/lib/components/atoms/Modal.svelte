@@ -27,6 +27,7 @@
     import { cubicIn, cubicOut } from "svelte/easing";
     import { onDestroy } from "svelte";
     import type { Snippet } from "svelte";
+    import { t } from "$lib/utils/i18n";
 import { X } from "@lucide/svelte";
 
     function portal(node: HTMLElement) {
@@ -128,14 +129,14 @@ import { X } from "@lucide/svelte";
             class="absolute inset-0 z-10 size-full cursor-default border-none bg-black/36 backdrop-blur-(--modal-overlay-blur)"
             transition:fade={{ duration: 100 }}
             onclick={handleOverlayClick}
-            aria-label="Close modal"
+            aria-label={t('common.close')}
         ></button>
         <div
-            class="floating-glass relative z-20 w-full will-change-[transform,opacity] origin-center"
+            class="floating-glass relative z-20 w-full flex flex-col overflow-hidden will-change-[transform,opacity] origin-center"
             class:translate-z-0={true}
             class:contain-[layout_paint_style]={true}
             class:w-full={!!maxWidth}
-            style="padding: {panelPadding}; {maxWidth ? `max-width:${maxWidth};` : ''}"
+            style="padding: {panelPadding}; max-height: calc(100vh - 48px); {maxWidth ? `max-width:${maxWidth};` : ''}"
             role="dialog"
             aria-modal={isTopModal ? "true" : "false"}
             aria-hidden={!isTopModal}
@@ -143,14 +144,14 @@ import { X } from "@lucide/svelte";
             onclick={(event) => event.stopPropagation()}
         >
             {#if header || title || showCloseButton}
-                <div class="flex items-start justify-between gap-4 mb-8">
+                <div class="flex items-start justify-between gap-4 mb-8 shrink-0">
                     <div class="min-w-0 flex-1">
                         {#if header}
                             {@render header()}
                         {:else if title}
-                            <h2 class="m-0 text-xl font-extrabold tracking-tight leading-tight">{title}</h2>
+                            <h2 class="m-0 text-[calc(20px*var(--text-scale))] font-extrabold tracking-tight leading-tight">{title}</h2>
                             {#if subtitle}
-                                <p class="m-0 text-sm font-medium leading-normal text-(--text-dim)">{subtitle}</p>
+                                <p class="m-0 text-[calc(14px*var(--text-scale))] font-medium leading-normal text-(--text-dim)">{subtitle}</p>
                             {/if}
                         {/if}
                     </div>
@@ -160,7 +161,7 @@ import { X } from "@lucide/svelte";
                             class="shrink-0 flex items-center justify-center w-[34px] h-[34px] rounded-xl text-(--text-dim) hover:bg-(--bg-card) hover:text-(--text-main) transition-[var(--transition)]"
                             type="button"
                             onclick={onClose}
-                            aria-label="Close modal"
+                            aria-label={t('common.close')}
                         >
                             <X size={18} />
                         </button>
@@ -168,7 +169,10 @@ import { X } from "@lucide/svelte";
                 </div>
             {/if}
 
-            <div class="flex flex-col min-w-0">
+            <!-- .modal-scroll uses horizontal padding so focus glows
+                 (box-shadow) of full-width inputs stay inside the scroll
+                 container instead of being clipped at its edges. -->
+            <div class="flex flex-col min-w-0 min-h-0 flex-1 overflow-y-auto modal-scroll">
                 {@render children?.()}
             </div>
         </div>

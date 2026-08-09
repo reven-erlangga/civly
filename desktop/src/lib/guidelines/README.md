@@ -8,13 +8,27 @@ and consistent across every feature.
 
 | File | Purpose |
 |---|---|
-| `colors.ts` | Color palette (mirrors CSS variables in `styles/app.css`) |
+| `tokens.ts` | **Single source of truth for CSS variables** (`var(--…)`) — dark + light themes. Regenerates `styles/tokens.css` via `pnpm tokens:sync` |
+| `colors.ts` | Color palette (source of color values consumed by `tokens.ts`) |
 | `spacing.ts` | 4px grid spacing scale |
 | `layout.ts` | Navbar / right-panel / content padding / breakpoints |
 | `typography.ts` | Font family, base sizes, weights |
 | `buttons.ts` | Button variants & sizes (mirrors `atoms/Button.svelte`) |
 | `zIndex.ts` | Stacking-order scale |
 | `index.ts` | Barrel export — import everything from here |
+
+## CSS Tokens (single source of truth)
+
+All CSS custom properties live in `tokens.ts` (colors imported from
+`colors.ts`). `pnpm tokens:sync` generates `src/lib/styles/tokens.css` from
+it, and `src/lib/styles/app.css` imports that file.
+
+- **Edit a token** → change it in `tokens.ts`, then run `pnpm tokens:sync`.
+- The script also runs automatically via `predev` / `prebuild` (so `pnpm dev`,
+  `pnpm build`, `pnpm tauri dev`, and `pnpm tauri build` always regenerate).
+- `tokens.css` is generated — never edit it directly.
+- Markup still uses `var(--accent)` / `bg-(--accent)` etc. so theming stays
+  reactive; `tokens.ts` is only the source of their values.
 
 ## Usage
 
@@ -58,15 +72,27 @@ import { t } from "$lib/utils/i18n";
 
 ## Feature Slice Pattern
 
-Each feature under `src/features/<domain>/<feature>/` follows:
+Each feature under `src/features/<domain>/<feature>/` is organized **by action**.
+CRUD features use `shared/ read/ create/ edit/ remove/`; non-CRUD features use
+`shared/` plus action folders that match their function (e.g. `query/`, `activate/`,
+`backup/`, `restore/`, `run/`).
 
 ```
+shared/   — used across actions: types, parts, schemas, cross-action services/stores
 types/    — TypeScript interfaces
-graphql/  — GraphQL queries & mutations
-services/ — API / sync calls
-stores/   — state management
-schemas/  — Zod validation
-components/*.svelte — UI components
-pages/*.svelte      — page/modal views
-Index.svelte        — feature entry
+graphql/  — GraphQL queries & mutations for this action
+parts/    — UI parts (previously `components/`) for this action
+services/ — API / sync calls for this action
+stores/   — state management for this action
+schemas/  — Zod validation (form actions)
+Index.svelte — this action's page/entry (previously under `pages/`)
 ```
+
+- **No `pages/` or `components/` folders** inside features — every action is
+declared by its own folder with an `Index.svelte` entry.
+- The create/edit form modal shared by both actions lives once in
+  `src/lib/components/molecules/<Feature>Modal.svelte`; `create/Index.svelte`
+  and `edit/Index.svelte` mount it with `mode="create"/"edit"`.
+- Form stores shared by create+edit live in `src/shared/stores/`.
+- Example: `features/management/company/{shared,read,create,edit,remove}`.
+

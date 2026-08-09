@@ -25,7 +25,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div 
-    class="bg-[var(--bg-window)] backdrop-blur-[20px] {variant === 'ghost' ? '' : 'border border-[var(--glass-border)]'} rounded-[var(--radius-floating)] p-5 flex flex-col gap-4 transition-[transform,opacity,box-shadow,background-color] duration-150 {animations.hover ? 'hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/25' : ''} {className}"
+    class="bg-[var(--bg-window)] backdrop-blur-(--glass-blur) {variant === 'ghost' ? '' : 'border border-[var(--glass-border)]'} rounded-[var(--radius-floating)] p-5 flex flex-col gap-4 transition-[transform,opacity,box-shadow,background-color,border-color] duration-150 {animations.hover ? 'hover:-translate-y-0.5 hover:shadow-(--shadow-elevation-card-hover) hover:border-[var(--accent)]/30 hover:ring-1 hover:ring-[var(--accent)]/20' : ''} {className}"
     {onclick}
 >
     {#if header}

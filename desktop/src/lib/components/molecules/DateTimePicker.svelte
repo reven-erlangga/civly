@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { t } from "$lib/utils/i18n";
     import { fly } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
     import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
@@ -32,6 +33,37 @@
     let isOpen = $state(false);
     let dropdownEl = $state<HTMLDivElement | null>(null);
     let triggerEl = $state<HTMLButtonElement | null>(null);
+    let popupStyle = $state<Record<string, string>>({});
+
+    function portal(node: HTMLElement) {
+        document.body.appendChild(node);
+        return {
+            destroy() {
+                if (node.parentNode === document.body) {
+                    document.body.removeChild(node);
+                }
+            },
+        };
+    }
+
+    // Position the popup at the trigger, above modals (which start at z 1000000)
+    $effect(() => {
+        if (isOpen && triggerEl) {
+            const rect = triggerEl.getBoundingClientRect();
+            const w = 360;
+            if (align === "right") {
+                popupStyle = {
+                    top: `${rect.bottom + 8}px`,
+                    right: `${Math.max(8, window.innerWidth - rect.right)}px`,
+                };
+            } else {
+                popupStyle = {
+                    top: `${rect.bottom + 8}px`,
+                    left: `${Math.max(8, Math.min(rect.left, window.innerWidth - w - 8))}px`,
+                };
+            }
+        }
+    });
 
     // Date navigation states
     let today = new Date();
@@ -234,7 +266,7 @@
         if (mode === "daterange" && valueStart && valueEnd) {
             return `${valueStart} s/d ${valueEnd}`;
         }
-        return placeholder || "Pilih tanggal/waktu...";
+        return placeholder || t('date.selectDate') + '...';
     });
 
     // Close on click outside
@@ -244,21 +276,29 @@
                 isOpen = false;
             }
         }
+        // Close when the page scrolls so the popup never floats detached
+        function handleScroll() {
+            if (isOpen) isOpen = false;
+        }
         window.addEventListener("mousedown", handleClickOutside);
-        return () => window.removeEventListener("mousedown", handleClickOutside);
+        window.addEventListener("scroll", handleScroll, true);
+        return () => {
+            window.removeEventListener("mousedown", handleClickOutside);
+            window.removeEventListener("scroll", handleScroll, true);
+        };
     });
 </script>
 
 <div class="relative w-full flex flex-col gap-1.5">
     {#if label}
-        <span class="text-[11px] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">{label}</span>
+        <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">{label}</span>
     {/if}
 
     <button
         bind:this={triggerEl}
         type="button"
         onclick={() => !disabled && (isOpen = !isOpen)}
-        class="w-full h-[38px] bg-(--bg-card) border-[1.5px] border-(--glass-border) rounded-[10px] px-3.5 text-[13px] font-bold text-(--text-main) outline-none flex items-center justify-between transition-all hover:bg-black/5 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+        class="w-full h-[38px] bg-(--bg-card) border-[1.5px] border-(--glass-border) rounded-[10px] px-3.5 text-[calc(13px*var(--text-scale))] font-bold text-(--text-main) outline-none flex items-center justify-between transition-all hover:bg-black/5 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
         {disabled}
     >
         <span>{displayValue}</span>
@@ -268,16 +308,18 @@
     {#if isOpen}
         <div
             bind:this={dropdownEl}
+            use:portal
             transition:fly={{ y: 8, duration: 150, easing: cubicOut }}
-            class="absolute top-[44px] {align === 'right' ? 'right-0' : 'left-0'} bg-(--bg-window) border border-(--glass-border) rounded-[12px] p-4 shadow-2xl z-[9999] flex gap-4 min-w-[320px] select-none"
+            class="bg-(--bg-window) border border-(--glass-border) rounded-[12px] p-4 shadow-2xl flex gap-4 min-w-[320px] select-none"
+            style="position: fixed; z-index: 1100000; {popupStyle.top ? `top: ${popupStyle.top};` : ''} {popupStyle.left ? `left: ${popupStyle.left};` : ''} {popupStyle.right ? `right: ${popupStyle.right};` : ''}"
         >
             <!-- Presets Sidebar (Daterange Mode only) -->
             {#if mode === "daterange" || mode === "datetimerange"}
                 <div class="flex flex-col gap-2 pr-4 border-r border-(--glass-border) justify-center">
-                    <button class="px-3 py-1.5 text-left text-[11px] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("today")}>Hari Ini</button>
-                    <button class="px-3 py-1.5 text-left text-[11px] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("yesterday")}>Kemarin</button>
-                    <button class="px-3 py-1.5 text-left text-[11px] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("last7")}>7 Hari Terakhir</button>
-                    <button class="px-3 py-1.5 text-left text-[11px] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("thismonth")}>Bulan Ini</button>
+                    <button class="px-3 py-1.5 text-left text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("today")}>Hari Ini</button>
+                    <button class="px-3 py-1.5 text-left text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("yesterday")}>Kemarin</button>
+                    <button class="px-3 py-1.5 text-left text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("last7")}>7 Hari Terakhir</button>
+                    <button class="px-3 py-1.5 text-left text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-main) rounded-[6px] hover:bg-black/5" onclick={() => selectPreset("thismonth")}>Bulan Ini</button>
                 </div>
             {/if}
 
@@ -289,14 +331,14 @@
                         <button type="button" class="p-1 rounded-[6px] hover:bg-black/5 cursor-pointer text-(--text-main)" onclick={prevMonth}>
                             <DynamicIcon name="chevron-left" size={16} />
                         </button>
-                        <span class="text-[13px] font-black text-(--text-main)">{months[currentMonth]} {currentYear}</span>
+                        <span class="text-[calc(13px*var(--text-scale))] font-black text-(--text-main)">{months[currentMonth]} {currentYear}</span>
                         <button type="button" class="p-1 rounded-[6px] hover:bg-black/5 cursor-pointer text-(--text-main)" onclick={nextMonth}>
                             <DynamicIcon name="chevron-right" size={16} />
                         </button>
                     </div>
 
                     <!-- Weekday Header -->
-                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-(--text-dim)">
+                    <div class="grid grid-cols-7 gap-1 text-center text-[calc(10px*var(--text-scale))] font-extrabold text-(--text-dim)">
                         {#each weekdays as day}
                             <span class="w-8 py-1">{day}</span>
                         {/each}
@@ -309,7 +351,7 @@
                             {@const range = isBetween(cell.date)}
                             <button
                                 type="button"
-                                class="w-8 h-8 rounded-[8px] flex items-center justify-center text-[12px] font-bold transition-all relative cursor-pointer {active ? 'bg-(--accent) text-white' : range ? 'bg-(--accent-dim) text-(--accent)' : cell.isCurrentMonth ? 'text-(--text-main) hover:bg-black/5' : 'text-(--text-dim) hover:bg-black/5'}"
+                                class="w-8 h-8 rounded-[8px] flex items-center justify-center text-[calc(12px*var(--text-scale))] font-bold transition-all relative cursor-pointer {active ? 'bg-(--accent) text-white' : range ? 'bg-(--accent-dim) text-(--accent)' : cell.isCurrentMonth ? 'text-(--text-main) hover:bg-black/5' : 'text-(--text-dim) hover:bg-black/5'}"
                                 onclick={() => handleCellClick(cell.date)}
                                 onmouseenter={() => handleCellMouseEnter(cell.date)}
                             >
@@ -321,12 +363,12 @@
                     <!-- Embedded Time Picker (DateTime Mode only) -->
                     {#if mode === "datetime" || mode === "datetimerange"}
                         <div class="flex items-center justify-between pt-3 border-t border-(--glass-border) mt-1">
-                            <span class="text-[11px] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
+                            <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
                             <input
                                 type="time"
                                 value={selectedTime}
                                 onchange={handleTimeChange}
-                                class="h-[28px] bg-(--bg-card) border border-(--glass-border) rounded-[6px] px-2 text-[12px] font-bold text-(--text-main) outline-none"
+                                class="h-[28px] bg-(--bg-card) border border-(--glass-border) rounded-[6px] px-2 text-[calc(12px*var(--text-scale))] font-bold text-(--text-main) outline-none"
                             />
                         </div>
                     {/if}
@@ -334,12 +376,12 @@
             {:else}
                 <!-- Time Mode only Panel -->
                 <div class="flex flex-col items-center gap-3">
-                    <span class="text-[11px] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
+                    <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
                     <input
                         type="time"
                         value={selectedTime}
                         onchange={handleTimeChange}
-                        class="h-[38px] bg-(--bg-card) border border-(--glass-border) rounded-[10px] px-3 text-[14px] font-bold text-(--text-main) outline-none"
+                        class="h-[38px] bg-(--bg-card) border border-(--glass-border) rounded-[10px] px-3 text-[calc(14px*var(--text-scale))] font-bold text-(--text-main) outline-none"
                     />
                 </div>
             {/if}

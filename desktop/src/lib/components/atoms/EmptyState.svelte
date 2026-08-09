@@ -23,9 +23,9 @@
         </div>
     {/if}
     {#if title}
-        <span class="text-[13px] font-extrabold text-(--text-main)">{title}</span>
+        <span class="text-[calc(13px*var(--text-scale))] font-extrabold text-(--text-main)">{title}</span>
     {/if}
     {#if subtitle}
-        <span class="text-[11px] font-bold text-(--text-dim) leading-relaxed max-w-[240px]">{subtitle}</span>
+        <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim) leading-relaxed max-w-[240px]">{subtitle}</span>
     {/if}
 </div>

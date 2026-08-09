@@ -121,6 +121,13 @@ async fn test_ticket_graphql_crud() {
     let r = schema.execute(with_attach).await;
     assert!(r.errors.is_empty(), "sync attach errors: {:?}", r.errors);
 
+    // Query the attachments ComplexObject accessor (Some branch).
+    let q = format!(r#"{{ ticket(id: "{id}") {{ id attachments {{ id name filePath fileSize mimeType }} }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "attachments accessor errors: {:?}", r.errors);
+    let at = serde_json::to_value(&r.data).unwrap();
+    assert!(at["ticket"]["attachments"][0]["name"].as_str().is_some(), "attachment not resolved: {:?}", at);
+
     // sync_ticket_attachments (empty)    // sync_ticket_attachments (empty)
     let sync = format!(r#"mutation {{ syncTicketAttachments(ticketId: "{id}", assetIds: []) {{ id }} }}"#);
     let r = schema.execute(sync).await;

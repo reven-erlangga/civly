@@ -21,11 +21,28 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             pic: None,
             status: None,
             logo: None,
+            code: Some("TC-001".into()),
+            full_address: Some("Jl. Test 1".into()),
+            website: Some("https://testcorp.id".into()),
+            industry: Some("Teknologi".into()),
+            city: Some("Jakarta".into()),
+            country: Some("Indonesia".into()),
+            tax_id: Some("00.111.222.3-444.000".into()),
+            province: Some("DKI Jakarta".into()),
+            postal_code: Some("12190".into()),
+            legal_entity: Some("PT".into()),
+            founded_year: Some(2015),
+            employees_count: Some(100),
             locations: None,
             contacts: None,
         };
         let result = cs.create(input).unwrap();
         assert_eq!(result.company.name, "Test Corp");
+        assert_eq!(result.company.province.as_deref(), Some("DKI Jakarta"));
+        assert_eq!(result.company.postal_code.as_deref(), Some("12190"));
+        assert_eq!(result.company.legal_entity.as_deref(), Some("PT"));
+        assert_eq!(result.company.founded_year, Some(2015));
+        assert_eq!(result.company.employees_count, Some(100));
         assert!(!result.company.id.is_empty());
         assert!(result.locations.is_empty());
         assert!(result.contacts.is_empty());
@@ -44,6 +61,10 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             pic: None,
             status: None,
             logo: None,
+            code: None, full_address: None, website: None, industry: None,
+            city: None, country: None, tax_id: None,
+            province: None, postal_code: None, legal_entity: None,
+            founded_year: None, employees_count: None,
             locations: None,
             contacts: None,
         };
@@ -62,6 +83,11 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             pic: None,
             status: None,
             logo: None,
+            code: None, full_address: None, website: None, industry: None,
+            city: None, country: None, tax_id: None,
+            province: Some("Jawa Barat".into()),
+            postal_code: None, legal_entity: None,
+            founded_year: None, employees_count: None,
             locations: None,
             contacts: None,
         }).unwrap();
@@ -86,6 +112,10 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             pic: None,
             status: None,
             logo: None,
+            code: None, full_address: None, website: None, industry: None,
+            city: None, country: None, tax_id: None,
+            province: None, postal_code: None, legal_entity: None,
+            founded_year: None, employees_count: None,
             locations: None,
             contacts: Some(vec![
                 CreateContactInput {
@@ -117,6 +147,13 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             budget: 50000.0,
             deadline: Some("2026-12-31".into()),
             priority: Some("High".into()),
+            start_date: Some("2026-06-01".into()),
+            category: Some("Infra".into()),
+            currency: Some("IDR".into()),
+            location: Some("Jakarta".into()),
+            progress: Some(30.0),
+            service_provider: None,
+            client_id: None,
             officer_name: Some("Budi".into()),
             officer_title: Some("Manager".into()),
             officer_phone: Some("+62811".into()),
@@ -128,6 +165,9 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
         assert_eq!(p.budget, 50000.0);
         assert_eq!(p.status, "Draft");
         assert_eq!(p.priority, "High");
+        assert_eq!(p.start_date.as_deref(), Some("2026-06-01"));
+        assert_eq!(p.location.as_deref(), Some("Jakarta"));
+        assert_eq!(p.progress, Some(30.0));
         assert!(p.officer.is_some());
         assert_eq!(p.officer.as_ref().unwrap().name, "Budi");
 
@@ -144,6 +184,13 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             budget: 10000.0,
             deadline: None,
             priority: None,
+            start_date: None,
+            category: None,
+            currency: None,
+            location: None,
+            progress: None,
+            service_provider: None,
+            client_id: None,
             officer_name: None,
             officer_title: None,
             officer_phone: None,
@@ -159,6 +206,12 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             deadline: None,
             priority: Some("Low".into()),
             status: Some("Active".into()),
+            start_date: None,
+            category: None,
+            currency: None,
+            location: None,
+            progress: None,
+            service_provider: None,
             officer_name: None,
             officer_title: None,
             officer_phone: None,
@@ -182,7 +235,12 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
 
         let c_input = CreateCompanyPayload {
             name: "Stored Co".into(), description: None, pic: None,
-            status: None, logo: None, locations: None, contacts: None,
+            status: None, logo: None,
+            code: None, full_address: None, website: None, industry: None,
+            city: None, country: None, tax_id: None,
+            province: None, postal_code: None, legal_entity: None,
+            founded_year: None, employees_count: None,
+            locations: None, contacts: None,
         };
         let c = cs.create(c_input).unwrap();
         cs.mark_stored(&c.company.id).unwrap();
@@ -192,7 +250,10 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
 
         let p_input = CreateProcurementPayload {
             name: "Stored Project".into(), description: None, budget: 0.0,
-            deadline: None, priority: None, officer_name: None,
+            deadline: None, priority: None,
+            start_date: None, category: None, currency: None, location: None, progress: None,
+            service_provider: None, client_id: None,
+            officer_name: None,
             officer_title: None, officer_phone: None, officer_email: None,
         };
         let p = ps.create(p_input).unwrap();
@@ -209,6 +270,13 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
                 id: "sync-1".into(), name: "Sync Co".into(),
                 description: Some("sync".into()), pic: None,
                 status: Some("active".into()), logo: None,
+                code: Some("SYNC-1".into()), full_address: Some("Jl. Sync".into()),
+                website: None, industry: Some("Konstruksi".into()),
+                city: Some("Bogor".into()), country: Some("Indonesia".into()),
+                tax_id: None,
+                province: Some("Jawa Barat".into()), postal_code: Some("17530".into()),
+                legal_entity: Some("PT".into()), founded_year: Some(2001),
+                employees_count: Some(50),
                 is_store: true, created_at: Some("2026-01-01".into()),
                 updated_at: Some("2026-01-02".into()),
             },
@@ -247,6 +315,15 @@ use crate::models::procurement::{CreateProcurementPayload, UpdateProcurementPayl
             status: "Active".into(),
             priority: "High".into(),
             notes: Some("note".into()),
+            service_provider: Some("PT. Penyedia".into()),
+            client_id: Some("c-1".into()),
+            procurement_type_id: None,
+            procurement_form_id: None,
+            start_date: Some("2026-06-01".into()),
+            category: Some("Infra".into()),
+            currency: Some("IDR".into()),
+            location: Some("Bandung".into()),
+            progress: Some(45.0),
             officer: Some(OfficerInfo {
                 name: "Officer".into(),
                 title: Some("Manager".into()),

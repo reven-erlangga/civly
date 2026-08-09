@@ -29,11 +29,11 @@ interface CompanyFull {
 class CompaniesStateTest {
     companies: Company[] = [];
     loaded = false;
-    invokeMock: typeof vi.fn;
-    enqueueAndSyncMock: typeof vi.fn;
+    invokeMock: any;
+    enqueueAndSyncMock: any;
     serverUrl: string;
 
-    constructor(invokeMock: typeof vi.fn, enqueueAndSyncMock?: typeof vi.fn, serverUrl?: string) {
+    constructor(invokeMock: any, enqueueAndSyncMock?: any, serverUrl?: string) {
         this.invokeMock = invokeMock;
         this.enqueueAndSyncMock = enqueueAndSyncMock ?? vi.fn();
         this.serverUrl = serverUrl ?? "http://127.0.0.1:8080/graphql";
@@ -42,7 +42,7 @@ class CompaniesStateTest {
     async load() {
         if (this.loaded) return;
         try {
-            const items = await this.invokeMock<CompanyFull[]>("list_companies");
+            const items = await this.invokeMock("list_companies");
             this.companies = (items || []).map((cf: CompanyFull) => ({
                 id: cf.company.id,
                 name: cf.company.name,
@@ -69,7 +69,7 @@ class CompaniesStateTest {
         this.load();
         const serverUrl = this.serverUrl;
 
-        this.invokeMock<CompanyFull>("create_company", {
+        this.invokeMock("create_company", {
             payload: {
                 name: input.name,
                 description: input.description || null,
@@ -100,7 +100,7 @@ class CompaniesStateTest {
         this.load();
         const serverUrl = this.serverUrl;
 
-        this.invokeMock<CompanyFull>("update_company", { id, payload: patch })
+        this.invokeMock("update_company", { id, payload: patch })
             .then(() => {
                 this.companies = this.companies.map((c) =>
                     c.id === id ? { ...c, ...patch } : c

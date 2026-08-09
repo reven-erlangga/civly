@@ -13,7 +13,7 @@ impl LocalDb {
         let id = uuid::Uuid::new_v4().to_string();
         let conn = self.conn.lock()?;
         conn.execute(
-            "INSERT INTO companies (id, name, description, pic, status, logo, is_store) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0)",
+            "INSERT INTO companies (id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 0)",
             rusqlite::params![
                 id,
                 input.name,
@@ -21,6 +21,18 @@ impl LocalDb {
                 input.pic.as_deref().unwrap_or(""),
                 input.status.as_deref().unwrap_or("active"),
                 input.logo.as_deref().unwrap_or(""),
+                input.code.as_deref().unwrap_or(""),
+                input.full_address.as_deref().unwrap_or(""),
+                input.website.as_deref().unwrap_or(""),
+                input.industry.as_deref().unwrap_or(""),
+                input.city.as_deref().unwrap_or(""),
+                input.country.as_deref().unwrap_or(""),
+                input.tax_id.as_deref().unwrap_or(""),
+                input.province.as_deref().unwrap_or(""),
+                input.postal_code.as_deref().unwrap_or(""),
+                input.legal_entity.as_deref().unwrap_or(""),
+                input.founded_year,
+                input.employees_count,
             ],
         )?;
         Ok(Company {
@@ -30,6 +42,18 @@ impl LocalDb {
             pic: input.pic.clone(),
             status: input.status.clone(),
             logo: input.logo.clone(),
+            code: input.code.clone(),
+            full_address: input.full_address.clone(),
+            website: input.website.clone(),
+            industry: input.industry.clone(),
+            city: input.city.clone(),
+            country: input.country.clone(),
+            tax_id: input.tax_id.clone(),
+            province: input.province.clone(),
+            postal_code: input.postal_code.clone(),
+            legal_entity: input.legal_entity.clone(),
+            founded_year: input.founded_year,
+            employees_count: input.employees_count,
             is_store: false,
             created_at: None,
             updated_at: None,
@@ -39,7 +63,7 @@ impl LocalDb {
     pub fn list_companies(&self) -> Result<Vec<Company>, CommandError> {
         let conn = self.conn.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, description, pic, status, logo, is_store, created_at, updated_at FROM companies ORDER BY name"
+            "SELECT id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at FROM companies ORDER BY name"
         )?;
         let rows = stmt.query_map([], |row| {
             Ok(Company {
@@ -49,9 +73,21 @@ impl LocalDb {
                 pic: row.get(3)?,
                 status: row.get(4)?,
                 logo: row.get(5)?,
-                is_store: row.get::<_, i32>(6)? != 0,
-                created_at: row.get(7)?,
-                updated_at: row.get(8)?,
+                code: row.get(6)?,
+                full_address: row.get(7)?,
+                website: row.get(8)?,
+                industry: row.get(9)?,
+                city: row.get(10)?,
+                country: row.get(11)?,
+                tax_id: row.get(12)?,
+                province: row.get(13)?,
+                postal_code: row.get(14)?,
+                legal_entity: row.get(15)?,
+                founded_year: row.get(16)?,
+                employees_count: row.get(17)?,
+                is_store: row.get::<_, i32>(18)? != 0,
+                created_at: row.get(19)?,
+                updated_at: row.get(20)?,
             })
         })?;
         let mut companies = Vec::new();
@@ -64,7 +100,7 @@ impl LocalDb {
     pub fn get_company(&self, id: &str) -> Result<Option<Company>, CommandError> {
         let conn = self.conn.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, description, pic, status, logo, is_store, created_at, updated_at FROM companies WHERE id = ?1"
+            "SELECT id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at FROM companies WHERE id = ?1"
         )?;
         let mut rows = stmt.query_map(rusqlite::params![id], |row| {
             Ok(Company {
@@ -74,9 +110,21 @@ impl LocalDb {
                 pic: row.get(3)?,
                 status: row.get(4)?,
                 logo: row.get(5)?,
-                is_store: row.get::<_, i32>(6)? != 0,
-                created_at: row.get(7)?,
-                updated_at: row.get(8)?,
+                code: row.get(6)?,
+                full_address: row.get(7)?,
+                website: row.get(8)?,
+                industry: row.get(9)?,
+                city: row.get(10)?,
+                country: row.get(11)?,
+                tax_id: row.get(12)?,
+                province: row.get(13)?,
+                postal_code: row.get(14)?,
+                legal_entity: row.get(15)?,
+                founded_year: row.get(16)?,
+                employees_count: row.get(17)?,
+                is_store: row.get::<_, i32>(18)? != 0,
+                created_at: row.get(19)?,
+                updated_at: row.get(20)?,
             })
         })?;
         Ok(rows.next().transpose()?)
@@ -89,13 +137,25 @@ impl LocalDb {
     ) -> Result<(), CommandError> {
         let conn = self.conn.lock()?;
         conn.execute(
-            "UPDATE companies SET name = COALESCE(?1, name), description = COALESCE(?2, description), pic = COALESCE(?3, pic), status = COALESCE(?4, status), logo = COALESCE(?5, logo), updated_at = datetime('now') WHERE id = ?6",
+            "UPDATE companies SET name = COALESCE(?1, name), description = COALESCE(?2, description), pic = COALESCE(?3, pic), status = COALESCE(?4, status), logo = COALESCE(?5, logo), code = COALESCE(?6, code), full_address = COALESCE(?7, full_address), website = COALESCE(?8, website), industry = COALESCE(?9, industry), city = COALESCE(?10, city), country = COALESCE(?11, country), tax_id = COALESCE(?12, tax_id), province = COALESCE(?13, province), postal_code = COALESCE(?14, postal_code), legal_entity = COALESCE(?15, legal_entity), founded_year = COALESCE(?16, founded_year), employees_count = COALESCE(?17, employees_count), updated_at = datetime('now') WHERE id = ?18",
             rusqlite::params![
                 input.name,
                 input.description,
                 input.pic,
                 input.status,
                 input.logo,
+                input.code,
+                input.full_address,
+                input.website,
+                input.industry,
+                input.city,
+                input.country,
+                input.tax_id,
+                input.province,
+                input.postal_code,
+                input.legal_entity,
+                input.founded_year,
+                input.employees_count,
                 id,
             ],
         )?;
@@ -252,8 +312,8 @@ impl LocalDb {
     pub fn save_company_sync(&self, c: &crate::models::company::CompanyFull) -> Result<(), CommandError> {
         let conn = self.conn.lock()?;
         conn.execute(
-            "INSERT OR REPLACE INTO companies (id, name, description, pic, status, logo, is_store, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8)",
+            "INSERT OR REPLACE INTO companies (id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 1, ?19, ?20)",
             rusqlite::params![
                 c.company.id,
                 c.company.name,
@@ -261,6 +321,18 @@ impl LocalDb {
                 c.company.pic.as_deref().unwrap_or(""),
                 c.company.status.as_deref().unwrap_or("active"),
                 c.company.logo.as_deref().unwrap_or(""),
+                c.company.code.as_deref().unwrap_or(""),
+                c.company.full_address.as_deref().unwrap_or(""),
+                c.company.website.as_deref().unwrap_or(""),
+                c.company.industry.as_deref().unwrap_or(""),
+                c.company.city.as_deref().unwrap_or(""),
+                c.company.country.as_deref().unwrap_or(""),
+                c.company.tax_id.as_deref().unwrap_or(""),
+                c.company.province.as_deref().unwrap_or(""),
+                c.company.postal_code.as_deref().unwrap_or(""),
+                c.company.legal_entity.as_deref().unwrap_or(""),
+                c.company.founded_year,
+                c.company.employees_count,
                 c.company.created_at,
                 c.company.updated_at,
             ],

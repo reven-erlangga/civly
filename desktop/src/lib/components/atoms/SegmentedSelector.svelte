@@ -50,7 +50,7 @@
         height: 32px;
         padding: 0 16px;
         border-radius: 10px;
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 700;
         color: var(--text-dim);
         background: transparent;
@@ -66,6 +66,6 @@
         background: var(--bg-window);
         color: var(--accent);
         border: 1px solid var(--glass-border);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        box-shadow: var(--shadow-elevation-sm);
     }
 </style>

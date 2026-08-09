@@ -1,5 +1,6 @@
 <script lang="ts">
     import { fly } from "svelte/transition";
+    import { t } from "$lib/utils/i18n";
     import { X } from "@lucide/svelte";
 
     type ToastPosition =
@@ -63,7 +64,7 @@
 {#if visible && message}
     <div
         use:portal
-        class="fixed z-[9999999] px-5 py-3 rounded-[12px] text-[13px] font-extrabold shadow-xl transition-all duration-200 pointer-events-auto flex items-center gap-2.5 {positionClasses[position]} {typeClasses[type]} {className}"
+        class="fixed z-[9999999] px-5 py-3 rounded-[12px] text-[calc(13px*var(--text-scale))] font-extrabold shadow-xl transition-all duration-200 pointer-events-auto flex items-center gap-2.5 {positionClasses[position]} {typeClasses[type]} {className}"
         in:fly={{ y: flyY, duration: 200 }}
         out:fly={{ y: flyY, duration: 150 }}
         role="alert"
@@ -73,7 +74,7 @@
             <button
                 onclick={onclose}
                 class="ml-1 p-0.5 rounded-md hover:bg-black/15 transition-colors cursor-pointer border-none bg-transparent text-current"
-                aria-label="Tutup notifikasi"
+                aria-label={t('toast.close')}
             >
                 <X size={14} />
             </button>

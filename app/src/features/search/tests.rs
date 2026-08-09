@@ -1,20 +1,10 @@
 use crate::features::search::service::SearchService;
 use crate::features::search::types::SearchResult;
 use crate::AppState;
-use sea_orm::{Database, Statement, ConnectionTrait};
+use sea_orm::{Statement, ConnectionTrait};
 
 async fn get_test_state() -> Option<AppState> {
-    let db_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://admin:admin@127.0.0.1:5432/civly".to_string());
-    let db = Database::connect(&db_url).await.ok()?;
-    let redis_client = redis::Client::open("redis://127.0.0.1:6379").ok()?;
-    let cache = crate::services::redis::CacheClient::from_env();
-    let db_pool = sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1).connect(&db_url).await.ok()?;
-    let mongo_url = std::env::var("MONGO_URL")
-        .unwrap_or_else(|_| "mongodb://127.0.0.1:27017".to_string());
-    let mongo_client = mongodb::Client::with_uri_str(&mongo_url).await.ok()?;
-    Some(AppState { db, redis_client, cache, db_pool, mongo_client })
+    crate::test_helpers::get_test_state().await
 }
 
 #[tokio::test]

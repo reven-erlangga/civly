@@ -24,12 +24,12 @@
     }: Props = $props();
 
     const sizeClasses = {
-        1: "text-3xl font-black tracking-tight",
-        2: "text-2xl font-black tracking-tight",
-        3: "text-xl font-bold tracking-tight",
-        4: "text-lg font-bold",
-        5: "text-base font-semibold",
-        6: "text-sm font-semibold",
+        1: "text-[calc(30px*var(--text-scale))] font-black tracking-tight",
+        2: "text-[calc(24px*var(--text-scale))] font-black tracking-tight",
+        3: "text-[calc(20px*var(--text-scale))] font-bold tracking-tight",
+        4: "text-[calc(18px*var(--text-scale))] font-bold",
+        5: "text-[calc(16px*var(--text-scale))] font-semibold",
+        6: "text-[calc(14px*var(--text-scale))] font-semibold",
     };
 </script>
 
@@ -61,11 +61,11 @@
     {/if}
 
     {#if subtitleSnippet}
-        <div class="text-[13px] text-[var(--text-dim)] mt-1 {subtitleClass}">
+        <div class="text-[calc(13px*var(--text-scale))] text-[var(--text-dim)] mt-1 {subtitleClass}">
             {@render subtitleSnippet()}
         </div>
     {:else if subtitle}
-        <p class="text-[13px] text-[var(--text-dim)] mt-1 {subtitleClass}">
+        <p class="text-[calc(13px*var(--text-scale))] text-[var(--text-dim)] mt-1 {subtitleClass}">
             {subtitle}
         </p>
     {/if}

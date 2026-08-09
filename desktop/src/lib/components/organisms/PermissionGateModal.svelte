@@ -228,13 +228,13 @@
     }
 
     h3 {
-        font-size: 16px;
+        font-size: calc(16px*var(--text-scale));
         font-weight: 850;
         color: var(--text-main);
     }
 
     p {
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 650;
         color: var(--text-dim);
         line-height: 1.4;
@@ -246,7 +246,7 @@
         border: 1px solid var(--glass-border);
         background: transparent;
         color: var(--text-main);
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 800;
         transition: var(--transition);
         white-space: nowrap;
@@ -284,13 +284,13 @@
     }
 
     .perm-title {
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
         font-weight: 900;
         color: var(--text-main);
     }
 
     .perm-desc {
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 650;
         color: var(--text-dim);
     }
@@ -302,7 +302,7 @@
     }
 
     .pill {
-        font-size: 11px;
+        font-size: calc(11px*var(--text-scale));
         font-weight: 800;
         padding: 4px 8px;
         border-radius: 9999px;
@@ -311,8 +311,8 @@
         background: rgba(255, 255, 255, 0.06);
     }
 
-    .pill.granted { border-color: rgba(52, 199, 89, 0.4); background: rgba(52, 199, 89, 0.12); }
-    .pill.denied { border-color: rgba(255, 69, 58, 0.35); background: rgba(255, 69, 58, 0.1); }
+    .pill.granted { border-color: color-mix(in srgb, var(--color-success) 40%, transparent); background: color-mix(in srgb, var(--color-success) 12%, transparent); }
+    .pill.denied { border-color: color-mix(in srgb, var(--color-danger) 35%, transparent); background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
     .pill.unsupported { opacity: 0.7; }
 
     .perm-actions {
@@ -327,7 +327,7 @@
         background: transparent;
         border: 1px solid var(--glass-border);
         color: var(--text-main);
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 900;
         transition: var(--transition);
     }
@@ -339,10 +339,10 @@
     .error-box {
         padding: 12px;
         border-radius: 14px;
-        background: rgba(255, 69, 58, 0.08);
-        border: 1px solid rgba(255, 69, 58, 0.18);
+        background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+        border: 1px solid color-mix(in srgb, var(--color-danger) 18%, transparent);
         color: var(--text-main);
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 700;
         white-space: pre-wrap;
         line-height: 1.5;

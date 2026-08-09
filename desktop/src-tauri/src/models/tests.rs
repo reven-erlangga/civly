@@ -17,6 +17,13 @@ fn test_company_default_fields() {
         pic: None,
         status: None,
         logo: None,
+        code: None, full_address: None, website: None, industry: None,
+        city: None, country: None, tax_id: None,
+        province: None,
+        postal_code: None,
+        legal_entity: None,
+        founded_year: None,
+        employees_count: None,
         is_store: false,
         created_at: None,
         updated_at: None,
@@ -32,6 +39,10 @@ fn test_company_full_assembles() {
     let company = Company {
         id: "c1".into(), name: "C".into(), description: Some("desc".into()),
         pic: None, status: Some("active".into()), logo: None,
+        code: None, full_address: None, website: None, industry: None,
+        city: None, country: None, tax_id: None,
+        province: None, postal_code: None, legal_entity: None,
+        founded_year: None, employees_count: None,
         is_store: false, created_at: None, updated_at: None,
     };
     let locations = vec![CompanyLocation {
@@ -53,7 +64,12 @@ fn test_company_full_assembles() {
 fn test_create_company_payload() {
     let payload = CreateCompanyPayload {
         name: "NewCo".into(), description: None, pic: Some("pic".into()),
-        status: None, logo: None, locations: None,
+        status: None, logo: None,
+        code: None, full_address: None, website: None, industry: None,
+        city: None, country: None, tax_id: None,
+        province: None, postal_code: None, legal_entity: None,
+        founded_year: None, employees_count: None,
+        locations: None,
         contacts: Some(vec![CreateContactInput {
             contact_type: "phone".into(), value: "+621234".into(),
             encrypt: Some(true), censored: None,
@@ -67,7 +83,11 @@ fn test_create_company_payload() {
 fn test_update_company_payload_all_none() {
     let payload = UpdateCompanyPayload {
         name: None, description: None, pic: None, status: None,
-        logo: None, locations: None, contacts: None,
+        logo: None, code: None, full_address: None, website: None,
+        industry: None, city: None, country: None, tax_id: None,
+        province: None, postal_code: None, legal_entity: None,
+        founded_year: None, employees_count: None,
+        locations: None, contacts: None,
     };
     assert!(payload.name.is_none());
 }
@@ -110,6 +130,8 @@ fn test_procurement_default_priority() {
         name: "Test".into(), description: None,
         budget: 0.0, deadline: None, status: "Draft".into(),
         priority: "Medium".into(), notes: None,
+        service_provider: None, client_id: None, procurement_type_id: None, procurement_form_id: None,
+        start_date: None, category: None, currency: None, location: None, progress: None,
         officer: None, client: None, created_at: None, updated_at: None,
     };
     assert_eq!(p.priority, "Medium");
@@ -123,6 +145,10 @@ fn test_procurement_with_officer() {
         description: Some("desc".into()), budget: 50000.0,
         deadline: Some("2026-12-31".into()), status: "Active".into(),
         priority: "High".into(), notes: Some("urgent".into()),
+        service_provider: Some("PT. Kontraktor".into()), client_id: Some("c1".into()),
+        procurement_type_id: None, procurement_form_id: None,
+        start_date: Some("2026-06-01".into()), category: Some("Infra".into()),
+        currency: Some("IDR".into()), location: Some("Jakarta".into()), progress: Some(40.0),
         officer: Some(OfficerInfo {
             name: "Budi".into(),
             title: Some("Manager".into()),
@@ -143,6 +169,8 @@ fn test_create_procurement_payload() {
     let input = CreateProcurementPayload {
         name: "New Project".into(), description: Some("desc".into()),
         budget: 100000.0, deadline: None, priority: Some("Low".into()),
+        start_date: None, category: None, currency: None, location: None, progress: None,
+        service_provider: None, client_id: None,
         officer_name: None, officer_title: None,
         officer_phone: None, officer_email: None,
     };
@@ -155,6 +183,8 @@ fn test_update_procurement_payload_partial() {
     let input = UpdateProcurementPayload {
         name: Some("Updated".into()), description: None, budget: None,
         deadline: None, priority: None, status: Some("Active".into()),
+        start_date: None, category: None, currency: None, location: None, progress: None,
+        service_provider: None,
         officer_name: None, officer_title: None,
         officer_phone: None, officer_email: None, notes: Some("note".into()),
     };

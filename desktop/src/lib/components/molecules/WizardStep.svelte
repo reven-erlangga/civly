@@ -2,6 +2,7 @@
     import Button from "$lib/components/atoms/Button.svelte";
     import type { Snippet } from "svelte";
     import { Check } from "@lucide/svelte";
+    import { t } from "$lib/utils/i18n";
 
     interface Props {
         steps: string[];
@@ -79,7 +80,7 @@
                     {#if isSubmitting}
                         <span class="flex items-center gap-2">
                             <span class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
-                            Menyimpan...
+                            {t('common.saving')}
                         </span>
                     {:else}
                         Simpan Data
@@ -127,7 +128,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
         font-weight: 800;
         background: var(--bg-card);
         border: 2px solid var(--glass-border);
@@ -150,7 +151,7 @@
     }
 
     .step-label {
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 600;
         color: var(--text-dim);
         white-space: nowrap;

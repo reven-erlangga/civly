@@ -46,10 +46,10 @@
                 {/if}
                 <div class="flex flex-col min-w-0">
                     {#if title}
-                        <span class="text-[13px] font-extrabold text-[var(--text-main)] truncate">{title}</span>
+                        <span class="text-[calc(13px*var(--text-scale))] font-extrabold text-[var(--text-main)] truncate">{title}</span>
                     {/if}
                     {#if subtitle}
-                        <span class="text-[11px] font-bold text-[var(--text-dim)] truncate">{subtitle}</span>
+                        <span class="text-[calc(11px*var(--text-scale))] font-bold text-[var(--text-dim)] truncate">{subtitle}</span>
                     {/if}
                 </div>
             </div>

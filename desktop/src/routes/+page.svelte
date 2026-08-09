@@ -1,334 +1,386 @@
 <script lang="ts">
-    import { projectsState } from "$lib/stores/projects.svelte";
-import { Building, Ticket, ChevronRight } from "@lucide/svelte";
+    import { onMount } from "svelte";
+    import { Building, Ticket as TicketIcon, ChevronRight } from "@lucide/svelte";
     import { companiesState } from "$lib/stores/companies.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
+    import MainLayout from "$lib/layouts/MainLayout.svelte";
+    import StatCard from "$lib/components/molecules/StatCard.svelte";
+    import { t } from "$lib/utils/i18n";
+    import { projectListStore } from "../features/management/project/read/stores/project-list.stores";
+    import type { Project } from "../features/management/project/shared/types/project.type";
+    import { createProcurementFetchStore } from "../features/management/procurement/read/stores/procurement-fetch.stores";
+    import type { Procurement } from "../features/management/procurement/shared/types/procurement.type";
+    import { createTicketStore } from "../features/operations/ticket/read/stores/ticket.stores";
+    import type { Ticket as TicketRecord } from "../features/operations/ticket/shared/types/ticket.type";
 
-    // Derived stats from live stores
-    let totalProjects = $derived(projectsState.projects.length);
-    let activeProjects = $derived(
-        projectsState.projects.filter(
-            (p) => p.status === "In Progress" || p.status === "Planning",
-        ).length,
-    );
-    let totalCompanies = $derived(companiesState.companies.length);
+    const procurementFetchStore = createProcurementFetchStore();
+    const ticketStore = createTicketStore();
 
-    let completedProjectsCount = $derived(
-        projectsState.projects.filter((p) => p.status === "Completed").length,
-    );
-    let inProgressCount = $derived(
-        projectsState.projects.filter((p) => p.status === "In Progress").length,
-    );
-    let planningCount = $derived(
-        projectsState.projects.filter((p) => p.status === "Planning").length,
-    );
-    let onHoldCount = $derived(
-        projectsState.projects.filter((p) => p.status === "On Hold").length,
-    );
+    // Extract inner stores so $auto-subscription works
+    const procurementData = procurementFetchStore.data;
+    const ticketData = ticketStore.tickets;
 
-    // Get Contractor name helper
-    function getCompanyName(companyId: string, defaultName: string) {
-        return companiesState.getCompanyName(companyId, defaultName);
-    }
+    // Real data sources (combined): Projects (GraphQL) + Procurement (local SQLite + backend)
+    const projects = $derived<Project[]>($projectListStore.projects ?? []);
+    const procurements = $derived<Procurement[]>($procurementData ?? []);
+    const tickets = $derived<TicketRecord[]>($ticketData ?? []);
+    const companies = $derived(companiesState.companies);
+
+    onMount(() => {
+        projectListStore.loadProjects().catch(() => {});
+        procurementFetchStore.loadAll().catch(() => {});
+        ticketStore.loadTickets().catch(() => {});
+    });
+
+    // Normalized status buckets across Projects + Procurement
+    const statusKey = (s: string | null | undefined): string => (s || "").toLowerCase();
+
+    const activeProjects = $derived(
+        projects.filter((p) => statusKey(p.status) === "active").length +
+        procurements.filter((p) => statusKey(p.status) === "active").length,
+    );
+    const planningCount = $derived(
+        projects.filter((p) => statusKey(p.status) === "draft").length +
+        procurements.filter((p) => statusKey(p.status) === "draft").length,
+    );
+    const completedCount = $derived(
+        projects.filter((p) => statusKey(p.status) === "completed").length +
+        procurements.filter((p) => statusKey(p.status) === "completed").length,
+    );
+    const cancelledCount = $derived(
+        projects.filter((p) => ["cancelled", "on hold", "onhold"].includes(statusKey(p.status))).length +
+        procurements.filter((p) => statusKey(p.status) === "cancelled").length,
+    );
+    const totalProjects = $derived(projects.length + procurements.length);
+
+    // Recent items (projects + procurements) sorted by most recently updated
+    const recentItems = $derived.by(() => {
+        const items = [
+            ...projects.map((p) => ({
+                id: `project-${p.id}`,
+                name: p.name,
+                subtitle: `${p.code || ""} • ${p.serviceProvider || "—"}`.trim(),
+                status: p.status,
+                updatedAt: p.updatedAt || p.createdAt || "",
+                target: { tabId: `project-${p.id}`, title: p.name, path: `/projects?id=${p.id}` },
+            })),
+            ...procurements.map((p) => ({
+                id: `proc-${p.id}`,
+                name: p.name,
+                subtitle: `${p.code || ""} • ${p.serviceProvider || "—"}`.trim(),
+                status: p.status,
+                updatedAt: p.updatedAt || p.createdAt || "",
+                target: { tabId: `procurement-${p.id}`, title: p.name, path: `/procurement?id=${p.id}` },
+            })),
+        ];
+        return items
+            .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))
+            .slice(0, 4);
+    });
+
+    const recentTickets = $derived(tickets.slice(0, 4));
 
     // Navigation actions
-    function navigateToTab(
-        id: string,
-        name: string,
-        path: string,
-        icon: string,
-    ) {
+    function navigateToTab(id: string, name: string, path: string, icon: string) {
         tabsState.openTab(id, name, path, icon);
     }
 
-    function openProjectDetail(project: any) {
-        tabsState.openTab(
-            `project-${project.id}`,
-            project.name,
-            `/projects?id=${project.id}`,
-            "m-project",
-        );
+    function openItem(item: { target: { tabId: string; title: string; path: string } }) {
+        tabsState.openTab(item.target.tabId, item.target.title, item.target.path, "m-box");
     }
 
-    import { t } from "$lib/utils/i18n";
+    const statusLabel = (s: string): string => {
+        const k = statusKey(s);
+        if (k === "active") return t('dashboard.statusActive');
+        if (k === "draft") return t('dashboard.planning');
+        if (k === "completed") return t('dashboard.completed');
+        if (k === "cancelled") return t('dashboard.statusCancelled');
+        return s || "-";
+    };
+
+    const statusClass = (s: string): string => {
+        const k = statusKey(s);
+        if (k === "active") return "status-active";
+        if (k === "draft") return "status-planning";
+        if (k === "completed") return "status-completed";
+        return "status-cancelled";
+    };
 </script>
 
-<div class="dashboard-view animate-up">
-    <!-- Header Section -->
-    <div class="header-section">
-        <h1>{t('dashboard.overview')}</h1>
-        <p class="subtitle">
-            {t('dashboard.subtitle')}
-        </p>
-    </div>
-
-    <!-- Live Stats Grid -->
-    <div class="stats-grid">
-        <div class="stat-card glass-card">
-            <span class="label">{t('dashboard.totalProjects')}</span>
-            <div class="val-row">
-                <span class="value">{totalProjects}</span>
-                <span class="trend up">{t('dashboard.live')}</span>
-            </div>
-            <p class="stat-desc">{t('dashboard.totalProjects')}.</p>
-        </div>
-        <div class="stat-card glass-card">
-            <span class="label">{t('dashboard.activeProjects')}</span>
-            <div class="val-row">
-                <span class="value">{activeProjects}</span>
-                <span class="trend progress-trend">{t('dashboard.running')}</span>
-            </div>
-            <p class="stat-desc">{t('dashboard.activeProjects')}.</p>
-        </div>
-        <div class="stat-card glass-card">
-            <span class="label">{t('dashboard.contractorPartners')}</span>
-            <div class="val-row">
-                <span class="value">{totalCompanies}</span>
-                <span class="trend partner-trend">{t('dashboard.active')}</span>
-            </div>
-            <p class="stat-desc">{t('dashboard.contractorPartners')}.</p>
-        </div>
-        <div class="stat-card glass-card">
-            <span class="label">{t('dashboard.supportTickets')}</span>
-            <div class="val-row">
-                <span class="value">2</span>
-                <span class="trend ticket-trend">{t('dashboard.outstanding')}</span>
-            </div>
-            <p class="stat-desc">{t('dashboard.supportTickets')}.</p>
-        </div>
-    </div>
-
-    <!-- Layout Grid for Analytics & Content -->
-    <div class="dashboard-layout">
-        <!-- Left Side: Project Status & Quick Actions -->
-        <div class="left-section">
-            <!-- Project Status Analytics Card -->
-            <div class="glass-card panel-card">
-                <h3>{t('dashboard.projectDistribution')}</h3>
-                <p class="panel-desc">
-                    {t('dashboard.distributionDesc')}
-                </p>
-
-                <div class="status-distribution-list">
-                    <div class="dist-row">
-                        <div class="dist-labels">
-                            <span class="status-name text-progress"
-                                >{t('dashboard.inProgress')}</span
-                            >
-                            <span class="status-count"
-                                >{inProgressCount} {t('dashboard.projectsLabel')}</span
-                            >
-                        </div>
-                        <div class="progress-track">
-                            <div
-                                class="progress-bar in-progress"
-                                style="width: {totalProjects > 0
-                                    ? (inProgressCount / totalProjects) * 100
-                                    : 0}%"
-                            ></div>
-                        </div>
-                    </div>
-
-                    <div class="dist-row">
-                        <div class="dist-labels">
-                            <span class="status-name text-planning"
-                                >{t('dashboard.planning')}</span
-                            >
-                            <span class="status-count"
-                                >{planningCount} {t('dashboard.projectsLabel')}</span
-                            >
-                        </div>
-                        <div class="progress-track">
-                            <div
-                                class="progress-bar planning"
-                                style="width: {totalProjects > 0
-                                    ? (planningCount / totalProjects) * 100
-                                    : 0}%"
-                            ></div>
-                        </div>
-                    </div>
-
-                    <div class="dist-row">
-                        <div class="dist-labels">
-                            <span class="status-name text-completed"
-                                >{t('dashboard.completed')}</span
-                            >
-                            <span class="status-count"
-                                >{completedProjectsCount} {t('dashboard.projectsLabel')}</span
-                            >
-                        </div>
-                        <div class="progress-track">
-                            <div
-                                class="progress-bar completed"
-                                style="width: {totalProjects > 0
-                                    ? (completedProjectsCount / totalProjects) *
-                                      100
-                                    : 0}%"
-                            ></div>
-                        </div>
-                    </div>
-
-                    <div class="dist-row">
-                        <div class="dist-labels">
-                            <span class="status-name text-onhold">{t('dashboard.onHold')}</span>
-                            <span class="status-count"
-                                >{onHoldCount} {t('dashboard.projectsLabel')}</span
-                            >
-                        </div>
-                        <div class="progress-track">
-                            <div
-                                class="progress-bar onhold"
-                                style="width: {totalProjects > 0
-                                    ? (onHoldCount / totalProjects) * 100
-                                    : 0}%"
-                            ></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Actions Panel -->
-            <div class="glass-card panel-card">
-                <h3>{t('dashboard.quickActions')}</h3>
-                <div class="quick-actions-grid">
-                    <button
-                        class="action-btn"
-                        onclick={() =>
-                            navigateToTab(
-                                "projects",
-                                "Projects",
-                                "/projects",
-                                "m-project",
-                            )}
-                    >
-                        <div class="action-icon project"><Building size={20} /></div>
-                        <span>{t('dashboard.manageProjects')}</span>
-                    </button>
-                    <button
-                        class="action-btn"
-                        onclick={() =>
-                            navigateToTab(
-                                "companies",
-                                "Company",
-                                "/companies",
-                                "m-box",
-                            )}
-                    >
-                        <div class="action-icon contractor"><Building size={20} /></div>
-                        <span>{t('dashboard.addContractor')}</span>
-                    </button>
-                    <button
-                        class="action-btn"
-                        onclick={() =>
-                            navigateToTab(
-                                "maintenance",
-                                "Tickets",
-                                "/maintenance",
-                                "m-ticket",
-                            )}
-                    >
-                        <div class="action-icon ticket"><Ticket size={20} /></div>
-                        <span>{t('dashboard.createTicket')}</span>
-                    </button>
-                </div>
-            </div>
+<MainLayout>
+    <div class="dashboard-view animate-up">
+        <!-- Header Section -->
+        <div class="header-section">
+            <h1>{t('dashboard.overview')}</h1>
+            <p class="subtitle">
+                {t('dashboard.subtitle')}
+            </p>
         </div>
 
-        <!-- Right Side: Recent Projects & Tickets -->
-        <div class="right-section">
-            <!-- Recent Projects List -->
-            <div class="glass-card panel-card">
-                <div class="section-header-row">
-                    <h3>{t('dashboard.recentProjects')}</h3>
-                    <button
-                        class="view-all-btn"
-                        onclick={() =>
-                            navigateToTab(
-                                "projects",
-                                "Projects",
-                                "/projects",
-                                "m-project",
-                            )}>{t('dashboard.viewAll')}</button
-                    >
-                </div>
+        <!-- Stats Grid (real data) -->
+        <div class="stats-grid">
+            <StatCard
+                label={t('dashboard.totalProjects')}
+                value={String(totalProjects)}
+                desc={`${projects.length} ${t('dashboard.projectsLabel')} • ${procurements.length} ${t('dashboard.procurementsLabel')}`}
+                size="lg"
+            />
+            <StatCard
+                label={t('dashboard.activeProjects')}
+                value={String(activeProjects)}
+                desc={t('dashboard.running')}
+                size="lg"
+                color="var(--accent)"
+            />
+            <StatCard
+                label={t('dashboard.contractorPartners')}
+                value={String(companies.length)}
+                desc={t('dashboard.companiesDesc')}
+                size="lg"
+                color="#5e5ce6"
+            />
+            <StatCard
+                label={t('dashboard.supportTickets')}
+                value={String(tickets.length)}
+                desc={t('dashboard.ticketsDesc')}
+                size="lg"
+                color="var(--color-warning)"
+            />
+        </div>
 
-                <div class="recent-list">
-                    {#if projectsState.projects.length > 0}
-                        {#each projectsState.projects.slice(0, 3) as p}
-                            <button
-                                class="list-item"
-                                onclick={() => openProjectDetail(p)}
-                            >
-                                <div class="item-visual"><Building size={20} /></div>
-                                <div class="item-meta">
-                                    <span class="item-title">{p.name}</span>
-                                    <span class="item-subtitle"
-                                        >{getCompanyName(
-                                            p.companyId,
-                                            p.company,
-                                        )} • Status: {p.status}</span
-                                    >
-                                </div>
-                                <div class="item-arrow">
-                                    <ChevronRight size={14} />
-                                </div>
-                            </button>
-                        {/each}
-                    {:else}
-                        <p class="empty-text">
-                            Belum ada proyek konstruksi terdaftar.
-                        </p>
-                    {/if}
-                </div>
-            </div>
-
-            <!-- Support Tickets Overview -->
-            <div class="glass-card panel-card">
-                <div class="section-header-row">
-                    <h3>{t('dashboard.activeTickets')}</h3>
-                    <button
-                        class="view-all-btn"
-                        onclick={() =>
-                            navigateToTab(
-                                "maintenance",
-                                "Tickets",
-                                "/maintenance",
-                                "m-ticket",
-                            )}>{t('dashboard.manageTickets')}</button
-                    >
-                </div>
-
-                <div class="recent-list">
-                    <p class="empty-text">
-                        {t('dashboard.noTickets') || 'Tidak ada tiket maintenance aktif.'}
+        <!-- Layout Grid for Analytics & Content -->
+        <div class="dashboard-layout">
+            <!-- Left Side: Project Status & Quick Actions -->
+            <div class="left-section">
+                <!-- Project Status Analytics Card -->
+                <div class="glass-card panel-card">
+                    <h3>{t('dashboard.projectDistribution')}</h3>
+                    <p class="panel-desc">
+                        {t('dashboard.distributionDesc')}
                     </p>
+
+                    <div class="status-distribution-list">
+                        <div class="dist-row">
+                            <div class="dist-labels">
+                                <span class="status-name text-progress"
+                                    >{t('dashboard.inProgress')}</span
+                                >
+                                <span class="status-count"
+                                    >{activeProjects} {t('dashboard.projectsLabel')}</span
+                                >
+                            </div>
+                            <div class="progress-track">
+                                <div
+                                    class="progress-bar in-progress"
+                                    style="width: {totalProjects > 0
+                                        ? (activeProjects / totalProjects) * 100
+                                        : 0}%"
+                                ></div>
+                            </div>
+                        </div>
+
+                        <div class="dist-row">
+                            <div class="dist-labels">
+                                <span class="status-name text-planning"
+                                    >{t('dashboard.planning')}</span
+                                >
+                                <span class="status-count"
+                                    >{planningCount} {t('dashboard.projectsLabel')}</span
+                                >
+                            </div>
+                            <div class="progress-track">
+                                <div
+                                    class="progress-bar planning"
+                                    style="width: {totalProjects > 0
+                                        ? (planningCount / totalProjects) * 100
+                                        : 0}%"
+                                ></div>
+                            </div>
+                        </div>
+
+                        <div class="dist-row">
+                            <div class="dist-labels">
+                                <span class="status-name text-completed"
+                                    >{t('dashboard.completed')}</span
+                                >
+                                <span class="status-count"
+                                    >{completedCount} {t('dashboard.projectsLabel')}</span
+                                >
+                            </div>
+                            <div class="progress-track">
+                                <div
+                                    class="progress-bar completed"
+                                    style="width: {totalProjects > 0
+                                        ? (completedCount / totalProjects) * 100
+                                        : 0}%"
+                                ></div>
+                            </div>
+                        </div>
+
+                        <div class="dist-row">
+                            <div class="dist-labels">
+                                <span class="status-name text-onhold">{t('dashboard.onHold')}</span>
+                                <span class="status-count"
+                                    >{cancelledCount} {t('dashboard.projectsLabel')}</span
+                                >
+                            </div>
+                            <div class="progress-track">
+                                <div
+                                    class="progress-bar onhold"
+                                    style="width: {totalProjects > 0
+                                        ? (cancelledCount / totalProjects) * 100
+                                        : 0}%"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions Panel -->
+                <div class="glass-card panel-card">
+                    <h3>{t('dashboard.quickActions')}</h3>
+                    <div class="quick-actions-grid">
+                        <button
+                            class="action-btn"
+                            onclick={() =>
+                                navigateToTab(
+                                    "projects",
+                                    "Projects",
+                                    "/projects",
+                                    "m-project",
+                                )}
+                        >
+                            <div class="action-icon project"><Building size={20} /></div>
+                            <span>{t('dashboard.manageProjects')}</span>
+                        </button>
+                        <button
+                            class="action-btn"
+                            onclick={() =>
+                                navigateToTab(
+                                    "companies",
+                                    "Company",
+                                    "/companies",
+                                    "m-box",
+                                )}
+                        >
+                            <div class="action-icon contractor"><Building size={20} /></div>
+                            <span>{t('dashboard.addContractor')}</span>
+                        </button>
+                        <button
+                            class="action-btn"
+                            onclick={() =>
+                                navigateToTab(
+                                    "maintenance",
+                                    "Tickets",
+                                    "/maintenance",
+                                    "m-ticket",
+                                )}
+                        >
+                            <div class="action-icon ticket"><TicketIcon size={20} /></div>
+                            <span>{t('dashboard.createTicket')}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Recent Projects & Tickets -->
+            <div class="right-section">
+                <!-- Recent Projects List -->
+                <div class="glass-card panel-card">
+                    <div class="section-header-row">
+                        <h3>{t('dashboard.recentProjects')}</h3>
+                        <button
+                            class="view-all-btn"
+                            onclick={() =>
+                                navigateToTab(
+                                    "projects",
+                                    "Projects",
+                                    "/projects",
+                                    "m-project",
+                                )}>{t('dashboard.viewAll')}</button
+                        >
+                    </div>
+
+                    <div class="recent-list">
+                        {#if recentItems.length > 0}
+                            {#each recentItems as item (item.id)}
+                                <button class="list-item" onclick={() => openItem(item)}>
+                                    <div class="item-visual"><Building size={20} /></div>
+                                    <div class="item-meta">
+                                        <span class="item-title">{item.name}</span>
+                                        <span class="item-subtitle"
+                                            >{item.subtitle} • <span class={statusClass(item.status)}>{statusLabel(item.status)}</span></span
+                                        >
+                                    </div>
+                                    <div class="item-arrow">
+                                        <ChevronRight size={14} />
+                                    </div>
+                                </button>
+                            {/each}
+                        {:else}
+                            <p class="empty-text">
+                                {t('dashboard.noProjects')}
+                            </p>
+                        {/if}
+                    </div>
+                </div>
+
+                <!-- Support Tickets Overview -->
+                <div class="glass-card panel-card">
+                    <div class="section-header-row">
+                        <h3>{t('dashboard.activeTickets')}</h3>
+                        <button
+                            class="view-all-btn"
+                            onclick={() =>
+                                navigateToTab(
+                                    "maintenance",
+                                    "Tickets",
+                                    "/maintenance",
+                                    "m-ticket",
+                                )}>{t('dashboard.manageTickets')}</button
+                        >
+                    </div>
+
+                    <div class="recent-list">
+                        {#if recentTickets.length > 0}
+                            {#each recentTickets as ticket (ticket.id)}
+                                <div class="list-item no-hover">
+                                    <div class="item-visual"><TicketIcon size={20} /></div>
+                                    <div class="item-meta">
+                                        <span class="item-title">{ticket.title}</span>
+                                        <span class="item-subtitle">
+                                            <span class={statusClass(ticket.status)}>{statusLabel(ticket.status)}</span>
+                                            {#if ticket.createdAt}
+                                                • {new Date(ticket.createdAt).toLocaleDateString("id-ID")}
+                                            {/if}
+                                        </span>
+                                    </div>
+                                </div>
+                            {/each}
+                        {:else}
+                            <p class="empty-text">
+                                {t('dashboard.noTickets') || 'Tidak ada tiket maintenance aktif.'}
+                            </p>
+                        {/if}
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</MainLayout>
 
 <style>
     .dashboard-view {
         display: flex;
         flex-direction: column;
         gap: 32px;
-        max-width: 1000px;
         width: 100%;
-    }
-
-    /* Full layout mode: wider layout only at large viewports */
-    @media (min-width: 901px) {
-        :global(.layout-mode-full) .dashboard-view {
-            max-width: 100%;
-        }
-        :global(.layout-mode-full) .dashboard-layout {
-            grid-template-columns: 1.3fr 0.9fr;
-        }
+        /* Layout adapts to the actual content width, not the viewport */
+        container-type: inline-size;
     }
 
     .header-section h1 {
-        font-size: 24px;
+        font-size: calc(24px*var(--text-scale));
         font-weight: 900;
         letter-spacing: -0.02em;
         margin-bottom: 4px;
@@ -336,7 +388,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     }
     .subtitle {
         color: var(--text-dim);
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
     }
 
     /* Stats Grid */
@@ -346,72 +398,16 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         gap: 20px;
     }
 
-    @media (max-width: 900px) {
+    /* Collapse based on the content column, not the window size */
+    @container (max-width: 820px) {
         .stats-grid {
             grid-template-columns: repeat(2, 1fr);
         }
     }
-
-    .stat-card {
-        padding: 20px;
-        border-radius: var(--radius-floating);
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .stat-card .label {
-        font-size: 11px;
-        font-weight: 800;
-        color: var(--text-dim);
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-    }
-
-    .val-row {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        margin-top: 4px;
-    }
-
-    .val-row .value {
-        font-size: 32px;
-        font-weight: 800;
-        color: #fff;
-    }
-
-    .trend {
-        font-size: 10px;
-        font-weight: 800;
-        padding: 3px 8px;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.05);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .trend.up {
-        color: #30d158;
-        background: rgba(48, 209, 88, 0.12);
-    }
-    .trend.progress-trend {
-        color: #0a84ff;
-        background: rgba(10, 132, 255, 0.12);
-    }
-    .trend.partner-trend {
-        color: #5e5ce6;
-        background: rgba(94, 92, 230, 0.12);
-    }
-    .trend.ticket-trend {
-        color: #ff9f0a;
-        background: rgba(255, 159, 10, 0.12);
-    }
-
-    .stat-desc {
-        font-size: 11px;
-        color: var(--text-dim);
-        margin-top: 4px;
+    @container (max-width: 460px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
     }
 
     .glass-card {
@@ -430,7 +426,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         align-items: start;
     }
 
-    @media (max-width: 850px) {
+    @container (max-width: 780px) {
         .dashboard-layout {
             grid-template-columns: 1fr;
         }
@@ -451,14 +447,14 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     }
 
     .panel-card h3 {
-        font-size: 16px;
+        font-size: calc(16px*var(--text-scale));
         font-weight: 800;
         color: var(--text-main);
         letter-spacing: -0.01em;
     }
 
     .panel-desc {
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         color: var(--text-dim);
         margin-top: -8px;
     }
@@ -481,7 +477,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: 12.5px;
+        font-size: calc(12.5px*var(--text-scale));
         font-weight: 700;
     }
 
@@ -490,21 +486,21 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     }
 
     .text-progress {
-        color: #ff9f0a;
+        color: var(--color-warning);
     }
     .text-planning {
-        color: #0a84ff;
+        color: var(--accent-bright);
     }
     .text-completed {
-        color: #30d158;
+        color: var(--color-success);
     }
     .text-onhold {
-        color: #ff453a;
+        color: var(--color-danger);
     }
 
     .status-count {
         color: var(--text-muted);
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
     }
 
     .progress-track {
@@ -521,16 +517,16 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     }
 
     .progress-bar.in-progress {
-        background: #ff9f0a;
+        background: var(--color-warning);
     }
     .progress-bar.planning {
-        background: #0a84ff;
+        background: var(--accent-bright);
     }
     .progress-bar.completed {
-        background: #30d158;
+        background: var(--color-success);
     }
     .progress-bar.onhold {
-        background: #ff453a;
+        background: var(--color-danger);
     }
 
     /* Quick Actions */
@@ -565,21 +561,21 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 18px;
+        font-size: calc(18px*var(--text-scale));
     }
 
     .action-icon.project {
-        background: rgba(10, 132, 255, 0.12);
+        background: var(--accent-dim);
     }
     .action-icon.contractor {
         background: rgba(94, 92, 230, 0.12);
     }
     .action-icon.ticket {
-        background: rgba(255, 159, 10, 0.12);
+        background: color-mix(in srgb, var(--color-warning) 12%, transparent);
     }
 
     .action-btn span {
-        font-size: 11.5px;
+        font-size: calc(11.5px*var(--text-scale));
         font-weight: 700;
         color: var(--text-main);
         text-align: center;
@@ -595,7 +591,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     .view-all-btn {
         background: transparent;
         color: var(--accent);
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         font-weight: 750;
         cursor: pointer;
     }
@@ -629,6 +625,14 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         transform: translateX(4px);
     }
 
+    .list-item.no-hover {
+        cursor: default;
+    }
+    .list-item.no-hover:hover {
+        background: rgba(255, 255, 255, 0.03);
+        transform: none;
+    }
+
     .item-visual {
         width: 32px;
         height: 32px;
@@ -637,7 +641,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 14px;
+        font-size: calc(14px*var(--text-scale));
     }
 
     .item-meta {
@@ -649,7 +653,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     }
 
     .item-title {
-        font-size: 13px;
+        font-size: calc(13px*var(--text-scale));
         font-weight: 700;
         color: var(--text-main);
         white-space: nowrap;
@@ -658,7 +662,7 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
     }
 
     .item-subtitle {
-        font-size: 11px;
+        font-size: calc(11px*var(--text-scale));
         color: var(--text-dim);
     }
 
@@ -666,8 +670,25 @@ import { Building, Ticket, ChevronRight } from "@lucide/svelte";
         color: var(--text-dim);
     }
 
+    .status-active {
+        color: var(--color-success);
+        font-weight: 700;
+    }
+    .status-planning {
+        color: var(--accent-bright);
+        font-weight: 700;
+    }
+    .status-completed {
+        color: var(--color-success);
+        font-weight: 700;
+    }
+    .status-cancelled {
+        color: var(--color-danger);
+        font-weight: 700;
+    }
+
     .empty-text {
-        font-size: 12px;
+        font-size: calc(12px*var(--text-scale));
         color: var(--text-dim);
         text-align: center;
         padding: 12px 0;
