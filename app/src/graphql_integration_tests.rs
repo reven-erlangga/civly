@@ -527,3 +527,13 @@ async fn test_project_documents_flow() {
 
     eprintln!("PASS: test_project_documents_flow");
 }
+
+#[tokio::test]
+async fn test_logs_graphql() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    let schema = build_schema(state);
+    let res = schema.execute(r#"{ logs }"#).await;
+    assert!(res.errors.is_empty(), "logs errors: {:?}", res.errors);
+    eprintln!("PASS: test_logs_graphql");
+}
