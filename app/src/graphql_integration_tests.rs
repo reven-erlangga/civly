@@ -407,6 +407,7 @@ async fn test_procurement_subresources() {
     let client = r#"mutation { createClient(input: { name: "Client A" }) { id name } }"#;
     let r = schema.execute(client).await;
     assert!(r.errors.is_empty(), "client errors: {:?}", r.errors);
+    let client_id = serde_json::to_value(&r.data).unwrap()["createClient"]["id"].as_str().unwrap().to_string();
 
     let ptype = r#"mutation { createProcurementType(input: { name: "PT", codePrefix: "PR" }) { id } }"#;
     let r = schema.execute(ptype).await;
@@ -454,11 +455,23 @@ async fn test_procurement_subresources() {
     let officer2 = r#"mutation { createOfficer(input: { name: "Off2", email: "off2@test.com", phone: "0812" }) { id } }"#;
     let r = schema.execute(officer2).await;
     assert!(r.errors.is_empty(), "officer2 errors: {:?}", r.errors);
+    let officer2_id = serde_json::to_value(&r.data).unwrap()["createOfficer"]["id"].as_str().unwrap().to_string();
 
     // ComplexObject accessors: officer (+ email/phone contacts) + client
     let q = format!(r#"{{ procurementDetail(id: "{pid}") {{ id officer {{ id name email {{ id }} phone {{ id }} }} client {{ id name }} materials {{ name quantity unit }} milestones {{ name }} settings notes upcomingEventIds administrationDocumentIds }} }}"#);
     let r = schema.execute(q).await;
     assert!(r.errors.is_empty(), "accessor errors: {:?}", r.errors);
+
+    // Second procurement with client + officer-with-contacts to exercise the
+    // Some branches of the officer/email/phone/client ComplexObject accessors.
+    let create2 = format!(r#"mutation {{ createProcurement(input: {{ name: "Pengadaan 2", budget: 2000, officerId: "{officer2_id}", clientId: "{client_id}", settings: {{ theme: "dark" }}, notes: "n", materials: [{{ name: "M", quantity: 1, unit: "unit", price: 100.0 }}], milestones: [{{ name: "M2", targetDate: "2026-08-11", progress: 0, status: "planned" }}], upcomingEventIds: [], administrationDocumentIds: [] }}) {{ id name }} }}"#);
+    let r = schema.execute(create2).await;
+    assert!(r.errors.is_empty(), "create2 errors: {:?}", r.errors);
+    let pid2 = serde_json::to_value(&r.data).unwrap()["createProcurement"]["id"].as_str().unwrap().to_string();
+    let q = format!(r#"{{ procurementDetail(id: "{pid2}") {{ id officer {{ id name email {{ id }} phone {{ id }} }} client {{ id name }} materials {{ name }} milestones {{ name }} settings notes upcomingEventIds administrationDocumentIds }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "accessor2 errors: {:?}", r.errors);
+
 
     // Document accessors (meta, documentName, fileSize, mimeType)
     let q = format!(r#"{{ procurementDocuments(procurementId: "{pid}") {{ id meta documentName fileSize mimeType }} }}"#);
