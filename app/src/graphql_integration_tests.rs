@@ -430,6 +430,11 @@ async fn test_procurement_subresources() {
     let r = schema.execute(q).await;
     assert!(r.errors.is_empty(), "activities errors: {:?}", r.errors);
 
+    // ComplexObject accessors: officer (+ email/phone contacts) + client
+    let q = format!(r#"{{ procurementDetail(id: "{pid}") {{ id officer {{ id name email {{ id }} phone {{ id }} }} client {{ id name }} materials {{ name quantity unit }} milestones {{ name }} settings notes }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "accessor errors: {:?}", r.errors);
+
     // Add document
     let doc = format!(r#"mutation {{ addProcurementDocument(procurementId: "{pid}", input: {{ url: "http://d/d.pdf", meta: {{ fileName: "d.pdf" }} }}) {{ id fileSize }} }}"#);
     let r = schema.execute(doc).await;
