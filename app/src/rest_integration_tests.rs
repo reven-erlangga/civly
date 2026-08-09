@@ -212,3 +212,26 @@ fn test_root_and_playground() {
     assert!(body.contains("graphql"), "playground should reference graphql");
     eprintln!("PASS: test_root_and_playground");
 }
+
+#[test]
+fn test_upload_rest_missing_boundary() {
+    // POST /api/upload without multipart boundary -> 400.
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        run_test_migrations(&s).await;
+        cleanup_tables(&s).await;
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+    let client = make_client(state);
+
+    let res = client
+        .post("/api/upload")
+        .header(rocket::http::ContentType::JSON) // not multipart
+        .body(r#"{}"#)
+        .dispatch();
+    // Either missing boundary (400) or wrong content-type handling.
+    assert!(res.status().code == 400 || res.status().code == 415);
+    eprintln!("PASS: test_upload_rest_missing_boundary");
+}
