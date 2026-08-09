@@ -321,11 +321,11 @@ async fn test_procurement_lookup_queries() {
     let schema = build_schema(state);
 
     for q in [
-        r#"{ clientTypes { id } }"#,
-        r#"{ clients { id } }"#,
-        r#"{ procurementTypes { id } }"#,
-        r#"{ procurementForms { id } }"#,
-        r#"{ officers { id } }"#,
+        r#"{ clientTypes { id name description } }"#,
+        r#"{ clients { id name clientTypeId } }"#,
+        r#"{ procurementTypes { id name codePrefix description } }"#,
+        r#"{ procurementForms { id name schema } }"#,
+        r#"{ officers { id name title division nipIdentifierId } }"#,
     ] {
         let r = schema.execute(q).await;
         assert!(r.errors.is_empty(), "query {q} errors: {:?}", r.errors);
