@@ -103,4 +103,38 @@ mod tests {
         // find_all must succeed; the call above already asserts that.
         let _all = UploadService::find_all(&state).await.expect("find_all");
     }
+
+    #[tokio::test]
+    async fn test_upload_file_invalid_base64() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        let input = crate::features::upload::types::UploadFileInput {
+            file_base64: "not-base64!!!".into(),
+            file_name: "test.pdf".into(),
+            mime_type: "application/pdf".into(),
+        };
+        let result = UploadService::upload_file(&state, input).await;
+        assert!(result.is_err(), "invalid base64 should error");
+    }
+
+    #[tokio::test]
+    async fn test_upload_file_disallowed_type() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(b"MZ\x00\x00");
+        let input = crate::features::upload::types::UploadFileInput {
+            file_base64: b64,
+            file_name: "evil.exe".into(),
+            mime_type: "application/octet-stream".into(),
+        };
+        let result = UploadService::upload_file(&state, input).await;
+        assert!(result.is_err(), "disallowed file type should error");
+    }
 }
