@@ -2,6 +2,9 @@ pub mod compress;
 pub mod convert;
 pub mod transform;
 
+#[cfg(test)]
+pub mod tests;
+
 use reqwest::Client;
 
 /// ImageKit service configuration and client.
@@ -13,6 +16,9 @@ pub struct ImageKitClient {
     pub public_key: String,
     pub private_key: String,
     pub url_endpoint: String,
+    /// API base for upload/delete (defaults to upload.imagekit.io; overridable
+    /// in tests via IMAGEKIT_UPLOAD_URL to point at a local mock server).
+    pub upload_base_url: String,
 }
 
 impl ImageKitClient {
@@ -28,6 +34,8 @@ impl ImageKitClient {
             public_key: std::env::var("IMAGEKIT_PUBLIC_KEY").unwrap_or_default(),
             private_key: std::env::var("IMAGEKIT_PRIVATE_KEY").unwrap_or_default(),
             url_endpoint: std::env::var("IMAGEKIT_URL_ENDPOINT").unwrap_or_default(),
+            upload_base_url: std::env::var("IMAGEKIT_UPLOAD_URL")
+                .unwrap_or_else(|_| "https://upload.imagekit.io".to_string()),
         }
     }
 
@@ -68,7 +76,7 @@ impl ImageKitClient {
 
         let resp = self
             .client
-            .post("https://upload.imagekit.io/api/v1/files/upload")
+            .post(format!("{}/api/v1/files/upload", self.upload_base_url))
             .basic_auth(&self.private_key, Some(""))
             .form(&form)
             .send()
@@ -115,7 +123,7 @@ impl ImageKitClient {
 
     /// Delete a file from ImageKit by file ID.
     pub async fn delete(&self, file_id: &str) -> Result<(), ImageKitError> {
-        let url = format!("https://upload.imagekit.io/api/v1/files/{}", file_id);
+        let url = format!("{}/api/v1/files/{}", self.upload_base_url, file_id);
 
         let resp = self
             .client

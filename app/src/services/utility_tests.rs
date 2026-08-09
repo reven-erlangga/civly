@@ -13,6 +13,7 @@ fn client() -> ImageKitClient {
         public_key: "".to_string(),
         private_key: "".to_string(),
         url_endpoint: "https://ik.imagekit.io/civly/".to_string(),
+        upload_base_url: "https://upload.imagekit.io".to_string(),
     }
 }
 
