@@ -315,12 +315,9 @@ async fn test_trash_and_activity_queries() {
     let act = schema.execute(r#"{ allActivities(limit: 5) { id } }"#).await;
     assert!(act.errors.is_empty(), "activities errors: {:?}", act.errors);
     let filtered = schema.execute(
-        r#"{ allActivitiesFiltered(filter: { action: "" }, limit: 5) { id } }"#,
+        r#"{ allActivitiesFiltered(filter: { action: "CREATE" }, limit: 5) { id } }"#,
     ).await;
-    // filter shape may differ; accept either success or a shape error
-    if !filtered.errors.is_empty() {
-        eprintln!("allActivitiesFiltered returned errors (shape), ok: {:?}", filtered.errors);
-    }
+    assert!(filtered.errors.is_empty(), "filtered errors: {:?}", filtered.errors);
 
     // Upload auth query
     let up = schema.execute(r#"{ uploadAuth { ... on ImageKitAuth { publicKey signature } } }"#).await;
