@@ -5,6 +5,9 @@ pub mod types;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+pub mod types_tests;
+
 use crate::features::activity::{Activity, ActivityService};
 use crate::idempotency::IdempotencyKey;
 use crate::AppState;
