@@ -72,3 +72,36 @@ impl ImageKitClient {
         self.build_url(path, &transform)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn client() -> ImageKitClient {
+        ImageKitClient {
+            client: reqwest::Client::new(),
+            public_key: "pub".into(),
+            private_key: "priv".into(),
+            url_endpoint: "https://ik.imagekit.io/abc".into(),
+            upload_base_url: "https://upload.imagekit.io".into(),
+        }
+    }
+
+    #[test]
+    fn presets() {
+        assert!(ImagePreset::Thumbnail.to_transformation().contains("w-64"));
+        assert!(ImagePreset::Avatar.to_transformation().contains("w-200"));
+        assert!(ImagePreset::Card.to_transformation().contains("w-400"));
+        assert!(ImagePreset::Medium.to_transformation().contains("w-800"));
+        assert!(ImagePreset::Large.to_transformation().contains("w-1200"));
+    }
+
+    #[test]
+    fn transforms() {
+        let c = client();
+        let url = c.transform_to_preset("/img.jpg", ImagePreset::Thumbnail);
+        assert!(url.contains("/tr:w-64,h-64,fo-auto,c-maintain_ratio,f-webp,img.jpg"), "{url}");
+        assert!(c.transform("/img.jpg", 400, 300).contains("w-400,h-300,fo-auto,c-maintain_ratio,f-webp,img.jpg"));
+        assert!(c.transform_width("/img.jpg", 800).contains("w-800,c-at_max,f-webp,img.jpg"));
+    }
+}

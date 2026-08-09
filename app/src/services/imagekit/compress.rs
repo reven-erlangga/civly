@@ -82,3 +82,38 @@ impl ImageKitClient {
         self.build_url(path, transform)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn client() -> ImageKitClient {
+        ImageKitClient {
+            client: reqwest::Client::new(),
+            public_key: "pub".into(),
+            private_key: "priv".into(),
+            url_endpoint: "https://ik.imagekit.io/abc".into(),
+            upload_base_url: "https://upload.imagekit.io".into(),
+        }
+    }
+
+    #[test]
+    fn quality_values() {
+        assert_eq!(CompressionQuality::Maximum.value(), 20);
+        assert_eq!(CompressionQuality::High.value(), 40);
+        assert_eq!(CompressionQuality::Medium.value(), 60);
+        assert_eq!(CompressionQuality::Low.value(), 80);
+        assert_eq!(CompressionQuality::Custom(5).value(), 5);
+        assert_eq!(CompressionQuality::Custom(255).value(), 100);
+        assert_eq!(CompressionQuality::Custom(0).value(), 1);
+    }
+
+    #[test]
+    fn compress_urls() {
+        let c = client();
+        assert!(c.compress("/img.jpg", CompressionQuality::Maximum).contains("q-20,f-webp"));
+        assert!(c.compress_and_transform("/img.jpg", CompressionQuality::High, 800, 600)
+            .contains("w-800,h-600,q-40,fo-auto,c-maintain_ratio,f-webp"));
+        assert!(c.compress_maximum("/img.jpg").contains("q-20,fo-auto,c-maintain_ratio,f-webp"));
+    }
+}

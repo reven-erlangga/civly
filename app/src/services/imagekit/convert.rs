@@ -60,3 +60,29 @@ impl ImageKitClient {
         variants
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn client() -> ImageKitClient {
+        ImageKitClient {
+            client: reqwest::Client::new(),
+            public_key: "pub".into(),
+            private_key: "priv".into(),
+            url_endpoint: "https://ik.imagekit.io/abc".into(),
+            upload_base_url: "https://upload.imagekit.io".into(),
+        }
+    }
+
+    #[test]
+    fn conversions() {
+        let c = client();
+        assert!(c.convert_to_webp("/img.png").contains("f-webp"));
+        assert!(c.convert_with_quality("/img.png", 60).contains("q-60,f-webp"));
+        assert!(c.convert_to_webp_lossless("/img.png").contains("q-100,lo-true,f-webp"));
+        let v = c.get_format_variants("/img.jpg");
+        assert!(v["webp"].contains("f-webp"));
+        assert!(v["original"].contains("/img.jpg"));
+    }
+}
