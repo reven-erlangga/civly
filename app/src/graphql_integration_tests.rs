@@ -319,6 +319,10 @@ async fn test_trash_and_activity_queries() {
     // Activity queries
     let act = schema.execute(r#"{ allActivities(limit: 5) { id } }"#).await;
     assert!(act.errors.is_empty(), "activities errors: {:?}", act.errors);
+    let a = schema.execute(r#"{ activities(entityId: "00000000-0000-0000-0000-000000000001", entityType: "Company") { id } }"#).await;
+    assert!(a.errors.is_empty(), "activities-by-entity errors: {:?}", a.errors);
+    let ap = schema.execute(r#"{ activitiesByProcurement(procurementId: "00000000-0000-0000-0000-000000000001") { id } }"#).await;
+    assert!(ap.errors.is_empty(), "activities-by-proc errors: {:?}", ap.errors);
     let filtered = schema.execute(
         r#"{ allActivitiesFiltered(filter: { action: "CREATE" }, limit: 5) { id } }"#,
     ).await;
