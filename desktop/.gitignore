@@ -13,3 +13,4 @@ src-tauri/updater-keys/
 /test-results
 /playwright-report
 /blob-report
+/coverage
