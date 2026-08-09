@@ -153,3 +153,39 @@ fn test_graphql_endpoint_http() {
     assert_eq!(res.status(), rocket::http::Status::Ok);
     eprintln!("PASS: test_graphql_endpoint_http");
 }
+
+#[test]
+fn test_updater_rest_check_update() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        run_test_migrations(&s).await;
+        cleanup_tables(&s).await;
+        // Create an active release via service
+        use crate::features::updater::service::UpdaterService;
+        use crate::features::updater::types::CreateReleaseInput;
+        let _ = UpdaterService::create_release(
+            &s,
+            CreateReleaseInput {
+                version: "2.0.0".into(),
+                notes: Some("new".into()),
+                platform: "darwin-aarch64".into(),
+                url: "http://r/app".into(),
+                signature: "sig".into(),
+                is_active: Some(true),
+            },
+        ).await;
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+    let client = make_client(state);
+
+    // Older version -> should find newer release (200)
+    let res = client.get("/api/update/darwin-aarch64/1.0.0").dispatch();
+    assert_eq!(res.status(), rocket::http::Status::Ok);
+
+    // Newer version -> 204 No Content
+    let res = client.get("/api/update/darwin-aarch64/3.0.0").dispatch();
+    assert_eq!(res.status(), rocket::http::Status::NoContent);
+    eprintln!("PASS: test_updater_rest_check_update");
+}
