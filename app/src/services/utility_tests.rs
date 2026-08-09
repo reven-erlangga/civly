@@ -130,3 +130,18 @@ fn test_parse_sort() {
     assert_eq!(parse_sort("name"), Some(("name".to_string(), false)));
     assert_eq!(parse_sort("-created_at"), Some(("created_at".to_string(), true)));
 }
+
+#[test]
+fn test_imagekit_error_display() {
+    use crate::services::imagekit::ImageKitError;
+    assert_eq!(ImageKitError::Network("down".into()).to_string(), "Network error: down");
+    assert_eq!(ImageKitError::Api { status: 500, message: "boom".into() }.to_string(), "API error (500): boom");
+    assert_eq!(ImageKitError::Parse("bad".into()).to_string(), "Parse error: bad");
+}
+
+#[test]
+fn test_build_url() {
+    let c = client();
+    assert_eq!(c.build_url("/x.jpg", "w-100"), "https://ik.imagekit.io/civly/tr:w-100,x.jpg");
+    assert_eq!(c.build_url("x.jpg", "q-80"), "https://ik.imagekit.io/civly/tr:q-80,x.jpg");
+}
