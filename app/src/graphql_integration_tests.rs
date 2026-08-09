@@ -328,3 +328,87 @@ async fn test_trash_and_activity_queries() {
     eprintln!("uploadAuth ran (errors: {})", up.errors.len());
     eprintln!("PASS: test_trash_and_activity_queries");
 }
+
+#[tokio::test]
+async fn test_document_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createDocument(input: { fileName: "a.pdf", filePath: "/a.pdf", fileUrl: "http://x/a.pdf", fileSize: 10, fileType: "pdf" }) { id fileName } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createDocument"]["id"].as_str().unwrap().to_string();
+
+    let q = format!(r#"{{ documentsByIds(ids: ["{id}"]) {{ id fileName }} }}"#);
+    let byid = schema.execute(q).await;
+    assert!(byid.errors.is_empty(), "query errors: {:?}", byid.errors);
+    eprintln!("PASS: test_document_graphql_crud");
+}
+
+#[tokio::test]
+async fn test_metrics_graphql() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    let schema = build_schema(state);
+    let res = schema.execute(r#"{ metrics { memoryMb } }"#).await;
+    assert!(res.errors.is_empty(), "metrics errors: {:?}", res.errors);
+    eprintln!("PASS: test_metrics_graphql");
+}
+
+#[tokio::test]
+async fn test_procurement_subresources() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    // Client type + client
+    let ct = r#"mutation { createClientType(input: { name: "CT" }) { id } }"#;
+    let r = schema.execute(ct).await;
+    assert!(r.errors.is_empty(), "ct errors: {:?}", r.errors);
+    let ct_id = serde_json::to_value(&r.data).unwrap()["createClientType"]["id"].as_str().unwrap().to_string();
+
+    let client = r#"mutation { createClient(input: { name: "Client A" }) { id name } }"#;
+    let r = schema.execute(client).await;
+    assert!(r.errors.is_empty(), "client errors: {:?}", r.errors);
+
+    let ptype = r#"mutation { createProcurementType(input: { name: "PT", codePrefix: "PR" }) { id } }"#;
+    let r = schema.execute(ptype).await;
+    assert!(r.errors.is_empty(), "ptype errors: {:?}", r.errors);
+
+    let officer = r#"mutation { createOfficer(input: { name: "Officer A", title: "Manager" }) { id name } }"#;
+    let r = schema.execute(officer).await;
+    assert!(r.errors.is_empty(), "officer errors: {:?}", r.errors);
+    let officer_id = serde_json::to_value(&r.data).unwrap()["createOfficer"]["id"].as_str().unwrap().to_string();
+
+    // Create procurement with officer
+    let create = format!(r#"mutation {{ createProcurement(input: {{ name: "Pengadaan", budget: 1000, officerId: "{officer_id}" }}) {{ id name }} }}"#);
+    let r = schema.execute(create).await;
+    assert!(r.errors.is_empty(), "proc create errors: {:?}", r.errors);
+    let pid = serde_json::to_value(&r.data).unwrap()["createProcurement"]["id"].as_str().unwrap().to_string();
+
+    // Add milestone
+    let ms = format!(r#"mutation {{ addProcurementMilestone(procurementId: "{pid}", input: {{ name: "M1", targetDate: "2026-08-10" }}) {{ id name }} }}"#);
+    let r = schema.execute(ms).await;
+    assert!(r.errors.is_empty(), "milestone errors: {:?}", r.errors);
+
+    // Add asset
+    let asset = format!(r#"mutation {{ addProcurementAsset(procurementId: "{pid}", input: {{ assetName: "Excavator", quantity: 2 }}) {{ id assetName }} }}"#);
+    let r = schema.execute(asset).await;
+    assert!(r.errors.is_empty(), "asset errors: {:?}", r.errors);
+
+    // Query subresources
+    let q = format!(r#"{{ procurementMilestones(procurementId: "{pid}") {{ id name }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "list ms errors: {:?}", r.errors);
+    let q = format!(r#"{{ procurementAssets(procurementId: "{pid}") {{ id assetName }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "list assets errors: {:?}", r.errors);
+    let q = format!(r#"{{ procurementActivities(procurementId: "{pid}") {{ id }} }}"#);
+    let r = schema.execute(q).await;
+    assert!(r.errors.is_empty(), "activities errors: {:?}", r.errors);
+
+    eprintln!("PASS: test_procurement_subresources");
+}
