@@ -16,3 +16,11 @@ if (typeof Element !== "undefined" && !Element.prototype.animate) {
     timeline: null,
   }) as unknown as Animation;
 }
+
+// jsdom lacks scrollIntoView / scrollTo.
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+if (typeof Element !== "undefined" && !Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = () => {};
+}
