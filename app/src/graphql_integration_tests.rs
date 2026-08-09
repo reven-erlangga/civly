@@ -90,7 +90,7 @@ async fn test_ticket_graphql_crud() {
     let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
     run_test_migrations(&state).await;
     cleanup_tables(&state).await;
-    let schema = build_schema(state);
+    let schema = build_schema(state.clone());
 
     let create = r#"mutation { createTicket(ticketData: { title: "Ticket Test" }) { id ticketNumber title description status priority companyId attachmentAssetIds createdBy } }"#;
     let res = schema.execute(create).await;
@@ -107,7 +107,21 @@ async fn test_ticket_graphql_crud() {
     let u = schema.execute(upd).await;
     assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
 
-    // sync_ticket_attachments (empty)
+    // Seed an asset and query ticket attachments (ComplexObject resolver)
+    use sea_orm::*;
+    let backend = state.db.get_database_backend();
+    let aid = uuid::Uuid::new_v4();
+    state.db.execute(Statement::from_sql_and_values(
+        backend,
+        "INSERT INTO assets (id, name, file_path, file_size, mime_type) VALUES ($1,$2,$3,$4,$5)",
+        vec![aid.into(), "a.pdf".into(), "/a.pdf".into(), 10i64.into(), "application/pdf".into()],
+    )).await.unwrap();
+
+    let with_attach = format!(r#"mutation {{ syncTicketAttachments(ticketId: "{id}", assetIds: ["{aid}"]) {{ id attachmentAssetIds }} }}"#);
+    let r = schema.execute(with_attach).await;
+    assert!(r.errors.is_empty(), "sync attach errors: {:?}", r.errors);
+
+    // sync_ticket_attachments (empty)    // sync_ticket_attachments (empty)
     let sync = format!(r#"mutation {{ syncTicketAttachments(ticketId: "{id}", assetIds: []) {{ id }} }}"#);
     let r = schema.execute(sync).await;
     assert!(r.errors.is_empty(), "sync attach errors: {:?}", r.errors);
