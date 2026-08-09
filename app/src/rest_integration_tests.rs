@@ -58,6 +58,12 @@ fn test_ticket_rest_crud() {
         .dispatch();
     assert_eq!(upd.status(), rocket::http::Status::Ok);
 
+    // Get by number (extract from create response)
+    if let Some(num) = v["data"]["ticket_number"].as_str() {
+        let by_num = client.get(format!("/api/tickets/number/{num}")).dispatch();
+        assert_eq!(by_num.status(), rocket::http::Status::Ok);
+    }
+
     // Delete
     let del = client.delete(format!("/api/tickets/{id}")).dispatch();
     assert_eq!(del.status(), rocket::http::Status::Ok);
