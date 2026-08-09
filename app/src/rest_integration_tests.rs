@@ -124,3 +124,26 @@ fn test_banner_rest_crud() {
     assert_eq!(del.status(), rocket::http::Status::Ok);
     eprintln!("PASS: test_banner_rest_crud");
 }
+
+#[test]
+fn test_graphql_endpoint_http() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        run_test_migrations(&s).await;
+        cleanup_tables(&s).await;
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+    let client = make_client(state);
+
+    // POST to /graphql with a simple query; exercises graphql_handler +
+    // PcFingerprint + IdempotencyKey request guards.
+    let res = client
+        .post("/graphql")
+        .header(rocket::http::ContentType::JSON)
+        .body(r#"{"query": "{ __typename }"}"#)
+        .dispatch();
+    assert_eq!(res.status(), rocket::http::Status::Ok);
+    eprintln!("PASS: test_graphql_endpoint_http");
+}
