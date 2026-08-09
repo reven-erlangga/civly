@@ -165,6 +165,15 @@ async fn test_sticky_note_graphql_crud() {
     let del = format!(r#"mutation {{ deleteStickyNote(id: "{id}") }}"#);
     let d = schema.execute(del).await;
     assert!(d.errors.is_empty());
+
+    // list_all + delete_all
+    let all = r#"{ listAllStickyNotes { id } }"#;
+    let r = schema.execute(all).await;
+    assert!(r.errors.is_empty(), "listAll errors: {:?}", r.errors);
+    let del_all = r#"mutation { deleteAllStickyNotes }"#;
+    let r = schema.execute(del_all).await;
+    assert!(r.errors.is_empty(), "deleteAll errors: {:?}", r.errors);
+
     eprintln!("PASS: test_sticky_note_graphql_crud");
 }
 
