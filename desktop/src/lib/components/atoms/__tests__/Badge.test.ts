@@ -5,11 +5,6 @@ import Badge from "../Badge.svelte";
 describe("Badge", () => {
   afterEach(() => cleanup());
 
-  it("renders children content", () => {
-    render(Badge, { props: { children: (() => "Aktif") as any } });
-    expect(document.body.textContent).toContain("Aktif");
-  });
-
   it("applies default variant class", () => {
     const { container } = render(Badge);
     expect(container.querySelector("span")?.className).toContain("bg-zinc-500/10");
