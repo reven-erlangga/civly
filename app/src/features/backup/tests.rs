@@ -186,4 +186,41 @@ mod tests {
         cleanup_tables(&state).await;
         eprintln!("PASS: test_backup_delete");
     }
+
+    #[tokio::test]
+    async fn test_backup_restore_file_missing_on_disk() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        cleanup_tables(&state).await;
+
+        // Insert a backup row whose file path does not exist and has no remote URL.
+        use sea_orm::*;
+        let backend = state.db.get_database_backend();
+        state
+            .db
+            .execute(Statement::from_sql_and_values(
+                backend,
+                "INSERT INTO backups (id, filename, file_path, file_size, status, created_at) VALUES ($1, $2, $3, $4, $5::backup_status, NOW())",
+                vec![
+                    uuid::Uuid::new_v4().into(),
+                    "missing.json".into(),
+                    "/nonexistent/path.json".into(),
+                    0i64.into(),
+                    BackupStatus::Success.as_str().into(),
+                ],
+            ))
+            .await
+            .expect("insert backup");
+
+        let all = BackupService::find_all(&state).await.expect("find_all");
+        let b = all.first().expect("backup exists");
+        let err = BackupService::run_restore(&state, b.id).await;
+        assert!(err.is_err(), "restore with missing file + no remote should fail");
+
+        cleanup_tables(&state).await;
+        eprintln!("PASS: test_backup_restore_file_missing_on_disk");
+    }
 }
