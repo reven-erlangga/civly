@@ -328,4 +328,47 @@ mod tests {
 
         eprintln!("PASS: test_ticket_e2e_create_update_delete");
     }
+
+    #[rocket::async_test]
+    async fn test_ticket_list_and_number_lookup() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+
+        let input = CreateTicketInput {
+            title: "List Ticket".to_string(),
+            description: None,
+            status: None,
+            priority: Some(TicketPriority::High),
+            company_id: None,
+            attachment_asset_ids: None,
+            created_by: Some("tester".to_string()),
+        };
+        let created = TicketService::create(&state, input).await.expect("create");
+        let number = created.ticket_number.clone().unwrap();
+
+        let all = TicketService::find_all(&state).await.expect("find_all");
+        assert!(all.iter().any(|t| t.id == created.id));
+
+        let by_number = TicketService::find_by_ticket_number(&state, &number)
+            .await
+            .expect("find by number");
+        assert_eq!(by_number.id, created.id);
+
+        let params = crate::services::repository::PaginationParams {
+            page: 1,
+            limit: 10,
+            sort_field: Some("created_at".into()),
+            sort_desc: true,
+            filters: vec![],
+        };
+        let page = TicketService::find_paginated(&state, &params).await.expect("paginated");
+        assert!(page.total >= 1);
+
+        let _ = TicketService::sync_attachments(&state, created.id, vec![]).await;
+
+        eprintln!("PASS: test_ticket_list_and_number_lookup");
+    }
 }
+
