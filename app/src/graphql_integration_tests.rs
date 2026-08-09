@@ -452,3 +452,25 @@ async fn test_procurement_subresources() {
 
     eprintln!("PASS: test_procurement_subresources");
 }
+
+#[tokio::test]
+async fn test_updater_graphql_crud() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    let create = r#"mutation { createRelease(input: { version: "1.0.0", platform: "macos", url: "http://r/app", signature: "sig" }) { id version } }"#;
+    let res = schema.execute(create).await;
+    assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
+    let id = serde_json::to_value(&res.data).unwrap()["createRelease"]["id"].as_str().unwrap().to_string();
+
+    let list = r#"{ releases { id version } }"#;
+    let l = schema.execute(list).await;
+    assert!(l.errors.is_empty(), "list errors: {:?}", l.errors);
+
+    let del = format!(r#"mutation {{ deleteRelease(id: "{id}") }}"#);
+    let d = schema.execute(del).await;
+    assert!(d.errors.is_empty(), "delete errors: {:?}", d.errors);
+    eprintln!("PASS: test_updater_graphql_crud");
+}
