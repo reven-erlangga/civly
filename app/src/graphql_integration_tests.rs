@@ -546,3 +546,42 @@ async fn test_logs_graphql() {
     assert!(res.errors.is_empty(), "logs errors: {:?}", res.errors);
     eprintln!("PASS: test_logs_graphql");
 }
+
+#[tokio::test]
+async fn test_trash_graphql_flow() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    // Create a procurement then soft-delete it so it lands in trash.
+    let create = r#"mutation { createProcurement(input: { name: "Trash Me", budget: 100, status: Draft }) { id } }"#;
+    let r = schema.execute(create).await;
+    assert!(r.errors.is_empty(), "create errors: {:?}", r.errors);
+    let pid = serde_json::to_value(&r.data).unwrap()["createProcurement"]["id"].as_str().unwrap().to_string();
+    let del = format!(r#"mutation {{ deleteProcurement(id: "{pid}") {{ id }} }}"#);
+    let r = schema.execute(del).await;
+    assert!(r.errors.is_empty(), "soft-delete errors: {:?}", r.errors);
+
+    // Trash list should contain the item.
+    let list = r#"{ trashItems { id type name } }"#;
+    let r = schema.execute(list).await;
+    assert!(r.errors.is_empty(), "trash list errors: {:?}", r.errors);
+    let items = serde_json::to_value(&r.data).unwrap();
+    let trash_id = items["trashItems"][0]["id"].as_str().unwrap().to_string();
+
+    // Restore it.
+    let restore = format!(r#"mutation {{ restoreFromTrash(id: "{trash_id}") {{ id }} }}"#);
+    let r = schema.execute(restore).await;
+    assert!(r.errors.is_empty(), "restore errors: {:?}", r.errors);
+
+    // Delete it again then permanently delete.
+    let del2 = format!(r#"mutation {{ deleteProcurement(id: "{pid}") {{ id }} }}"#);
+    let r = schema.execute(del2).await;
+    assert!(r.errors.is_empty(), "re-delete errors: {:?}", r.errors);
+    let purge = format!(r#"mutation {{ permanentlyDelete(id: "{trash_id}") }}"#);
+    let r = schema.execute(purge).await;
+    assert!(r.errors.is_empty(), "purge errors: {:?}", r.errors);
+
+    eprintln!("PASS: test_trash_graphql_flow");
+}
