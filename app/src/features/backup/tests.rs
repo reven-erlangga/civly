@@ -223,4 +223,64 @@ mod tests {
         cleanup_tables(&state).await;
         eprintln!("PASS: test_backup_restore_file_missing_on_disk");
     }
+
+    #[tokio::test]
+    async fn test_backup_restore_from_remote_url() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        cleanup_tables(&state).await;
+
+        // Build a valid DbDump JSON payload.
+        let dump = serde_json::json!({
+            "contacts": [], "identifiers": [], "companies": [], "officers": [],
+            "assets": [], "events": [], "documents": [], "activities": [],
+            "procurements": [], "tickets": [], "banners": [], "banner_views": []
+        });
+
+        // Spin up a mock server serving the dump as the remote backup file.
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+        let body = dump.to_string();
+        let body_clone = body.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let remote_url = format!("http://{}/backup.json", listener.local_addr().unwrap());
+        let handle = tokio::spawn(async move {
+            let Ok((mut sock, _)) = listener.accept().await else { return };
+            let mut buf = vec![0u8; 4096];
+            let _ = sock.read(&mut buf).await;
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body_clone.len(), body_clone
+            );
+            let _ = sock.write_all(resp.as_bytes()).await;
+        });
+
+        // Seed a backup row with no local file but a remote_url.
+        use sea_orm::*;
+        let backend = state.db.get_database_backend();
+        state.db.execute(Statement::from_sql_and_values(
+            backend,
+            "INSERT INTO backups (id, filename, file_path, file_size, status, meta, remote_url, created_at) VALUES ($1,$2,$3,$4,$5::backup_status,$6,$7,NOW())",
+            vec![
+                uuid::Uuid::new_v4().into(),
+                "remote.json".into(),
+                "/nonexistent/remote.json".into(),
+                0i64.into(),
+                BackupStatus::Success.as_str().into(),
+                serde_json::json!({"fileId": "fid"}).into(),
+                remote_url.clone().into(),
+            ],
+        )).await.expect("insert");
+
+        let all = BackupService::find_all(&state).await.expect("find_all");
+        let b = all.first().expect("backup");
+        let ok = BackupService::run_restore(&state, b.id).await.expect("restore from remote");
+        assert!(ok);
+        handle.abort();
+        cleanup_tables(&state).await;
+        eprintln!("PASS: test_backup_restore_from_remote_url");
+    }
 }
