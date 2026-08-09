@@ -3,7 +3,7 @@ import { companiesState } from "$lib/stores/companies.svelte";
 import { createProcurementFetchStore } from "../../../../management/procurement/read/stores/procurement-fetch.stores";
 import { projectListStore } from "../../../../management/project/read/stores/project-list.stores";
 
-export interface BootstrapTask {
+interface BootstrapTask {
     id: string;
     label: string;
     weight: number;
@@ -42,7 +42,7 @@ function canUseBackend(): boolean {
  * configured — so a client that chose not to renew hosting still boots fast
  * and never blocks on a dead server.
  */
-export function buildBootstrapTasks(): BootstrapTask[] {
+function buildBootstrapTasks(): BootstrapTask[] {
     const tasks: BootstrapTask[] = [
         {
             id: "local-companies",

@@ -83,23 +83,6 @@ export async function unlockFile(
   return updated;
 }
 
-/** Verify a PIN against the persisted blob hash for a locked file. */
-export async function verifyFilePin(
-  projectId: string,
-  fileName: string,
-  pin: string,
-): Promise<boolean> {
-  const raw = await getLocalPreference(blobKey(projectId, fileName));
-  if (!raw) return false;
-  try {
-    const parsed = JSON.parse(raw);
-    const hash = await hashPin(pin);
-    return parsed.pinHash === hash;
-  } catch {
-    return false;
-  }
-}
-
 /** Check whether a file is locked (has encryption metadata). */
 export function isFileLocked(file: ProjectFile): boolean {
   return file.encrypted === true || !!file.encryptedContent;

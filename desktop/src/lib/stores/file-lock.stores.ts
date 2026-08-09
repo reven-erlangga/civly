@@ -1,6 +1,6 @@
 import { writable, get } from "svelte/store";
 import type { ProjectFile } from "$lib/stores/projects.svelte";
-import { lockFile, unlockFile, verifyFilePin, isFileLocked } from "$lib/services/file-lock.service";
+import { lockFile, unlockFile, isFileLocked } from "$lib/services/file-lock.service";
 
 /**
  * Store that coordinates locking/unlocking a file with a 6-digit PIN.
@@ -46,15 +46,6 @@ export async function unlockFileAction(
   return unlocked;
 }
 
-/** Verify a PIN without exposing plaintext. */
-export function verifyPinAction(
-  projectId: string,
-  fileName: string,
-  pin: string,
-): Promise<boolean> {
-  return verifyFilePin(projectId, fileName, pin);
-}
-
 /** Get the cached plaintext copy for a locked file, if it was unlocked this session. */
 export function getUnlockedFile(projectId: string, fileName: string): ProjectFile | null {
   return get(state).unlocked[key(projectId, fileName)] ?? null;
@@ -76,7 +67,6 @@ export const fileLockState = {
   state,
   lockFileAction,
   unlockFileAction,
-  verifyPinAction,
   getUnlockedFile,
   forgetUnlockedFile,
   isFileLocked,
