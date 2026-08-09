@@ -15,7 +15,10 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
     reporter: "list",
     use: {
-        baseURL: process.env.E2E_BASE_URL || "http://127.0.0.1:1420",
+        // Vite binds the dev server to `localhost` (IPv6 ::1 on macOS), so the
+        // base URL must use `localhost` rather than `127.0.0.1` or the browser
+        // will hit ERR_CONNECTION_REFUSED.
+        baseURL: process.env.E2E_BASE_URL || "http://localhost:1420",
         trace: "on-first-retry",
     },
     webServer: {
