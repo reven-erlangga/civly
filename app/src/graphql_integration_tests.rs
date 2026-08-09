@@ -26,7 +26,7 @@ async fn test_company_graphql_crud() {
     let schema = build_schema(state);
 
     // Create
-    let create = r#"mutation { createCompany(companyData: { name: "PT Contoh GraphQL" }) { id name } }"#;
+    let create = r#"mutation { createCompany(companyData: { name: "PT Contoh GraphQL" }) { id code name fullAddress email { id } phone { id } fax { id } website industry city province country postalCode legalEntity foundedYear employeesCount status description logo taxId } }"#;
     let res = schema.execute(create).await;
     assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
     let id = serde_json::to_value(&res.data).unwrap()["createCompany"]["id"].as_str().unwrap().to_string();
