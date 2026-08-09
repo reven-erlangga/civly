@@ -1,7 +1,6 @@
 pub mod service;
 pub mod types;
 
-use crate::features::auth::TokenGuard;
 use crate::idempotency::IdempotencyKey;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -14,7 +13,7 @@ mod tests;
 #[derive(Default)]
 pub struct EventQuery;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl EventQuery {
     async fn events(
         &self,
@@ -39,7 +38,7 @@ impl EventQuery {
 #[derive(Default)]
 pub struct EventMutation;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl EventMutation {
     /// Create a new event.
     /// Supports idempotency via the `Idempotency-Key` header (Redis-backed).

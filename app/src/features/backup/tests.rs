@@ -1,7 +1,5 @@
 #[cfg(test)]
 mod tests {
-    use crate::features::activation::service::ActivationService;
-    use crate::features::activation::Tier;
     use crate::features::backup::service::BackupService;
     use crate::features::backup::types::BackupStatus;
     use crate::test_helpers::*;
@@ -47,32 +45,6 @@ mod tests {
 
     /// Feature test: backup & restore are NOT tier-gated.
     /// Online sync is the only subscription benefit; backup works for every tier.
-    #[tokio::test]
-    async fn test_backup_works_for_all_tiers() {
-        let Some(state) = get_test_state().await else {
-            eprintln!("SKIP: no DB/Redis connection available");
-            return;
-        };
-        run_test_migrations(&state).await;
-        cleanup_tables(&state).await;
-
-        // Before any key: everything is Basic, but backup must still work.
-        assert_eq!(
-            ActivationService::get_tier(&state, Some("BACKUP-FP-A")).await,
-            Tier::Basic
-        );
-
-        // Backup succeeds even though the device is only Basic tier.
-        let backup = BackupService::run_backup(&state)
-            .await
-            .expect("backup should succeed regardless of tier");
-        assert_eq!(backup.status, BackupStatus::Success);
-
-        cleanup_tables(&state).await;
-        eprintln!("PASS: test_backup_works_for_all_tiers");
-    }
-
-    /// Feature test: full backup → restore lifecycle preserves data.
     #[tokio::test]
     async fn test_backup_restore_lifecycle() {
         let Some(state) = get_test_state().await else {

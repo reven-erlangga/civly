@@ -2,7 +2,6 @@ pub mod rest;
 pub mod service;
 pub mod types;
 
-use crate::features::auth::TokenGuard;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
 use service::UploadService;
@@ -29,8 +28,7 @@ impl UploadMutation {
 
     /// Upload a file via GraphQL (base64 encoded). Server uploads to ImageKit and creates an asset record.
     /// Returns the created Asset with UUID for use with syncTicketAttachments.
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn upload_file(&self, ctx: &Context<'_>, input: UploadFileInput) -> FieldResult<Asset> {
+        async fn upload_file(&self, ctx: &Context<'_>, input: UploadFileInput) -> FieldResult<Asset> {
         let state = ctx.data::<AppState>()?;
         UploadService::upload_file(state, input).await
     }

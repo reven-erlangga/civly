@@ -6,9 +6,7 @@ use rocket::response::content::RawHtml;
 use rocket::State;
 use rocket_ws::WebSocket;
 
-use crate::features::activation::{ActivationMutation, ActivationQuery};
 use crate::features::activity::ActivityQuery;
-use crate::features::auth::{TokenGuard, TokenMutation};
 use crate::features::backup::{BackupMutation, BackupQuery};
 use crate::features::banner::{BannerMutation, BannerQuery, BannerSubscription};
 use crate::features::company::{CompanyMutation, CompanyQuery};
@@ -25,19 +23,14 @@ use crate::features::upload::{UploadMutation, UploadQuery};
 use crate::features::updater::{UpdaterMutation, UpdaterQuery};
 use crate::features::trash::{TrashMutation, TrashQuery};
 use crate::idempotency::IdempotencyKey;
-use crate::AppState;
+use crate::middleware::PcFingerprint;
 
 #[derive(Default)]
 pub struct SyncMutation;
 
-#[async_graphql::Object(guard = "TokenGuard::new()")]
+#[async_graphql::Object]
 impl SyncMutation {
-    async fn sync_online(&self, ctx: &Context<'_>) -> async_graphql::Result<bool> {
-        let state = ctx.data::<AppState>()?;
-        let tier = crate::features::activation::ActivationService::get_tier(state, None).await;
-        if tier != crate::features::activation::Tier::Subscription {
-            return Err(async_graphql::Error::new("Online synchronization is not available in Basic Tier. Please activate subscription."));
-        }
+    async fn sync_online(&self, _ctx: &Context<'_>) -> async_graphql::Result<bool> {
         Ok(true)
     }
 }
@@ -54,7 +47,6 @@ pub struct QueryRoot(
     EventQuery,
     DocumentQuery,
     BackupQuery,
-    ActivationQuery,
     SearchQuery,
     BannerQuery,
     StickyNoteQuery,
@@ -72,8 +64,6 @@ pub struct MutationRoot(
     EventMutation,
     DocumentMutation,
     BackupMutation,
-    ActivationMutation,
-    TokenMutation,
     SyncMutation,
     BannerMutation,
     StickyNoteMutation,
@@ -92,24 +82,14 @@ pub async fn graphql_handler(
     schema: &State<AppSchema>,
     request: GraphQLRequest,
     idempotency: IdempotencyKey,
-    pc_fingerprint: crate::features::activation::PcFingerprint,
-    client_app_version: crate::features::activation::ClientAppVersion,
-    client_ip: crate::features::activation::ClientIp,
+    pc_fingerprint: PcFingerprint,
     remote_addr: Option<std::net::SocketAddr>,
-    auth_bearer: crate::features::auth::AuthBearer,
-    auth_license: Option<crate::features::auth::AuthenticatedLicense>,
 ) -> GraphQLResponse {
     let mut req = request
         .data(idempotency)
-        .data(pc_fingerprint)
-        .data(client_app_version)
-        .data(client_ip)
-        .data(auth_bearer);
+        .data(pc_fingerprint);
     if let Some(addr) = remote_addr {
         req = req.data(addr);
-    }
-    if let Some(license) = auth_license {
-        req = req.data(license);
     }
     req.execute(schema.inner()).await
 }

@@ -1,4 +1,3 @@
-use crate::features::auth::TokenGuard;
 use crate::features::search::service::SearchService;
 use crate::features::search::types::{SearchResult, SmartSearchInput};
 use crate::AppState;
@@ -7,7 +6,7 @@ use async_graphql::{Context, Object, Result as FieldResult};
 #[derive(Default)]
 pub struct SearchQuery;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl SearchQuery {
     /// Global smart search across companies, tickets, and events.
     /// Min query length: 2 characters.

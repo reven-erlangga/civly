@@ -1,6 +1,6 @@
 use super::service::BannerService;
 use super::Banner;
-use crate::features::activation::rest::ClientManagementAuth;
+use crate::features::procurement::auth::AdminUser;
 use crate::features::ticket::rest::ApiResponse;
 use crate::AppState;
 use rocket::serde::json::Json;
@@ -72,7 +72,7 @@ pub struct UpdateBannerJson {
 #[get("/api/banners?<is_active>")]
 pub async fn rest_list_banners(
     state: &State<AppState>,
-    _auth: ClientManagementAuth,
+    _auth: AdminUser,
     is_active: Option<bool>,
 ) -> Json<ApiResponse<Vec<Banner>>> {
     match BannerService::find_all(state.inner(), is_active, None).await {
@@ -85,7 +85,7 @@ pub async fn rest_list_banners(
 #[get("/api/banners/<id>")]
 pub async fn rest_get_banner(
     state: &State<AppState>,
-    _auth: ClientManagementAuth,
+    _auth: AdminUser,
     id: uuid::Uuid,
 ) -> Json<ApiResponse<Banner>> {
     match BannerService::find_by_id(state.inner(), id).await {
@@ -98,7 +98,7 @@ pub async fn rest_get_banner(
 #[post("/api/banners", data = "<body>")]
 pub async fn rest_create_banner(
     state: &State<AppState>,
-    _auth: ClientManagementAuth,
+    _auth: AdminUser,
     body: Json<CreateBannerJson>,
 ) -> Json<ApiResponse<Banner>> {
     let b = body.into_inner();
@@ -125,7 +125,7 @@ pub async fn rest_create_banner(
 #[put("/api/banners/<id>", data = "<body>")]
 pub async fn rest_update_banner(
     state: &State<AppState>,
-    _auth: ClientManagementAuth,
+    _auth: AdminUser,
     id: uuid::Uuid,
     body: Json<UpdateBannerJson>,
 ) -> Json<ApiResponse<Banner>> {
@@ -154,7 +154,7 @@ pub async fn rest_update_banner(
 #[delete("/api/banners/<id>")]
 pub async fn rest_delete_banner(
     state: &State<AppState>,
-    _auth: ClientManagementAuth,
+    _auth: AdminUser,
     id: uuid::Uuid,
 ) -> Json<ApiResponse<bool>> {
     match BannerService::delete(state.inner(), id).await {
@@ -170,7 +170,7 @@ pub async fn rest_delete_banner(
 #[patch("/api/banners/<id>/toggle", data = "<body>")]
 pub async fn rest_toggle_banner(
     state: &State<AppState>,
-    _auth: ClientManagementAuth,
+    _auth: AdminUser,
     id: uuid::Uuid,
     body: Json<UpdateBannerJson>,
 ) -> Json<ApiResponse<Banner>> {

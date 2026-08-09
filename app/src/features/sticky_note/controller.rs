@@ -1,8 +1,7 @@
-use crate::features::activation::middleware::PcFingerprint;
-use crate::features::auth::TokenGuard;
 use crate::features::sticky_note::service::StickyNoteService;
 use crate::features::sticky_note::types::{CreateStickyNoteInput, StickyNote, UpdateStickyNoteInput};
 use crate::idempotency::IdempotencyKey;
+use crate::middleware::PcFingerprint;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
 
@@ -50,8 +49,7 @@ impl StickyNoteMutation {
     /// Create a sticky note tied to this PC.
     /// Supports idempotency via the `Idempotency-Key` header (Redis-backed)
     /// and optional client-provided `id` field.
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn create_sticky_note(
+        async fn create_sticky_note(
         &self,
         ctx: &Context<'_>,
         input: CreateStickyNoteInput,
@@ -67,8 +65,7 @@ impl StickyNoteMutation {
     }
 
     /// Update a sticky note. Only allowed if owned by this PC.
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn update_sticky_note(
+        async fn update_sticky_note(
         &self,
         ctx: &Context<'_>,
         input: UpdateStickyNoteInput,
@@ -83,8 +80,7 @@ impl StickyNoteMutation {
     }
 
     /// Delete a sticky note. Only allowed if owned by this PC.
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn delete_sticky_note(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<bool> {
+        async fn delete_sticky_note(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<bool> {
         let state = ctx.data::<AppState>()?;
         let fingerprint = ctx.data::<PcFingerprint>()?
             .0
@@ -95,8 +91,7 @@ impl StickyNoteMutation {
     }
 
     /// Delete all sticky notes for this PC.
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn delete_all_sticky_notes(&self, ctx: &Context<'_>) -> FieldResult<bool> {
+        async fn delete_all_sticky_notes(&self, ctx: &Context<'_>) -> FieldResult<bool> {
         let state = ctx.data::<AppState>()?;
         let fingerprint = ctx.data::<PcFingerprint>()?
             .0

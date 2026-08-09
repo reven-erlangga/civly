@@ -6,6 +6,7 @@ pub mod entity;
 pub mod features;
 pub mod graphql;
 pub mod idempotency;
+pub mod middleware;
 pub mod pagination;
 pub mod repository;
 pub mod services;
@@ -72,7 +73,6 @@ pub fn build_rocket(state: AppState) -> rocket::Rocket<rocket::Build> {
             ],
         )
         .mount("/", features::ticket::rest::routes())
-        .mount("/", features::activation::rest::routes())
         .mount("/", features::upload::rest::routes())
         .mount("/", features::updater::rest::routes())
         .mount("/", features::banner::rest::routes())

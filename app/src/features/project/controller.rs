@@ -1,4 +1,3 @@
-use crate::features::auth::TokenGuard;
 use crate::features::project::service::ProjectService;
 use crate::features::project::types::{
     AddProjectDocumentInput, CreateProjectInput, Project, ProjectDocument, 
@@ -12,20 +11,17 @@ pub struct ProjectQuery;
 
 #[Object]
 impl ProjectQuery {
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn projects(&self, ctx: &Context<'_>) -> FieldResult<Vec<Project>> {
+        async fn projects(&self, ctx: &Context<'_>) -> FieldResult<Vec<Project>> {
         let state = ctx.data::<AppState>()?;
         ProjectService::list(state).await
     }
 
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn project(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<Project> {
+        async fn project(&self, ctx: &Context<'_>, id: uuid::Uuid) -> FieldResult<Project> {
         let state = ctx.data::<AppState>()?;
         ProjectService::get_by_id(state, id).await
     }
 
-    #[graphql(guard = "TokenGuard::new()")]
-    async fn project_documents(&self, ctx: &Context<'_>, project_id: uuid::Uuid) -> FieldResult<Vec<ProjectDocument>> {
+        async fn project_documents(&self, ctx: &Context<'_>, project_id: uuid::Uuid) -> FieldResult<Vec<ProjectDocument>> {
         let state = ctx.data::<AppState>()?;
         ProjectService::list_documents(state, project_id).await
     }
@@ -40,7 +36,7 @@ impl ProjectQuery {
 #[derive(Default)]
 pub struct ProjectMutation;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl ProjectMutation {
     // ── Project CRUD ──
     async fn create_project(&self, ctx: &Context<'_>, input: CreateProjectInput) -> FieldResult<Project> {

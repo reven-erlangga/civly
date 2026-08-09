@@ -1,5 +1,8 @@
 use rocket::request::{FromRequest, Outcome, Request};
 
+/// Device fingerprint derived from request headers (X-Machine-UUID etc).
+/// Used for per-device scoping of functional features (sticky notes, banner
+/// view tracking). Not tied to auth or licensing.
 #[derive(Debug, Clone)]
 pub struct PcFingerprint(pub Option<String>);
 
@@ -29,35 +32,5 @@ impl<'r> FromRequest<'r> for PcFingerprint {
         };
 
         Outcome::Success(PcFingerprint(fingerprint))
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct ClientAppVersion(pub Option<String>);
-
-#[rocket::async_trait]
-impl<'r> FromRequest<'r> for ClientAppVersion {
-    type Error = std::convert::Infallible;
-
-    async fn from_request(req: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        let version = req.headers().get_one("X-App-Version")
-            .filter(|s| !s.trim().is_empty())
-            .map(|s| s.to_string());
-        Outcome::Success(ClientAppVersion(version))
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct ClientIp(pub Option<String>);
-
-#[rocket::async_trait]
-impl<'r> FromRequest<'r> for ClientIp {
-    type Error = std::convert::Infallible;
-
-    async fn from_request(req: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        let ip = req.headers().get_one("X-IP")
-            .filter(|s| !s.trim().is_empty())
-            .map(|s| s.to_string());
-        Outcome::Success(ClientIp(ip))
     }
 }

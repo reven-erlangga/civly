@@ -1,6 +1,5 @@
 use super::service::TicketService;
 use super::types::*;
-use crate::features::auth::TokenGuard;
 use crate::services::repository::{FilterClause, FilterOp, PaginationParams};
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -10,7 +9,7 @@ use async_graphql::{Context, Object, Result as FieldResult};
 #[derive(Default)]
 pub struct TicketQuery;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl TicketQuery {
     /// List tickets with pagination, filtering, and sorting.
     async fn list_tickets(
@@ -85,7 +84,7 @@ impl TicketQuery {
 #[derive(Default)]
 pub struct TicketMutation;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl TicketMutation {
     /// Create a new ticket.
     async fn create_ticket(

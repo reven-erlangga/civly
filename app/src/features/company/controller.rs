@@ -1,4 +1,3 @@
-use crate::features::auth::TokenGuard;
 use crate::features::company::service::CompanyService;
 use crate::features::company::types::{Company, CreateCompanyInput, UpdateCompanyInput};
 use crate::idempotency::IdempotencyKey;
@@ -10,7 +9,7 @@ use async_graphql::{Context, Object, Result as FieldResult};
 #[derive(Default)]
 pub struct CompanyQuery;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl CompanyQuery {
     /// Fetch all companies, ordered alphabetically by name.
     async fn companies(&self, ctx: &Context<'_>) -> FieldResult<Vec<Company>> {
@@ -40,7 +39,7 @@ impl CompanyQuery {
 #[derive(Default)]
 pub struct CompanyMutation;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl CompanyMutation {
     /// Create a new company with automatic contact synchronization.
     /// Supports idempotency via the `X-Idempotency-Key` header.

@@ -1,6 +1,4 @@
-use crate::features::auth::token::verify_access_token;
 use crate::AppState;
-use rocket::http::Status;
 use rocket::request::{FromRequest, Outcome, Request};
 use sea_orm::*;
 
@@ -20,6 +18,16 @@ impl AdminUser {
     pub fn has_client_access(&self, target_client_id: uuid::Uuid) -> bool {
         self.is_superadmin() || self.client_id == Some(target_client_id)
     }
+
+    /// Default local superadmin (auth removed). All data is accessible.
+    pub fn local_superadmin() -> Self {
+        AdminUser {
+            id: uuid::Uuid::new_v4(),
+            username: "local".into(),
+            client_id: None,
+            role: "superadmin".into(),
+        }
+    }
 }
 
 #[rocket::async_trait]
@@ -27,7 +35,7 @@ impl<'r> FromRequest<'r> for AdminUser {
     type Error = &'static str;
 
     async fn from_request(req: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        // Priority 1: X-Admin-User-Id header (admin_users table)
+        // Optional X-Admin-User-Id header for scoping (admin_users table).
         if let Some(id_str) = req.headers().get_one("X-Admin-User-Id") {
             if !id_str.trim().is_empty() {
                 if let Ok(user_id) = uuid::Uuid::parse_str(id_str) {
@@ -56,38 +64,7 @@ impl<'r> FromRequest<'r> for AdminUser {
             }
         }
 
-        // Priority 2: JWT token from Authorization header (license activation)
-        if let Some(bearer) = req.headers().get_one("Authorization") {
-            if let Some(token) = bearer.strip_prefix("Bearer ") {
-                if let Some(claims) = verify_access_token(token) {
-                    let license_id = claims.sub;
-                    if let Some(state) = req.rocket().state::<AppState>() {
-                        let backend = state.db.get_database_backend();
-                        let stmt = Statement::from_sql_and_values(
-                            backend,
-                            "SELECT id, code FROM license_keys WHERE id = $1 AND status = 'active'",
-                            vec![license_id.into()],
-                        );
-                        let row = state.db.query_one(stmt).await;
-
-                        if let Ok(Some(row)) = row {
-                            let lk_id: uuid::Uuid = row.try_get_by_index(0).unwrap_or_default();
-                            let code: String = row.try_get_by_index(1).unwrap_or_default();
-                            return Outcome::Success(AdminUser {
-                                id: lk_id,
-                                username: format!("license-{}", code),
-                                client_id: None,
-                                role: "superadmin".into(),
-                            });
-                        }
-                    }
-                }
-            }
-        }
-
-        Outcome::Error((
-            Status::Unauthorized,
-            "Authentication required. Provide X-Admin-User-Id or Authorization: Bearer <token>",
-        ))
+        // Auth removed: default to local superadmin.
+        Outcome::Success(AdminUser::local_superadmin())
     }
 }

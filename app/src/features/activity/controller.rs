@@ -1,13 +1,12 @@
 use crate::features::activity::service::ActivityService;
 use crate::features::activity::types::{Activity, ActivityFilterInput};
-use crate::features::auth::TokenGuard;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
 
 #[derive(Default)]
 pub struct ActivityQuery;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl ActivityQuery {
     /// Fetch all activities for a specific entity.
     async fn activities(

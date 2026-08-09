@@ -6,9 +6,6 @@ pub mod types;
 mod tests;
 
 use crate::features::activity::{Activity, ActivityService};
-use crate::features::auth::token::verify_access_token;
-use crate::features::auth::AuthBearer;
-use crate::features::auth::TokenGuard;
 use crate::idempotency::IdempotencyKey;
 use crate::AppState;
 use async_graphql::{Context, Object, Result as FieldResult};
@@ -26,37 +23,20 @@ pub use types::{
     UpdateProcurementMilestoneInput,
 };
 
-fn resolve_admin(ctx: &Context<'_>) -> FieldResult<AdminUser> {
-    // Try to get AdminUser from context (injected by REST handler)
-    if let Ok(admin) = ctx.data::<AdminUser>() {
-        return Ok(admin.clone());
-    }
-
-    // Try to extract from JWT in context (for GraphQL requests)
-    if let Ok(auth) = ctx.data::<AuthBearer>() {
-        if let Some(ref bearer) = auth.0 {
-            if let Some(token) = bearer.strip_prefix("Bearer ") {
-                if let Some(claims) = verify_access_token(token) {
-                    return Ok(AdminUser {
-                        id: claims.sub,
-                        username: format!("license-{}", claims.sub),
-                        client_id: None,
-                        role: "superadmin".into(),
-                    });
-                }
-            }
-        }
-    }
-
-    Err(async_graphql::Error::new(
-        "Authentication required. Provide Authorization header.",
-    ))
+fn resolve_admin(_ctx: &Context<'_>) -> FieldResult<AdminUser> {
+    // Auth removed: return a default superadmin so all data is accessible.
+    Ok(AdminUser {
+        id: uuid::Uuid::new_v4(),
+        username: "local".into(),
+        client_id: None,
+        role: "superadmin".into(),
+    })
 }
 
 #[derive(Default)]
 pub struct ProcurementQuery;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl ProcurementQuery {
     async fn client_types(&self, ctx: &Context<'_>) -> FieldResult<Vec<ClientType>> {
         let state = ctx.data::<AppState>()?;
@@ -154,7 +134,7 @@ impl ProcurementQuery {
 #[derive(Default)]
 pub struct ProcurementMutation;
 
-#[Object(guard = "TokenGuard::new()")]
+#[Object]
 impl ProcurementMutation {
     async fn create_client_type(
         &self,

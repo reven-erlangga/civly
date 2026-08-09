@@ -5,9 +5,8 @@ pub mod types;
 #[cfg(test)]
 mod tests;
 
-use crate::features::auth::TokenGuard;
 use crate::AppState;
-use async_graphql::{Context, Object, Result as FieldResult};
+use async_graphql::{Context, Result as FieldResult};
 pub use service::UpdaterService;
 pub use types::{CreateReleaseInput, Release};
 
@@ -26,7 +25,7 @@ impl UpdaterQuery {
 #[derive(Default)]
 pub struct UpdaterMutation;
 
-#[async_graphql::Object(guard = "TokenGuard::new()")]
+#[async_graphql::Object]
 impl UpdaterMutation {
     async fn create_release(
         &self,
