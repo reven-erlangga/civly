@@ -128,6 +128,11 @@ async fn test_event_graphql_crud() {
     let list = schema.execute(r#"{ events(month: 8, year: 2026) { id title } }"#).await;
     assert!(list.errors.is_empty(), "list errors: {:?}", list.errors);
 
+    // events_by_ids
+    let byids = format!(r#"{{ eventsByIds(ids: ["{id}"]) {{ id title }} }}"#);
+    let r = schema.execute(byids).await;
+    assert!(r.errors.is_empty(), "byIds errors: {:?}", r.errors);
+
     let upd = format!(r#"mutation {{ updateEvent(id: "{id}", input: {{ title: "Updated Event" }}) {{ id title }} }}"#);
     let u = schema.execute(upd).await;
     assert!(u.errors.is_empty(), "update errors: {:?}", u.errors);
