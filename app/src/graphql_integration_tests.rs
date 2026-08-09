@@ -272,7 +272,7 @@ async fn test_procurement_graphql_crud() {
     let schema = build_schema(state);
 
     // Create client type + client to satisfy multi-tenant refs (optional, but exercise them)
-    let create = r#"mutation { createProcurement(input: { name: "Pengadaan Test", budget: 5000000, status: Draft }) { id name } }"#;
+    let create = r#"mutation { createProcurement(input: { name: "Pengadaan Test", budget: 5000000, status: Draft }) { id name code serviceProvider description budget priority status category currency location progress materials { name quantity unit } milestones { name } settings } }"#;
     let res = schema.execute(create).await;
     assert!(res.errors.is_empty(), "create errors: {:?}", res.errors);
     let id = serde_json::to_value(&res.data).unwrap()["createProcurement"]["id"].as_str().unwrap().to_string();
