@@ -78,3 +78,49 @@ fn test_health_endpoint() {
     assert_eq!(res.status(), rocket::http::Status::Ok);
     eprintln!("PASS: test_health_endpoint");
 }
+
+#[test]
+fn test_banner_rest_crud() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = runtime.block_on(async {
+        let Some(s) = get_test_state().await else { return None };
+        run_test_migrations(&s).await;
+        cleanup_tables(&s).await;
+        Some(s)
+    });
+    let Some(state) = state else { eprintln!("SKIP"); return };
+    let client = make_client(state);
+
+    // Create
+    let create = client
+        .post("/api/banners")
+        .header(rocket::http::ContentType::JSON)
+        .body(r#"{"title": "REST Banner", "content": "hello"}"#)
+        .dispatch();
+    let body = create.into_string().unwrap();
+    let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(v["success"], true);
+    let id = v["data"]["id"].as_str().unwrap().to_string();
+
+    // List
+    let list = client.get("/api/banners").dispatch();
+    let lv: serde_json::Value = serde_json::from_str(&list.into_string().unwrap()).unwrap();
+    assert_eq!(lv["success"], true);
+
+    // Get by id
+    let get = client.get(format!("/api/banners/{id}")).dispatch();
+    assert_eq!(get.status(), rocket::http::Status::Ok);
+
+    // Update
+    let upd = client
+        .put(format!("/api/banners/{id}"))
+        .header(rocket::http::ContentType::JSON)
+        .body(r#"{"title": "Updated REST Banner"}"#)
+        .dispatch();
+    assert_eq!(upd.status(), rocket::http::Status::Ok);
+
+    // Delete
+    let del = client.delete(format!("/api/banners/{id}")).dispatch();
+    assert_eq!(del.status(), rocket::http::Status::Ok);
+    eprintln!("PASS: test_banner_rest_crud");
+}

@@ -474,3 +474,59 @@ async fn test_updater_graphql_crud() {
     assert!(d.errors.is_empty(), "delete errors: {:?}", d.errors);
     eprintln!("PASS: test_updater_graphql_crud");
 }
+
+#[tokio::test]
+async fn test_project_documents_flow() {
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let schema = build_schema(state);
+
+    // Create a project
+    let create = r#"mutation { createProject(input: { name: "Doc Project", budget: 100 }) { id } }"#;
+    let r = schema.execute(create).await;
+    assert!(r.errors.is_empty(), "create proj errors: {:?}", r.errors);
+    let pid = serde_json::to_value(&r.data).unwrap()["createProject"]["id"].as_str().unwrap().to_string();
+
+    // Add document
+    let add = format!(r#"mutation {{ addProjectDocument(projectId: "{pid}", input: {{ url: "http://d/doc.pdf", fileName: "doc.pdf", fileSize: 10, mimeType: "application/pdf" }}) {{ id fileName }} }}"#);
+    let r = schema.execute(add).await;
+    assert!(r.errors.is_empty(), "add doc errors: {:?}", r.errors);
+    let doc_id = serde_json::to_value(&r.data).unwrap()["addProjectDocument"]["id"].as_str().unwrap().to_string();
+
+    // List documents
+    let list = format!(r#"{{ projectDocuments(projectId: "{pid}") {{ id fileName }} }}"#);
+    let r = schema.execute(list).await;
+    assert!(r.errors.is_empty(), "list docs errors: {:?}", r.errors);
+
+    // Pin + unpin
+    let pin = format!(r#"mutation {{ pinProjectDocument(id: "{doc_id}") {{ id isPinned }} }}"#);
+    let r = schema.execute(pin).await;
+    assert!(r.errors.is_empty(), "pin errors: {:?}", r.errors);
+    let unpin = format!(r#"mutation {{ unpinProjectDocument(id: "{doc_id}") {{ id isPinned }} }}"#);
+    let r = schema.execute(unpin).await;
+    assert!(r.errors.is_empty(), "unpin errors: {:?}", r.errors);
+
+    // Share
+    let share = format!(r#"mutation {{ shareProjectDocument(id: "{doc_id}") {{ shareToken }} }}"#);
+    let r = schema.execute(share).await;
+    assert!(r.errors.is_empty(), "share errors: {:?}", r.errors);
+    let token = serde_json::to_value(&r.data).unwrap()["shareProjectDocument"]["shareToken"].as_str().unwrap().to_string();
+
+    // Shared document lookup (public, no auth)
+    let shared = format!(r#"{{ sharedProjectDocument(shareToken: "{token}") {{ id }} }}"#);
+    let r = schema.execute(shared).await;
+    assert!(r.errors.is_empty(), "shared errors: {:?}", r.errors);
+
+    // Update document
+    let upd = format!(r#"mutation {{ updateProjectDocument(id: "{doc_id}", input: {{ fileName: "renamed.pdf" }}) {{ id fileName }} }}"#);
+    let r = schema.execute(upd).await;
+    assert!(r.errors.is_empty(), "upd doc errors: {:?}", r.errors);
+
+    // Delete document
+    let del = format!(r#"mutation {{ deleteProjectDocument(id: "{doc_id}") }}"#);
+    let r = schema.execute(del).await;
+    assert!(r.errors.is_empty(), "del doc errors: {:?}", r.errors);
+
+    eprintln!("PASS: test_project_documents_flow");
+}
