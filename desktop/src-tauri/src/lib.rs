@@ -121,6 +121,7 @@ pub fn run() {
             commands::system::get_device_fingerprint,
             commands::system::queue_offline_data,
             commands::system::flush_sync_queue,
+            commands::notify::notify_desktop,
             commands::company::pop_sync_queue,
             commands::company::create_company,
             commands::company::list_companies,

@@ -1,5 +1,6 @@
 pub mod system;
 pub mod company;
+pub mod notify;
 pub mod preference;
 pub mod procurement;
 pub mod sticky_note;
