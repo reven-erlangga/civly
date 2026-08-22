@@ -17,6 +17,7 @@
     import SearchToggle from "../../../features/search/query/parts/SearchToggle.svelte";
     import ActivityIndicator from "../../../features/core/activity-indicator/read/parts/ActivityIndicator.svelte";
     import LanguageSelector from "$lib/components/atoms/LanguageSelector.svelte";
+    import { notificationsState } from "../../../features/notifications/shared/stores/notifications.store.svelte";
     import { t } from "$lib/utils/i18n";
 
     let { isSidebarCollapsed } = $props();
@@ -150,14 +151,23 @@
         <LanguageSelector />
 
         <!-- Notifications — always visible -->
-        <Button
-            variant="ghost"
-            title={t('navbar.notifications')}
-            onclick={() => uiState.toggleNotificationsPanel()}
-            class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] {uiState.showNotificationsPanel ? 'bg-[var(--accent-dim)] text-[var(--accent)]' : ''}"
-        >
-            <Bell size="18" />
-        </Button>
+        <div class="relative">
+            <Button
+                variant="ghost"
+                title={t('navbar.notifications')}
+                onclick={() => uiState.toggleNotificationsPanel()}
+                class="w-[38px] h-[38px] rounded-xl border-none hover:bg-[var(--bg-card)] hover:text-[var(--accent)] text-[var(--text-dim)] {uiState.showNotificationsPanel ? 'bg-[var(--accent-dim)] text-[var(--accent)]' : ''}"
+            >
+                <Bell size="18" />
+            </Button>
+            {#if notificationsState.unreadCount > 0}
+                <span
+                    class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-(--color-danger) text-white text-[calc(9.5px*var(--text-scale))] font-extrabold flex items-center justify-center pointer-events-none"
+                >
+                    {notificationsState.unreadCount > 99 ? "99+" : notificationsState.unreadCount}
+                </span>
+            {/if}
+        </div>
     </div>
 </header>
 

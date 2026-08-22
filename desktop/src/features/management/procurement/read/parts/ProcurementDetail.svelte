@@ -27,6 +27,7 @@ import { ArrowLeft } from "@lucide/svelte";
     import DateTimePicker from "$lib/components/molecules/DateTimePicker.svelte";
     import TimelineFeed from "$lib/components/organisms/TimelineFeed.svelte";
     import { projectsState } from "$lib/stores/projects.svelte";
+    import { scheduleTaskReminderCheck } from "../../../../notifications/shared/utils/reminder-scheduler";
     import { contextMenuState } from "../../../../core/context-menu/show/stores/context-menu.stores.svelte";
     import { askConfirm } from "$lib/stores/confirm.stores.svelte";
     import { saveLocalOnly, getLocalPreference } from "@shared/utils/sync.util";
@@ -386,6 +387,7 @@ import { ArrowLeft } from "@lucide/svelte";
                     name: t.name,
                     description: t.description || "",
                     targetDate: t.targetDate || "",
+                    targetTime: t.targetTime || "",
                     status: t.completed ? "completed" : "active",
                     procurementId: projectId!
                 };
@@ -419,7 +421,7 @@ import { ArrowLeft } from "@lucide/svelte";
         }
     }
 
-    async function handleAddMilestone(data: { name: string; description?: string | null; targetDate?: string | null }) {
+    async function handleAddMilestone(data: { name: string; description?: string | null; targetDate?: string | null; targetTime?: string | null }) {
         if (!uiState.isBackendConnected) {
             if (!matchedProject) return;
             const currentMilestone = editingMilestone;
@@ -429,6 +431,7 @@ import { ArrowLeft } from "@lucide/svelte";
                     task.name = data.name;
                     task.description = data.description || "";
                     task.targetDate = data.targetDate || "";
+                    task.targetTime = data.targetTime || "";
                     projectsState.projects = [...projectsState.projects];
                     if (uiState.selectedItem && uiState.selectedItem.id === currentMilestone.id) {
                         uiState.selectedItem = {
@@ -453,6 +456,7 @@ import { ArrowLeft } from "@lucide/svelte";
                     name: data.name,
                     description: data.description || "",
                     targetDate: data.targetDate || "",
+                    targetTime: data.targetTime || "",
                     completed: false
                 });
                 projectsState.projects = [...projectsState.projects];
@@ -467,6 +471,7 @@ import { ArrowLeft } from "@lucide/svelte";
             await saveLocalData();
             showMilestoneModal = false;
             editingMilestone = null;
+            scheduleTaskReminderCheck();
             return;
         }
 

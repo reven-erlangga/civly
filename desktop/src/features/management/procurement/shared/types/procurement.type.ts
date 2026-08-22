@@ -142,6 +142,7 @@ export interface ProcurementMilestone {
   name: string;
   description?: string;
   targetDate?: string;
+  targetTime?: string;
   actualDate?: string;
   progress?: number;
   status?: string;

@@ -3,7 +3,13 @@
     import { onMount } from "svelte";
     import { fade } from "svelte/transition";
     import { t, setLanguage } from "$lib/utils/i18n";
+    import { Bell, BellRing, Send } from "@lucide/svelte";
     import UpdateChecker from "../../../../core/updater/update/Index.svelte";
+    import {
+        sendDesktopNotification,
+        sendNotification,
+    } from "../../../../notifications/shared/services/notification.service";
+    import RulesPanel from "../../../../notifications/manage/parts/RulesPanel.svelte";
 
     let backend = $state<"tauri" | "web" | "unsupported">("unsupported");
     let permission = $state<NotificationPermission | "unsupported">(
@@ -171,57 +177,36 @@
     async function testNotification() {
         statusText = "";
         if (!uiState.notificationsEnabled) {
-            statusText =
-                "Aktifkan preferensi notifikasi dulu untuk melakukan test.";
+            statusText = t('preferences.enableNotifications');
             return;
         }
-        const ok = await requestPermissionIfNeeded();
-        if (!ok) return;
-
-        try {
-            let sent = false;
-            if (backend === "tauri") {
-                try {
-                    const mod = await import("@tauri-apps/plugin-notification");
-                    if (await mod.isPermissionGranted()) {
-                        await mod.sendNotification({
-                            title: "Civly — Test Notifikasi",
-                            body: "Jika kamu melihat ini, berarti sistem notifikasi berfungsi dengan baik.",
-                        });
-                        sent = true;
-                    }
-                } catch {
-                    sent = false;
-                }
-            }
-
-            if (!sent && "Notification" in window) {
-                if (Notification.permission === "granted") {
-                    new Notification("Civly — Test Notifikasi", {
-                        body: "Jika kamu melihat ini, berarti sistem notifikasi berfungsi dengan baik.",
-                    });
-                    sent = true;
-                } else if (Notification.permission !== "denied") {
-                    const res = await Notification.requestPermission();
-                    if (res === "granted") {
-                        new Notification("Civly — Test Notifikasi", {
-                            body: "Jika kamu melihat ini, berarti sistem notifikasi berfungsi dengan baik.",
-                        });
-                        sent = true;
-                    }
-                }
-            }
-
-            if (sent) {
-                statusText =
-                    "Notifikasi test berhasil dikirim. Cek Pusat Notifikasi (macOS Notification Center / Do Not Disturb status).";
-            } else {
-                statusText =
-                    "Tidak dapat mengirim notifikasi. Pastikan izin notifikasi diizinkan di System Settings > Notifications > Civly.";
-            }
-        } catch (e) {
-            statusText = e instanceof Error ? e.message : String(e);
+        const ok = await sendDesktopNotification(
+            "Civly — Test Notification",
+            "If you see this, desktop notifications are working on this device.",
+        );
+        if (ok) {
+            permission = "granted";
+            statusText =
+                "Desktop notification sent. Check the notification center on macOS / Windows.";
+        } else {
+            permission = "denied";
+            statusText =
+                "Could not send a desktop notification. Check permission in System Settings > Notifications > Civly.";
         }
+    }
+
+    async function demoReminder() {
+        statusText = "";
+        if (!uiState.notificationsEnabled) {
+            statusText = t('preferences.enableNotifications');
+            return;
+        }
+        await sendNotification({
+            type: "task-reminder",
+            title: "Task Reminder",
+            body: "Demo: this is what a task reminder looks like.",
+        });
+        statusText = "Demo notification created (check the notification center).";
     }
 </script>
 
@@ -476,7 +461,12 @@
                             <button
                                 class="primary-btn-xs"
                                 onclick={testNotification}
-                                >{t('preferences.testNotification')}</button
+                                ><Send size="12" />{t('preferences.testNotification')}</button
+                            >
+                            <button
+                                class="mini-btn"
+                                onclick={demoReminder}
+                                ><Bell size="12" /> Demo Task Reminder</button
                             >
                         </div>
                     </div>
@@ -507,6 +497,17 @@
                 {#if statusText}
                     <div class="status-msg error">{statusText}</div>
                 {/if}
+            </div>
+
+            <!-- Notification Rules -->
+            <div class="setting-card glass-card">
+                <div class="card-header mb-12">
+                    <div class="title-desc">
+                        <span class="label"><BellRing size="15" /> Notification Rules</span>
+                        <span class="desc">Choose which notification types are delivered as desktop (macOS / Windows) alerts.</span>
+                    </div>
+                </div>
+                <RulesPanel />
             </div>
 
             {#if uiState.layout !== 'full'}

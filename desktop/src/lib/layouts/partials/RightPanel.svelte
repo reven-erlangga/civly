@@ -1,10 +1,11 @@
 <script lang="ts">
     import Expanded from "$lib/components/atoms/Expanded.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
-    import { Bell, Activity, RotateCw } from "@lucide/svelte";
+    import { Activity, RotateCw } from "@lucide/svelte";
     import { activityState } from "../../../features/core/activity-indicator/read/stores/activity-indicator.stores.svelte";
     import SyncHistoryModal from "../../../features/core/activity-indicator/read/parts/SyncHistoryModal.svelte";
     import Properties from "$lib/components/molecules/Properties.svelte";
+    import NotificationList from "../../../features/notifications/read/parts/NotificationList.svelte";
     import { t } from "$lib/utils/i18n";
 
     let showHistoryModal = $state(false);
@@ -52,9 +53,8 @@
         {#snippet children()}
             <div class="flex-1 flex flex-col gap-8 overflow-y-auto no-scrollbar">
                 {#if uiState.showNotificationsPanel}
-                    <div class="h-full flex flex-col items-center justify-center gap-5 text-(--text-dim) text-center p-10">
-                        <Bell size="48" strokeWidth="1" opacity="0.2" />
-                        <p class="text-[calc(13px*var(--text-scale))] leading-[1.5]">{t('rightPanel.noNotifications')}</p>
+                    <div class="w-full">
+                        <NotificationList />
                     </div>
                 {:else if uiState.showActivityPanel}
                     <div class="flex items-center justify-between pb-2.5 border-b border-(--glass-border) shrink-0 w-full mb-3 px-1">

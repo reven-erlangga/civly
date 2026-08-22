@@ -2,6 +2,7 @@
     import Modal from "$lib/components/atoms/Modal.svelte";
     import Button from "$lib/components/atoms/Button.svelte";
     import DatePicker from "$lib/components/molecules/DatePicker.svelte";
+    import DateTimePicker from "$lib/components/molecules/DateTimePicker.svelte";
     import Input from "$lib/components/atoms/Input.svelte";
     import Textarea from "$lib/components/atoms/Textarea.svelte";
     import type { ProcurementMilestone } from "../types/procurement.type";
@@ -16,6 +17,7 @@
             name: string;
             description?: string | null;
             targetDate?: string | null;
+            targetTime?: string | null;
         }) => void;
     }
 
@@ -29,6 +31,7 @@
     let name = $state("");
     let description = $state("");
     let targetDate = $state("");
+    let targetTime = $state("");
     let saving = $state(false);
     let errors = $state<Record<string, string>>({});
 
@@ -39,10 +42,12 @@
                 name = milestone.name;
                 description = milestone.description || "";
                 targetDate = milestone.targetDate || "";
+                targetTime = (milestone as any).targetTime || "";
             } else {
                 name = "";
                 description = "";
                 targetDate = "";
+                targetTime = "";
             }
         }
     });
@@ -52,6 +57,7 @@
             name,
             description,
             targetDate,
+            targetTime,
         });
         if (!validation.success) {
             const fieldErrors: Record<string, string> = {};
@@ -67,6 +73,7 @@
                 name: name.trim(),
                 description: description.trim() || null,
                 targetDate: targetDate || null,
+                targetTime: targetTime || null,
             });
         }
     }
@@ -100,13 +107,24 @@
                     disabled={saving}
                 />
             </div>
-            <div class="flex flex-col gap-1.5">
-                <DatePicker
-                    bind:value={targetDate}
-                    label={t('events.datePickerTitle')}
-                    placeholder={t('procurement.deadlinePlaceholder')}
-                    disabled={saving}
-                />
+            <div class="flex gap-4">
+                <div class="flex-1 flex flex-col gap-1.5">
+                    <DatePicker
+                        bind:value={targetDate}
+                        label={t('events.datePickerTitle')}
+                        placeholder={t('procurement.deadlinePlaceholder')}
+                        disabled={saving}
+                    />
+                </div>
+                <div class="w-1/3 flex flex-col gap-1.5">
+                    <DateTimePicker
+                        mode="time"
+                        bind:value={targetTime}
+                        label="Due Time"
+                        align="right"
+                        disabled={saving}
+                    />
+                </div>
             </div>
             <div
                 class="flex items-center justify-end gap-3 pt-3 border-t border-(--glass-border)"

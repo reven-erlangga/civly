@@ -4,6 +4,7 @@ export interface Task {
     completed: boolean;
     description?: string;
     targetDate?: string;
+    targetTime?: string;
 }
 
 export interface ProjectFile {

@@ -49,9 +49,12 @@ export async function sendDesktopNotification(title: string, body: string): Prom
     const backend = await resolveDesktopBackend();
 
     if (backend === "tauri") {
-        // Native delivery first. On macOS this uses `osascript`, which shows a
-        // banner even while the app is in the foreground (the plugin's
-        // NSUserNotificationCenter path does not). Returns false on non-macOS.
+        // Native delivery first. On macOS this uses the modern
+        // `UNUserNotificationCenter` (via the `notify_desktop` command), which
+        // shows the notification as the Civly app itself, presents a real
+        // permission dialog on first use, and shows a banner even while the app
+        // is in the foreground. The plugin's NSUserNotificationCenter path
+        // cannot do that, so it is only a fallback. Returns false on non-macOS.
         try {
             const { invoke } = await import("@tauri-apps/api/core");
             const delivered = await invoke<boolean>("notify_desktop", { title, body });

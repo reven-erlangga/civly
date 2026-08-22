@@ -86,6 +86,11 @@
                 isSidebarCollapsed = !isSidebarCollapsed;
             }).catch(() => {});
         });
+
+        // Start the task reminder scheduler (desktop notification before due).
+        import("../features/notifications/shared/utils/reminder-scheduler").then(({ startReminderScheduler }) => {
+            startReminderScheduler();
+        });
     });
     // Keep --text-scale in sync on :root so portaled UI (Modal, Toast,
     // DatePicker popup, context menu) which lives outside .app-shell still
