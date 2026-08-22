@@ -9,6 +9,11 @@
 //! `shouldPresentNotification:`, so notifications silently disappear while the
 //! app is active.
 //!
+//! `UNUserNotificationCenter` only works inside a real app bundle. When running
+//! as a bare dev binary (`tauri dev`, which has no .app wrapper) we fall back to
+//! `osascript`, which still delivers a banner but cannot show the app's own
+//! permission dialog.
+//!
 //! Other platforms return `false` so the frontend falls back to the Tauri
 //! notification plugin.
 
@@ -35,7 +40,7 @@ mod macos {
     use objc2::rc::Retained;
     use objc2::runtime::{NSObjectProtocol, ProtocolObject};
     use objc2::{define_class, msg_send, AnyThread};
-    use objc2_foundation::{NSString, NSError, NSObject};
+    use objc2_foundation::{NSBundle, NSString, NSError, NSObject};
     use objc2_user_notifications::{
         UNAuthorizationOptions, UNMutableNotificationContent, UNNotification,
         UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationSound,
@@ -87,6 +92,17 @@ mod macos {
     }
 
     pub(crate) async fn notify(app: &AppHandle, title: String, body: String) -> bool {
+        // `UNUserNotificationCenter` requires a real app bundle. When running
+        // as a bare dev binary (e.g. `tauri dev`, which runs target/debug with
+        // no .app wrapper) calling `currentNotificationCenter()` throws
+        // `NSInternalInconsistencyException: bundleProxyForCurrentProcess is
+        // nil`. Detect a proper bundle by its path containing `.app`; otherwise
+        // fall back to `osascript`, which works without a bundle (dev mode).
+        let main_bundle = NSBundle::mainBundle();
+        if !main_bundle.bundlePath().to_string().contains(".app") {
+            return osascript(&title, &body);
+        }
+
         // Keep the delegate alive for the whole process (setDelegate is weak).
         let delegate: &'static CivlyNotificationDelegate = DELEGATE
             .get_or_init(|| CivlyNotificationDelegate::new());
@@ -126,6 +142,29 @@ mod macos {
         });
 
         rx.recv().await.unwrap_or(false)
+    }
+
+    /// Deliver a notification via `osascript`. Used only when running as a bare
+    /// dev binary (no app bundle), where `UNUserNotificationCenter` cannot be
+    /// used. Shows as a macOS notification and works while the app is active.
+    fn osascript(title: &str, body: &str) -> bool {
+        let script = format!(
+            "display notification {} with title {} sound name \"default\"",
+            apple_quote(body),
+            apple_quote(title)
+        );
+
+        std::process::Command::new("osascript")
+            .arg("-e")
+            .arg(script)
+            .output()
+            .map(|out| out.status.success())
+            .unwrap_or(false)
+    }
+
+    /// Quotes a string as an AppleScript string literal.
+    fn apple_quote(s: &str) -> String {
+        format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
     }
 
     /// Small random suffix so repeated notifications don't collapse into one.
