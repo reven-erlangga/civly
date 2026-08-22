@@ -12,6 +12,7 @@
     "prebuild": "pnpm tokens:sync",
     "dev": "vite dev",
     "build": "vite build",
+    "dev:bundle": "tauri build --debug && open src-tauri/target/debug/bundle/macos/asset-management-app.app",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
