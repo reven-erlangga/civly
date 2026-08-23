@@ -143,10 +143,10 @@
                         <div class={forms.fieldGroup}>
                             <Select
                                 id="proj-company"
-                                label="Perusahaan / Klien"
-                                value={$data.clientId || ""}
+                                label="Perusahaan"
+                                value={$data.companyId || ""}
                                 disabled={$isLoading}
-                                onchange={(val) => formStore.updateField("clientId", val)}
+                                onchange={(val) => formStore.updateField("companyId", val)}
                                 options={companyOptions}
                             />
                         </div>

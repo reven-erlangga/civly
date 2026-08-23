@@ -6,7 +6,9 @@
     import { createCompanyStore } from "../stores/company.stores";
     import { uploadCompanyLogo } from "../../shared/services/company-repository.service";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { tabsState } from "$lib/stores/tabs.svelte";
     import type { Company } from "../../shared/types/company.type";
+    import { createProcurementFetchStore } from "../../../procurement/read/stores/procurement-fetch.stores";
 
     let { tab }: { tab: { path: string } } = $props();
 
@@ -23,6 +25,18 @@
     let loadingDetail = $state(true);
     let logoInput = $state<HTMLInputElement>();
     let uploadingLogo = $state(false);
+
+    const procurementStore = createProcurementFetchStore();
+    const procurementData = procurementStore.data;
+    const linkedProcurements = $derived(
+        companyId
+            ? ($procurementData as any[] ?? []).filter((p: any) => p.companyId === companyId)
+            : [],
+    );
+
+    $effect(() => {
+        procurementStore.loadAll().catch(() => {});
+    });
 
     $effect(() => {
         if (companyId && $companies.length > 0) {
@@ -357,6 +371,33 @@
                     Deskripsi
                 </h3>
                 <p class="description-text">{company.description}</p>
+            </div>
+        {/if}
+
+        <!-- Pengadaan Terkait -->
+        {#if linkedProcurements.length > 0}
+            <div class="description-section" in:slide={{ duration: 200, delay: 180 }}>
+                <h3 class="section-title">
+                    <DynamicIcon name="m-tag" size={16} />
+                    Pengadaan ({linkedProcurements.length})
+                </h3>
+                <div class="procurement-list">
+                    {#each linkedProcurements as proc (proc.id)}
+                        <button
+                            class="procurement-item"
+                            onclick={() => tabsState.openTab(`procurement-${proc.id}`, proc.name, `/procurement?id=${proc.id}`, "tag")}
+                        >
+                            <div class="proc-info">
+                                <span class="proc-name">{proc.name}</span>
+                                <span class="proc-meta">
+                                    {proc.code || ""} •
+                                    <span class="proc-status status-{(proc.status || '').toLowerCase()}">{proc.status || "-"}</span>
+                                </span>
+                            </div>
+                            <DynamicIcon name="m-chevron-right" size={14} />
+                        </button>
+                    {/each}
+                </div>
             </div>
         {/if}
 
@@ -723,4 +764,53 @@
         color: var(--text-dim);
         font-weight: 600;
     }
+
+    /* Procurement List */
+    .procurement-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .procurement-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--glass-border);
+        background: rgba(255, 255, 255, 0.03);
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: left;
+        width: 100%;
+        color: var(--text-dim);
+    }
+    .procurement-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+        transform: translateX(4px);
+    }
+    .proc-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .proc-name {
+        font-size: calc(13px * var(--text-scale));
+        font-weight: 700;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .proc-meta {
+        font-size: calc(11px * var(--text-scale));
+        color: var(--text-dim);
+    }
+    .proc-status { font-weight: 700; }
+    .proc-status.status-active { color: var(--color-success); }
+    .proc-status.status-draft { color: var(--accent-bright); }
+    .proc-status.status-completed { color: var(--color-success); }
+    .proc-status.status-cancelled { color: var(--color-danger); }
 </style>

@@ -60,6 +60,8 @@ export interface Procurement {
   officer?: Officer | null;
   clientId?: string;
   client?: Client | null;
+  companyId?: string;
+  company?: { id: string; name: string; status?: string } | null;
   procurementTypeId?: string;
   procurementFormId?: string;
   notes?: string;
@@ -84,6 +86,7 @@ export interface CreateProcurementInput {
   officerPhone?: string;
   officerEmail?: string;
   clientId?: string;
+  companyId?: string;
 }
 
 export interface UpdateProcurementInput {
@@ -104,6 +107,7 @@ export interface UpdateProcurementInput {
   officerPhone?: string;
   officerEmail?: string;
   notes?: string;
+  companyId?: string;
 }
 
 // GraphQL response types
@@ -202,6 +206,8 @@ export interface ProcurementFormState {
     progress: number;
     serviceProvider: string;
     notes: string;
+    clientId?: string;
+    companyId?: string;
     // Officer fields
     officerName: string;
     officerTitle: string;

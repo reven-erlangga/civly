@@ -65,7 +65,7 @@
                     </p>
                 </div>
                 <div class="flex items-center justify-between {text.label}">
-                    <span class="truncate">{project.client?.name || "-"}</span>
+                    <span class="truncate">{project.company?.name || "-"}</span>
                     <span class="shrink-0">{project.deadline || "-"}</span>
                 </div>
                 <div class="flex items-center gap-2 justify-between pt-2 border-t border-(--glass-border)">
