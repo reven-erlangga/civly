@@ -119,7 +119,7 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
   } catch (e: any) {
     const msg = e?.message || String(e);
     console.warn("saveProcurementLocal failed:", e);
-    throw new Error(`Gagal menyimpan proyek ke penyimpanan lokal: ${msg}`);
+    throw new Error(`Gagal menyimpan pengadaan ke penyimpanan lokal: ${msg}`);
   }
 }
 
@@ -212,8 +212,8 @@ export async function fetchProcurementById(
   id: string,
 ): Promise<Procurement> {
   if (!serverUrl || !id)
-    throw new Error("URL Server dan ID Proyek wajib diisi.");
-  if (getDeletedIds().has(id)) throw new Error("Proyek tidak ditemukan.");
+    throw new Error("URL Server dan ID Pengadaan wajib diisi.");
+  if (getDeletedIds().has(id)) throw new Error("Pengadaan tidak ditemukan.");
   const endpoint = formatGraphqlUrl(serverUrl);
   const headers = await getDeviceHeaders();
   const client = getApolloClient(endpoint, headers);
@@ -230,7 +230,7 @@ export async function fetchProcurementById(
     });
 
     if (!result.data?.procurementDetail) {
-      throw new Error("Proyek tidak ditemukan.");
+      throw new Error("Pengadaan tidak ditemukan.");
     }
 
     const remoteDetail = result.data.procurementDetail;
@@ -250,7 +250,7 @@ export async function createProcurement(
 ): Promise<Procurement> {
   // 1. Save to local SQLite first
   const localProcurement = await saveProcurementLocal(input);
-  if (!localProcurement) throw new Error("Gagal menyimpan proyek ke penyimpanan lokal.");
+  if (!localProcurement) throw new Error("Gagal menyimpan pengadaan ke penyimpanan lokal.");
 
   // 2. Queue sync to backend (fire-and-forget)
   if (serverUrl) {

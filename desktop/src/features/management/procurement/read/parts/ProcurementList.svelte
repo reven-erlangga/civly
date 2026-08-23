@@ -1,17 +1,15 @@
 <script lang="ts">
     import { fly } from "svelte/transition";
+    import { Button, DynamicIcon, FilterTab } from "$lib/components/atoms";
     import { colors } from "$lib/guidelines";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
-    import Button from "$lib/components/atoms/Button.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
-    import { contextMenuState } from "../../../../core/context-menu/show/stores/context-menu.stores.svelte";
+    import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
-    import FilterTab from "$lib/components/atoms/FilterTab.svelte";
     import MainLayout from "$lib/layouts/MainLayout.svelte";
     import CreateProcurement from "../../create/Index.svelte";
     import EditProcurement from "../../edit/Index.svelte";
     import ProcurementCard from "./ProcurementCard.svelte";
-    import StatCard from "$lib/components/molecules/StatCard.svelte";
+    import { StatCard } from "$lib/components/molecules";
     import type { Procurement } from "../../shared/types/procurement.type";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
     import RemoveProcurement from "../../remove/Index.svelte";
@@ -149,7 +147,7 @@
                 Procurement
             </h2>
             <p class="text-[calc(13px*var(--text-scale))] font-bold text-(--text-dim) m-0">
-                Daftar proyek pengadaan.
+                Daftar pengadaan.
             </p>
         </div>
         <Button

@@ -2,17 +2,17 @@
     import { fly } from "svelte/transition";
     import { colors } from "$lib/guidelines";
     import { Share2, Printer, Pencil, Phone, Mail, X, Delete } from "@lucide/svelte";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
 import { ArrowLeft } from "@lucide/svelte";
+    import { TaskList, EventList, DateTimePicker } from "$lib/components/molecules";
+    import { DynamicIcon, SocialButton, Modal, Input, Textarea, Button, Toast } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
-    import SocialButton from "$lib/components/atoms/SocialButton.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import type { Procurement, ProcurementMilestone, ProcurementAsset } from "../../shared/types/procurement.type";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
     import RemoveProcurement from "../../remove/Index.svelte";
     import { openConfirmDelete } from "../../remove/stores/remove-procurement.stores";
-    import ProcurementFormModal from "../../../../../lib/components/molecules/ProcurementModal.svelte";
+    import { ProcurementModal as ProcurementFormModal } from "$lib/components/molecules";
     import MilestoneModal from "../../shared/parts/MilestoneModal.svelte";
     import AssetModal from "../../shared/parts/AssetModal.svelte";
     import AssetList from "./AssetList.svelte";
@@ -20,26 +20,15 @@ import { ArrowLeft } from "@lucide/svelte";
     import { fetchMilestones, addMilestone, toggleMilestone, updateMilestone, deleteMilestone, fetchActivities, type Activity } from "../../shared/services/milestone.service";
     import { fetchAssets, addAsset, updateAsset, deleteAsset } from "../../shared/services/asset.service";
     import { tick } from "svelte";
-
-    import TaskList from "$lib/components/molecules/TaskList.svelte";
-    import EventList from "$lib/components/molecules/EventList.svelte";
-    import FileUploader from "$lib/components/organisms/FileUploader.svelte";
-    import DateTimePicker from "$lib/components/molecules/DateTimePicker.svelte";
-    import TimelineFeed from "$lib/components/organisms/TimelineFeed.svelte";
+    import { FileUploader } from "$lib/components/organisms";
+    import { TimelineFeed } from "$lib/components/organisms";
     import { projectsState } from "$lib/stores/projects.svelte";
     import { scheduleTaskReminderCheck } from "../../../../notifications/shared/utils/reminder-scheduler";
-    import { contextMenuState } from "../../../../core/context-menu/show/stores/context-menu.stores.svelte";
+    import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
     import { askConfirm } from "$lib/stores/confirm.stores.svelte";
     import { saveLocalOnly, getLocalPreference } from "@shared/utils/sync.util";
     import { lockFileAction, unlockFileAction, isFileLocked, forgetUnlockedFile, getUnlockedFile } from "$lib/stores/file-lock.stores";
     import { isValidPin } from "$lib/utils/crypto.util";
-    
-    import Modal from "$lib/components/atoms/Modal.svelte";
-    import Input from "$lib/components/atoms/Input.svelte";
-    import Textarea from "$lib/components/atoms/Textarea.svelte";
-    import Button from "$lib/components/atoms/Button.svelte";
-    import Toast from "$lib/components/atoms/Toast.svelte";
-
     let { tab } = $props<{ tab: { path: string } }>();
     const fetchStore = createProcurementFetchStore();
         const params = $derived(new URLSearchParams(tab.path.includes("?") ? tab.path.split("?")[1] : ""));
@@ -463,7 +452,7 @@ import { ArrowLeft } from "@lucide/svelte";
                 projectsState.addActivity(
                     projectId!,
                     "Tugas Baru Ditambahkan",
-                    `Tugas "${data.name}" telah ditambahkan ke proyek.`,
+                    `Tugas "${data.name}" telah ditambahkan ke pengadaan.`,
                     "User",
                     "info"
                 );
@@ -537,7 +526,7 @@ import { ArrowLeft } from "@lucide/svelte";
             projectsState.addActivity(
                 projectId!,
                 current ? "Aset Diubah" : "Aset Baru Ditambahkan",
-                `Aset "${data.assetName}" ${current ? "telah diubah" : "telah ditambahkan"} ke proyek.`,
+                `Aset "${data.assetName}" ${current ? "telah diubah" : "telah ditambahkan"} ke pengadaan.`,
                 "User",
                 "info"
             );
@@ -603,7 +592,7 @@ import { ArrowLeft } from "@lucide/svelte";
                 projectsState.addActivity(
                     projectId!,
                     "Dokumen Baru Diunggah",
-                    `Dokumen "${f.name}" telah diunggah ke lampiran proyek.`,
+                    `Dokumen "${f.name}" telah diunggah ke lampiran pengadaan.`,
                     "User",
                     "success"
                 );
@@ -703,7 +692,7 @@ import { ArrowLeft } from "@lucide/svelte";
             projectsState.addActivity(
                 projectId,
                 "Dokumen Dihapus",
-                `Dokumen "${fileItem.name}" telah dihapus dari lampiran proyek.`,
+                `Dokumen "${fileItem.name}" telah dihapus dari lampiran pengadaan.`,
                 "User",
                 "warning"
             );

@@ -28,6 +28,7 @@ const initialState: ProcurementFormState = {
     progress: 0,
     serviceProvider: "",
     notes: "",
+    clientId: "",
     officerName: "",
     officerTitle: "",
     officerPhone: "",
@@ -70,6 +71,7 @@ export function createProcurementFormStore() {
         progress: procurement.progress ?? 0,
         serviceProvider: procurement.serviceProvider || "",
         notes: procurement.notes || "",
+        clientId: procurement.clientId || "",
         officerName: procurement.officer?.name || "",
         officerTitle: procurement.officer?.title || "",
         officerPhone: procurement.officer?.phone?.censored || "",
@@ -95,7 +97,7 @@ export function createProcurementFormStore() {
     const errs: Record<string, string> = {};
 
     if (current.step === 0) {
-      if (!current.data.name.trim()) errs["name"] = "Nama proyek wajib diisi.";
+      if (!current.data.name.trim()) errs["name"] = "Nama pengadaan wajib diisi.";
     }
     if (current.step === 1) {
       if (current.data.budget <= 0) errs["budget"] = "Budget wajib diisi.";
@@ -133,7 +135,7 @@ export function createProcurementFormStore() {
       state.update((curr) => ({
         ...curr,
         step: 0,
-        errors: { name: "Nama proyek wajib diisi." },
+        errors: { name: "Nama pengadaan wajib diisi." },
       }));
       return null;
     }
@@ -164,7 +166,7 @@ export function createProcurementFormStore() {
     state.update((curr) => ({
       ...curr,
       status: FormStatus.loading,
-      message: "Menyimpan proyek...",
+      message: "Menyimpan pengadaan...",
     }));
 
     try {
@@ -184,6 +186,7 @@ export function createProcurementFormStore() {
           location: current.data.location || undefined,
           progress: current.data.progress,
           serviceProvider: current.data.serviceProvider || undefined,
+          clientId: current.data.clientId || undefined,
           officerName: current.data.officerName,
           officerTitle: current.data.officerTitle,
           officerPhone: current.data.officerPhone || undefined,
@@ -205,6 +208,7 @@ export function createProcurementFormStore() {
           location: current.data.location || undefined,
           progress: current.data.progress,
           serviceProvider: current.data.serviceProvider || undefined,
+          clientId: current.data.clientId || undefined,
           officerName: current.data.officerName,
           officerTitle: current.data.officerTitle,
           officerPhone: current.data.officerPhone || undefined,
@@ -220,15 +224,15 @@ export function createProcurementFormStore() {
         ...curr,
         status: FormStatus.success,
         message: isEditing
-          ? "Proyek berhasil diperbarui!"
-          : "Proyek berhasil dibuat!",
+          ? "Pengadaan berhasil diperbarui!"
+          : "Pengadaan berhasil dibuat!",
       }));
       return result;
     } catch (error: any) {
       state.update((curr) => ({
         ...curr,
         status: FormStatus.error,
-        message: error.message || "Gagal menyimpan proyek.",
+        message: error.message || "Gagal menyimpan pengadaan.",
       }));
       return null;
     }

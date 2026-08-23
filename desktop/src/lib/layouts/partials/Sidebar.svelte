@@ -2,9 +2,9 @@
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade } from "svelte/transition";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { DynamicIcon } from "$lib/components/atoms";
     import { ExternalLink, Pencil, Layers } from "@lucide/svelte";
-    import ComputerSpecButton from "../../../features/analytics/computer-spec/read/Index.svelte";
+    import ComputerSpecButton from "../../../features/analytics/computer-spec/Index.svelte";
     import { t } from "$lib/utils/i18n";
 
     type NavItem = { id: string; name: string; icon: string; path: string };
@@ -36,32 +36,20 @@
                 {
                     id: "companies",
                     name: t('sidebar.company'),
-                    icon: "m-box",
+                    icon: "building",
                     path: "/companies",
                 },
                 {
                     id: "files",
                     name: t('sidebar.documents'),
-                    icon: "m-folder",
+                    icon: "folder",
                     path: "/files",
-                },
-                {
-                    id: "projects",
-                    name: t('sidebar.projects'),
-                    icon: "m-project",
-                    path: "/projects",
                 },
                 {
                     id: "procurement",
                     name: t('sidebar.procurement'),
-                    icon: "m-box",
+                    icon: "tag",
                     path: "/procurement",
-                },
-                {
-                    id: "maintenance",
-                    name: t('sidebar.tickets'),
-                    icon: "m-ticket",
-                    path: "/maintenance",
                 },
             ],
         },
