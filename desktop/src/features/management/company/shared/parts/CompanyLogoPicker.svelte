@@ -1,5 +1,6 @@
 <script lang="ts">
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { DynamicIcon } from "$lib/components/atoms";
+    import { animations, forms } from "$lib/guidelines";
     import { uiState } from "$lib/stores/ui.svelte";
     import { uploadCompanyLogo } from "../services/company-repository.service";
 
@@ -67,7 +68,7 @@
 </script>
 
 <div class="flex flex-col gap-2">
-    <label for="company-logo-input" class="text-[calc(12px*var(--text-scale))] font-bold text-[var(--text-main)] flex items-center gap-1">
+    <label for="company-logo-input" class="{forms.label} flex items-center gap-1">
         Logo Perusahaan
     </label>
 
@@ -99,7 +100,7 @@
                     class="h-9 px-3.5 rounded-xl border-[1.5px] border-[var(--glass-border)] bg-[var(--bg-card)] text-[var(--text-main)] text-[calc(12px*var(--text-scale))] font-bold cursor-pointer transition-all hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50 flex items-center gap-1.5"
                 >
                     {#if busy}
-                        <span class="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent)]/30 border-t-[var(--accent)] animate-spin"></span>
+                        <span class={animations.buttonSpinner}></span>
                         <span>Mengunggah...</span>
                     {:else}
                         <DynamicIcon name="m-cloud" size={14} />
@@ -121,7 +122,7 @@
                 {uiState.isBackendConnected ? "PNG / JPG / WEBP / SVG, maks. 2 MB" : "PNG / JPG / WEBP / SVG, maks. 2 MB (disimpan lokal)"}
             </span>
             {#if error}
-                <span class="text-[calc(11px*var(--text-scale))] font-medium text-red-500">{error}</span>
+                <span class={forms.fieldError}>{error}</span>
             {/if}
         </div>
     </div>

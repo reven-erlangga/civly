@@ -1,10 +1,6 @@
 <script lang="ts">
-    import Modal from "$lib/components/atoms/Modal.svelte";
-    import Button from "$lib/components/atoms/Button.svelte";
-    import DatePicker from "$lib/components/molecules/DatePicker.svelte";
-    import DateTimePicker from "$lib/components/molecules/DateTimePicker.svelte";
-    import Input from "$lib/components/atoms/Input.svelte";
-    import Textarea from "$lib/components/atoms/Textarea.svelte";
+    import { Button, Input, Modal, Textarea } from "$lib/components/atoms";
+    import { layout } from "$lib/guidelines";
     import type { ProcurementMilestone } from "../types/procurement.type";
     import { milestoneFormSchema } from "../schemas/milestone.schema";
     import { t } from "$lib/utils/i18n";
@@ -126,9 +122,7 @@
                     />
                 </div>
             </div>
-            <div
-                class="flex items-center justify-end gap-3 pt-3 border-t border-(--glass-border)"
-            >
+            <div class={layout.modalFooterBordered}>
                 <Button
                     variant="ghost"
                     size="md"

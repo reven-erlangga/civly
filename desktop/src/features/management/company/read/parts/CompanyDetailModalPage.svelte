@@ -1,8 +1,7 @@
 <script lang="ts">
     import { t } from "$lib/utils/i18n";
-    import Modal from "$lib/components/atoms/Modal.svelte";
-    import Button from "$lib/components/atoms/Button.svelte";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { Button, DynamicIcon, Modal } from "$lib/components/atoms";
+    import { animations, text } from "$lib/guidelines";
     import { createCompanyStore } from "../stores/company.stores";
 
     const store = createCompanyStore();
@@ -27,7 +26,7 @@
     {#snippet children()}
         {#if $isLoading}
             <div class="flex flex-col items-center justify-center py-12 text-[var(--text-dim)] gap-3">
-                <div class="w-8 h-8 rounded-xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center animate-spin">
+                <div class={animations.pageSpinner}>
                     <DynamicIcon name="m-spin" size={20} />
                 </div>
                 <span class="text-[calc(12px*var(--text-scale))] font-semibold">{t('common.loading')}</span>
@@ -67,7 +66,7 @@
                 <!-- Detail Grid Info -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">{t('company.email')}</span>
+                        <span class="{text.fieldLabel}">{t('company.email')}</span>
                         {#if $selectedCompany.email?.censored}
                             <span class="text-[calc(12px*var(--text-scale))] font-bold text-blue-600 dark:text-blue-400 inline-flex items-center gap-1.5">
                                 <DynamicIcon name="m-mail" size={14} />
@@ -78,7 +77,7 @@
                         {/if}
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">{t('company.phone')}</span>
+                        <span class="{text.fieldLabel}">{t('company.phone')}</span>
                         {#if $selectedCompany.phone?.censored}
                             <span class="text-[calc(12px*var(--text-scale))] font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
                                 <DynamicIcon name="m-phone" size={14} />
@@ -89,7 +88,7 @@
                         {/if}
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">{t('company.fax')}</span>
+                        <span class="{text.fieldLabel}">{t('company.fax')}</span>
                         {#if $selectedCompany.fax?.censored}
                             <span class="text-[calc(12px*var(--text-scale))] font-bold text-[var(--text-main)] inline-flex items-center gap-1.5">
                                 {$selectedCompany.fax.censored}
@@ -99,7 +98,7 @@
                         {/if}
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">{t('company.website')}</span>
+                        <span class="{text.fieldLabel}">{t('company.website')}</span>
                         {#if $selectedCompany.website}
                             <a href={$selectedCompany.website.startsWith("http") ? $selectedCompany.website : `https://${$selectedCompany.website}`}
                                 target="_blank" rel="noreferrer"
@@ -111,7 +110,7 @@
                         {/if}
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Status</span>
+                        <span class="{text.fieldLabel}">Status</span>
                         {#if $selectedCompany.status}
                             <span class="text-[calc(12px*var(--text-scale))] font-bold inline-flex items-center gap-1.5 {($selectedCompany.status || '').toLowerCase() === 'active' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}">
                                 <span class="w-1.5 h-1.5 rounded-full {($selectedCompany.status || '').toLowerCase() === 'active' ? 'bg-emerald-500' : 'bg-red-500'}"></span>
@@ -122,43 +121,43 @@
                         {/if}
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Industri</span>
+                        <span class="{text.fieldLabel}">Industri</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)]">
                             {$selectedCompany.industry || "-"}
                         </span>
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Bentuk Usaha</span>
+                        <span class="{text.fieldLabel}">Bentuk Usaha</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)]">
                             {$selectedCompany.legalEntity || "-"}
                         </span>
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Lokasi</span>
+                        <span class="{text.fieldLabel}">Lokasi</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)]">
                             {[$selectedCompany.city, $selectedCompany.province, $selectedCompany.country].filter(Boolean).join(", ") || "-"}
                         </span>
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Kode Pos</span>
+                        <span class="{text.fieldLabel}">Kode Pos</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-mono font-semibold text-[var(--text-main)]">
                             {$selectedCompany.postalCode || "-"}
                         </span>
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Tahun Berdiri</span>
+                        <span class="{text.fieldLabel}">Tahun Berdiri</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)]">
                             {$selectedCompany.foundedYear || "-"}
                         </span>
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Jumlah Karyawan</span>
+                        <span class="{text.fieldLabel}">Jumlah Karyawan</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)]">
                             {$selectedCompany.employeesCount != null ? `${$selectedCompany.employeesCount.toLocaleString("id-ID")} orang` : "-"}
                         </span>
                     </div>
                     <div class="flex flex-col gap-1 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">NPWP</span>
+                        <span class="{text.fieldLabel}">NPWP</span>
                         <span class="text-[calc(12px*var(--text-scale))] font-mono font-semibold text-[var(--text-main)]">
                             {$selectedCompany.taxId || "-"}
                         </span>
@@ -167,7 +166,7 @@
 
                 <!-- Full Address -->
                 <div class="flex flex-col gap-1 p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                    <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">{t('company.address')}</span>
+                    <span class="{text.fieldLabel}">{t('company.address')}</span>
                     <p class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)] m-0 leading-relaxed">
                         {$selectedCompany.fullAddress || t('company.addressEmpty')}
                     </p>
@@ -176,7 +175,7 @@
                 <!-- Description -->
                 {#if $selectedCompany.description}
                     <div class="flex flex-col gap-1 p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--glass-border)]">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-[var(--text-dim)] uppercase tracking-wider">Deskripsi</span>
+                        <span class="{text.fieldLabel}">Deskripsi</span>
                         <p class="text-[calc(12px*var(--text-scale))] font-semibold text-[var(--text-main)] m-0 leading-relaxed whitespace-pre-wrap">
                             {$selectedCompany.description}
                         </p>

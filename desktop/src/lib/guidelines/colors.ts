@@ -48,4 +48,10 @@ export const colors = {
   highlightGreen: "rgba(56, 142, 60, 0.35)",
   highlightBlue: "rgba(25, 118, 210, 0.35)",
   highlightPink: "rgba(216, 27, 96, 0.35)",
+
+  /** Semantic status color variants for document highlights. */
+  highlightYellowSolid: "rgba(251, 192, 45, 1)",
+  highlightGreenSolid: "rgba(56, 142, 60, 1)",
+  highlightBlueSolid: "rgba(25, 118, 210, 1)",
+  highlightPinkSolid: "rgba(216, 27, 96, 1)",
 } as const;

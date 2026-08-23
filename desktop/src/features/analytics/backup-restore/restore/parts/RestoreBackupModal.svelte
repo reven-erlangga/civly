@@ -17,14 +17,8 @@
         onclick={closeConfirmRestore}
         onkeydown={(e) => e.stopPropagation()}
     >
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
             class="modal-content glass-card"
-            role="dialog"
-            aria-modal="true"
-            tabindex="0"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
         >
             <div class="modal-header-box">
                 <div class="warning-icon">!</div>

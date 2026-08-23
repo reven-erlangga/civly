@@ -21,6 +21,10 @@ export const buttons = {
     success:
       "border-[var(--glass-border)] text-[var(--text-muted)] hover:bg-emerald-500/15 hover:border-emerald-500 hover:text-emerald-500",
     ghost: "border-transparent text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-main)]",
+    dangerSolid:
+      "bg-(--color-danger) hover:bg-(--color-danger-hover) border-none text-white min-w-[120px]",
+    toolbarAction:
+      "flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-[calc(12px*var(--text-scale))] font-extrabold border border-(--glass-border) bg-(--bg-card) text-(--text-dim) hover:text-(--accent) hover:bg-(--accent-dim) cursor-pointer transition-colors",
     pin: "!border-none !rounded-[12px] p-3 text-[calc(18px*var(--text-scale))] font-extrabold bg-[var(--bg-card)] text-[var(--text-main)] hover:bg-[var(--accent)]/10",
   },
 

@@ -32,4 +32,11 @@ export const layout = {
     xl: 1200,
     "2xl": 1440,
   },
+
+  /** Modal footer row — no border. */
+  modalFooter: "flex items-center justify-end gap-3 pt-2",
+
+  /** Modal footer row — with top border separator. */
+  modalFooterBordered:
+    "flex items-center justify-end gap-3 pt-3 border-t border-[var(--glass-border)] mt-2",
 } as const;

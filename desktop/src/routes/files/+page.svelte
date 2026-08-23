@@ -2,7 +2,8 @@
     import { uiState } from "$lib/stores/ui.svelte";
     import { onMount } from "svelte";
     import { fade, fly } from "svelte/transition";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { DynamicIcon } from "$lib/components/atoms";
+    import { animations } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
     import { fetchProcurements } from "../../features/management/procurement/shared/services/procurement-repository.service";
     import { fetchDocuments, type ProcurementDocumentResult } from "../../features/management/procurement/shared/services/document.service";
@@ -198,7 +199,7 @@
 
     {#if loading}
         <div class="flex flex-col items-center justify-center flex-1 text-(--text-dim) gap-3">
-            <div class="w-8 h-8 rounded-xl bg-(--accent-dim) text-(--accent) flex items-center justify-center animate-spin">
+            <div class={animations.pageSpinner}>
                 <DynamicIcon name="m-spin" size={20} />
             </div>
             <span class="text-[calc(12px*var(--text-scale))] font-semibold">{t('common.loading')}</span>

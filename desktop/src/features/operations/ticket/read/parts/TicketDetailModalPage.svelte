@@ -1,9 +1,7 @@
 <script lang="ts">
-    import Modal from "$lib/components/atoms/Modal.svelte";
-    import Button from "$lib/components/atoms/Button.svelte";
-    import Badge from "$lib/components/atoms/Badge.svelte";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
     import { Pencil, Trash2 } from "@lucide/svelte";
+    import { Badge, Button, DynamicIcon, Modal } from "$lib/components/atoms";
+    import { animations, layout } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
     import { openConfirmDelete } from "../../remove/stores/remove-ticket.stores";
 
@@ -47,7 +45,7 @@
     {#snippet children()}
         {#if $isLoading}
             <div class="flex flex-col items-center justify-center py-12 text-[var(--text-dim)] gap-3">
-                <div class="w-8 h-8 rounded-xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center animate-spin">
+                <div class={animations.pageSpinner}>
                     <DynamicIcon name="m-spin" size={20} />
                 </div>
                 <span class="text-[calc(12px*var(--text-scale))] font-semibold">{t('ticket.loadingDetail')}</span>
@@ -113,7 +111,7 @@
                 </div>
 
                 <!-- Action Buttons -->
-                <div class="flex items-center justify-between gap-3 pt-3 border-t border-[var(--glass-border)] mt-2">
+                <div class={layout.modalFooterBordered}>
                     <Button variant="danger" size="md" onclick={handleDelete} class="flex items-center gap-1.5">
                         <Trash2 size="14" />
                         {t('ticket.deleteTicket')}
