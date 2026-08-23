@@ -62,6 +62,7 @@
   "dashboard.live": "Live",
   "dashboard.running": "Running",
   "dashboard.active": "Active",
+  "dashboard.procurementLabel": "Procurement",
   "dashboard.outstanding": "Outstanding",
   "dashboard.projectDistribution": "Project Status Distribution",
   "dashboard.distributionDesc": "Progress status of all ongoing projects.",

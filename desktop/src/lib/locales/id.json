@@ -62,6 +62,7 @@
   "dashboard.live": "Langsung",
   "dashboard.running": "Berjalan",
   "dashboard.active": "Aktif",
+  "dashboard.procurementLabel": "Pengadaan",
   "dashboard.outstanding": "Tertunda",
   "dashboard.projectDistribution": "Distribusi Status Proyek",
   "dashboard.distributionDesc": "Perkembangan status seluruh proyek berjalan.",
