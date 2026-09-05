@@ -1,7 +1,6 @@
 <script lang="ts">
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
-    import Card from "$lib/components/atoms/Card.svelte";
     import { t } from "$lib/utils/i18n";
+    import { Card, DynamicIcon } from "$lib/components/atoms";
     import type { ProcurementAsset } from "../../shared/types/procurement.type";
 
     let {

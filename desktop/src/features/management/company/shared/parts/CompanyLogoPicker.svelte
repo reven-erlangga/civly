@@ -75,8 +75,10 @@
     <div class="flex items-center gap-4">
         <!-- Preview -->
         <div
-            class="w-16 h-16 rounded-2xl border-[1.5px] border-[var(--glass-border)] bg-[var(--bg-card)] flex items-center justify-center overflow-hidden shrink-0 transition-all"
+            class="w-16 h-16 rounded-2xl border-2 border-dashed border-[var(--glass-border)] bg-[var(--bg-card)]/60 flex items-center justify-center overflow-hidden shrink-0 transition-all shadow-xs"
+            class:border-solid={!!value}
             class:border-[var(--accent)]!={!!value}
+            class:bg-white!={!!value}
         >
             {#if value}
                 <img
@@ -85,9 +87,9 @@
                     class="w-full h-full object-contain p-1.5"
                 />
             {:else}
-                <span class="text-[var(--text-dim)] flex items-center justify-center">
-                    <DynamicIcon name="m-building" size={26} />
-                </span>
+                <div class="flex flex-col items-center justify-center text-[var(--text-dim)]/70">
+                    <DynamicIcon name="building" size={24} />
+                </div>
             {/if}
         </div>
 
@@ -97,13 +99,13 @@
                     type="button"
                     onclick={pick}
                     disabled={disabled || busy}
-                    class="h-9 px-3.5 rounded-xl border-[1.5px] border-[var(--glass-border)] bg-[var(--bg-card)] text-[var(--text-main)] text-[calc(12px*var(--text-scale))] font-bold cursor-pointer transition-all hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50 flex items-center gap-1.5"
+                    class="h-9 px-3.5 rounded-xl border-[1.5px] border-[var(--glass-border)] bg-[var(--bg-card)] text-[var(--text-main)] text-[calc(12px*var(--text-scale))] font-bold cursor-pointer transition-all hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50 flex items-center gap-2 shadow-xs"
                 >
                     {#if busy}
                         <span class={animations.buttonSpinner}></span>
                         <span>Mengunggah...</span>
                     {:else}
-                        <DynamicIcon name="m-cloud" size={14} />
+                        <DynamicIcon name="upload" size={14} />
                         <span>Unggah Logo</span>
                     {/if}
                 </button>

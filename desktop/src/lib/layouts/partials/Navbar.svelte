@@ -1,10 +1,10 @@
 <script lang="ts">
     import { tabsState } from "$lib/stores/tabs.svelte";
-    import { themeState } from "../../../features/core/theme/apply/stores/theme.svelte";
-    import ThemeTogglePage from "../../../features/core/theme/apply/Index.svelte";
+    import { Button, LanguageSelector } from "$lib/components/atoms";
+    import { themeState } from "../../../features/core/theme/stores/theme.svelte";
+    import ThemeTogglePage from "../../../features/core/theme/Index.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade, fly } from "svelte/transition";
-    import Button from "$lib/components/atoms/Button.svelte";
     import {
         Bell,
         MoreHorizontal,
@@ -12,11 +12,10 @@
         Trash2,
         Calendar,
     } from "@lucide/svelte";
-    import QuickCreateIndex from "../../../features/core/quick-create/create/Index.svelte";
-    import SearchInput from "../../../features/search/query/parts/SearchInput.svelte";
-    import SearchToggle from "../../../features/search/query/parts/SearchToggle.svelte";
-    import ActivityIndicator from "../../../features/core/activity-indicator/read/parts/ActivityIndicator.svelte";
-    import LanguageSelector from "$lib/components/atoms/LanguageSelector.svelte";
+    import QuickCreateIndex from "../../../features/core/quick-create/Index.svelte";
+    import SearchInput from "../../../features/core/search/parts/SearchInput.svelte";
+    import SearchToggle from "../../../features/core/search/parts/SearchToggle.svelte";
+    import ActivityIndicator from "../../../features/core/activity-indicator/parts/ActivityIndicator.svelte";
     import { notificationsState } from "../../../features/notifications/shared/stores/notifications.store.svelte";
     import { t } from "$lib/utils/i18n";
 

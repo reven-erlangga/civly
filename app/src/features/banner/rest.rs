@@ -1,12 +1,20 @@
 use super::service::BannerService;
 use super::Banner;
 use crate::features::procurement::auth::AdminUser;
-use crate::features::ticket::rest::ApiResponse;
 use crate::AppState;
 use rocket::serde::json::Json;
 use rocket::serde::{Deserialize, Serialize};
 use rocket::Route;
 use rocket::State;
+
+#[derive(Serialize)]
+pub struct ApiResponse<T: Serialize> {
+    pub success: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<T>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
 
 fn ok<T: Serialize>(data: T) -> Json<ApiResponse<T>> {
     Json(ApiResponse {

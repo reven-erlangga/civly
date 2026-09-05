@@ -1,6 +1,6 @@
 <script lang="ts">
     import { scale } from "svelte/transition";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { DynamicIcon } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
     import type { StickyNote } from "../shared/types/sticky-note.type";
     import {

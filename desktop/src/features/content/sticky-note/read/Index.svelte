@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { DynamicIcon } from "$lib/components/atoms";
     import { createStickyNoteStore } from "./stores/sticky-note.stores";
     import { t } from "$lib/utils/i18n";
     import { clearSaveTimers } from "../edit/stores/edit-sticky-note.stores";

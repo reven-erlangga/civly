@@ -48,8 +48,23 @@
 {/if}
 
 {#if $modalOpen}
-  <button type="button" class="overlay" transition:fade onclick={close} onkeydown={(e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') close(); }}>
-    <div class="modal glass-card" transition:scale={{ start: 0.95 }} onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="0">
+  <div
+    class="overlay"
+    transition:fade
+    onclick={close}
+    onkeydown={(e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') close(); }}
+    tabindex="-1"
+    role="presentation"
+  >
+    <div
+      class="modal glass-card"
+      transition:scale={{ start: 0.95 }}
+      onclick={(e) => e.stopPropagation()}
+      onkeydown={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      tabindex="0"
+    >
       <div class="header">
         <div class="title">
           <span class="spin-wrap {($current.status === 'checking') ? 'spin' : ''}">
@@ -100,7 +115,7 @@
         </div>
       {/if}
     </div>
-  </button>
+  </div>
 {/if}
 
 <style>

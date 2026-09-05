@@ -1,0 +1,11 @@
+# Taste Preferences
+- Prefers opening item details in a new tab rather than a modal on desktop apps — finds it cleaner and more organized ("lebih rapih dan bagus"). Confidence: 0.9
+- Wants modern, polished UI layouts with good visual design — explicitly asks for "bagus" (good) and "modern" styling. Confidence: 0.85
+- Prefers pencil icon overlay on hover over images/logos to trigger upload/edit — inline edit affordance pattern rather than separate edit buttons. Confidence: 0.8
+- Prefers centralized design token/guideline files over inline CSS classes scattered across components — explicitly wants ALL classes extracted to guidelines, not just scattered ones ("tiap class harus di buat guidelines nya agar saat maintenance jadi cukup mudah"). Zero tolerance for inline classes remaining after migration. Confidence: 0.95
+- Zero tolerance for `svelte-ignore` directives — wants clean code with no suppressed warnings, explicitly asked for no svelte-ignore in the codebase. Confidence: 0.9
+- Zero tolerance for a11y warnings too — wants all accessibility warnings resolved via proper semantic HTML (e.g., using `<button>` instead of `<div role="button" tabindex="0">`), not suppressed. Explicitly asked to fix both svelte-ignore and a11y warnings. Confidence: 0.85
+- Communicates in Indonesian (Bahasa Indonesia). Confidence: 0.95
+- Delegates full git commit workflow to the assistant — expects the assistant to stage files, verify correctness, and craft appropriate commit messages (conventional commits format) without needing to specify the message. Confidence: 0.8
+- Prefers concise, compact commit messages over verbose ones — when the assistant amended a long commit message into a shorter one (summary line + brief body), the user accepted it without requesting more detail. Confidence: 0.7
+- Expects thorough, codebase-wide sweeps when giving a sweeping directive — "Semua yang berhubungan dengan X hapus" means find and update ALL references across sidebar, routes, i18n, components, search, deep links, trash, etc., not just the obvious files. Partial fixes are unacceptable. Confidence: 0.85

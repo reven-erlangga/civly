@@ -10,6 +10,7 @@
 1. **DO NOT change UI/layout without being asked.** Only do what is explicitly requested. When in doubt, ask first.
 2. **DO NOT work on features that weren't requested.** YAGNI. Stay focused on the given task.
 3. **DO NOT rewrite files from scratch.** Edit minimally. Never rewrite a file that already exists.
+4. **DO NOT create anything unprompted or restore previously removed items.** Manual/external changes may have intentionally occurred outside the AI context. Always respect deletions and do not assume missing code was removed by mistake.
 
 ## Implementation Plan
 

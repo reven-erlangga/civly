@@ -1,5 +1,5 @@
 <script lang="ts">
-    import EventModal from "$lib/components/molecules/EventModal.svelte";
+    import { EventModal } from "$lib/components/molecules";
     import type { CreateEventInput, Event } from "../shared/types/event.type";
 
     let {

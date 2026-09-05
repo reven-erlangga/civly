@@ -78,7 +78,6 @@ pub fn build_rocket(state: AppState) -> rocket::Rocket<rocket::Build> {
                 graphql::graphql_ws,
             ],
         )
-        .mount("/", features::ticket::rest::routes())
         .mount("/", features::upload::rest::routes())
         .mount("/", features::updater::rest::routes())
         .mount("/", features::banner::rest::routes())

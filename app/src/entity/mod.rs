@@ -18,7 +18,6 @@ pub mod procurement_milestone;
 pub mod procurement_type;
 pub mod release;
 pub mod sticky_note;
-pub mod ticket;
 
 #[cfg(test)]
 pub mod enums_test;

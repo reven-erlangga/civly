@@ -4,7 +4,7 @@
   import { Download, Trash2, RefreshCw, Cloud } from "@lucide/svelte";
   import { createBackupStore } from "../stores/backup.stores";
   import { t } from "$lib/utils/i18n";
-  import StatCard from "$lib/components/molecules/StatCard.svelte";
+  import { StatCard } from "$lib/components/molecules";
   import TriggerBackup from "../../backup/Index.svelte";
   import RestoreBackup from "../../restore/Index.svelte";
   import DeleteBackup from "../../remove/Index.svelte";

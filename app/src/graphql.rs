@@ -15,10 +15,8 @@ use crate::features::event::{EventMutation, EventQuery};
 use crate::features::logs::LogsQuery;
 use crate::features::metrics::MetricsQuery;
 use crate::features::procurement::{ProcurementMutation, ProcurementQuery};
-use crate::features::project::{ProjectMutation, ProjectQuery};
 use crate::features::search::SearchQuery;
 use crate::features::sticky_note::{StickyNoteMutation, StickyNoteQuery};
-use crate::features::ticket::{TicketMutation, TicketQuery};
 use crate::features::upload::{UploadMutation, UploadQuery};
 use crate::features::updater::{UpdaterMutation, UpdaterQuery};
 use crate::features::trash::{TrashMutation, TrashQuery};
@@ -43,14 +41,12 @@ pub struct QueryRoot(
     MetricsQuery,
     UploadQuery,
     ProcurementQuery,
-    TicketQuery,
     EventQuery,
     DocumentQuery,
     BackupQuery,
     SearchQuery,
     BannerQuery,
     StickyNoteQuery,
-    ProjectQuery,
     UpdaterQuery,
     TrashQuery,
 );
@@ -60,14 +56,12 @@ pub struct MutationRoot(
     CompanyMutation,
     UploadMutation,
     ProcurementMutation,
-    TicketMutation,
     EventMutation,
     DocumentMutation,
     BackupMutation,
     SyncMutation,
     BannerMutation,
     StickyNoteMutation,
-    ProjectMutation,
     UpdaterMutation,
     TrashMutation,
 );

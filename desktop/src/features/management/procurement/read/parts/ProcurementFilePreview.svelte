@@ -8,8 +8,8 @@ import { Delete } from "@lucide/svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock.stores";
     import { isValidPin } from "$lib/utils/crypto.util";
-    import Modal from "$lib/components/atoms/Modal.svelte";
-    import DocViewer from "../../../../content/doc-viewer/read/Index.svelte";
+    import { Modal } from "$lib/components/atoms";
+    import DocViewer from "../../../../content/doc-viewer/Index.svelte";
     import { fetchDocuments } from "../../shared/services/document.service";
     import type { ProcurementDocumentResult } from "../../shared/services/document.service";
 

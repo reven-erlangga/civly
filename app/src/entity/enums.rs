@@ -76,28 +76,6 @@ pub enum IdentifierTypeEnum {
     EmployeeIdentity,
 }
 
-impl From<crate::features::ticket::types::TicketStatus> for TicketStatusEnum {
-    fn from(v: crate::features::ticket::types::TicketStatus) -> Self {
-        match v {
-            crate::features::ticket::types::TicketStatus::Open => TicketStatusEnum::Open,
-            crate::features::ticket::types::TicketStatus::InProgress => TicketStatusEnum::InProgress,
-            crate::features::ticket::types::TicketStatus::Resolved => TicketStatusEnum::Resolved,
-            crate::features::ticket::types::TicketStatus::Closed => TicketStatusEnum::Closed,
-        }
-    }
-}
-
-impl From<crate::features::ticket::types::TicketPriority> for TicketPriorityEnum {
-    fn from(v: crate::features::ticket::types::TicketPriority) -> Self {
-        match v {
-            crate::features::ticket::types::TicketPriority::Low => TicketPriorityEnum::Low,
-            crate::features::ticket::types::TicketPriority::Medium => TicketPriorityEnum::Medium,
-            crate::features::ticket::types::TicketPriority::High => TicketPriorityEnum::High,
-            crate::features::ticket::types::TicketPriority::Critical => TicketPriorityEnum::Critical,
-        }
-    }
-}
-
 impl From<crate::features::procurement::types::ProcurementStatus> for ProcurementStatusEnum {
     fn from(v: crate::features::procurement::types::ProcurementStatus) -> Self {
         match v {

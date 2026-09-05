@@ -1,7 +1,5 @@
 <script lang="ts">
-    import Modal from "$lib/components/atoms/Modal.svelte";
-    import SegmentedSelector from "$lib/components/atoms/SegmentedSelector.svelte";
-
+    import { Modal, SegmentedSelector } from "$lib/components/atoms";
     let {
         open = false,
         currentMonth = 0,

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import ProcurementModal from "$lib/components/molecules/ProcurementModal.svelte";
+    import { ProcurementModal } from "$lib/components/molecules";
     import type { Procurement } from "../shared/types/procurement.type";
 
     let { show = $bindable(false), procurement = null, onClose, onSaved } = $props<{

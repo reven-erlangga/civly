@@ -6,6 +6,7 @@ pub mod procurement;
 pub mod sticky_note;
 pub mod event;
 pub mod sync;
+pub mod background_task;
 
 #[cfg(test)]
 mod tests;

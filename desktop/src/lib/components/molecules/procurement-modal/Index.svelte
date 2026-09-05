@@ -236,7 +236,8 @@
                             <div class={forms.fieldGroup}>
                                 <label for="proj-deadline">{t('procurement.deadlineLabel')}</label>
                                 <DatePicker
-                                    bind:value={$data.deadline}
+                                    value={$data.deadline}
+                                    onchange={(val) => formStore.updateField("deadline", val)}
                                     placeholder={t('procurement.deadlinePlaceholder')}
                                     disabled={$isLoading}
                                 />
@@ -247,7 +248,8 @@
                             <div class={forms.fieldGroup}>
                                 <label for="proj-startdate">Tanggal Mulai</label>
                                 <DatePicker
-                                    bind:value={$data.startDate}
+                                    value={$data.startDate}
+                                    onchange={(val) => formStore.updateField("startDate", val)}
                                     placeholder={t('procurement.deadlinePlaceholder')}
                                     disabled={$isLoading}
                                 />

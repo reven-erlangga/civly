@@ -4,6 +4,7 @@ mod models;
 mod repositories;
 mod services;
 mod state;
+mod tray;
 
 use state::app_state::AppState;
 use tauri::{Emitter, Manager};
@@ -112,6 +113,8 @@ pub fn run() {
 
             #[cfg(desktop)]
             build_app_menu(app)?;
+            #[cfg(desktop)]
+            tray::build_tray(app)?;
 
             Ok(())
         })
@@ -154,6 +157,12 @@ pub fn run() {
             commands::event::list_events,
             commands::event::delete_event,
             commands::event::mark_event_stored,
+            commands::background_task::start_background_task,
+            commands::background_task::update_task_progress,
+            commands::background_task::complete_background_task,
+            commands::background_task::fail_background_task,
+            commands::background_task::cancel_background_task,
+            commands::background_task::get_task_snapshot,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

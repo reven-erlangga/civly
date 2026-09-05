@@ -2,9 +2,9 @@
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { fade } from "svelte/transition";
-    import TabStrip from "$lib/components/organisms/TabStrip.svelte";
+    import { TabStrip } from "$lib/components/organisms";
     import RightPanel from "$lib/layouts/partials/RightPanel.svelte";
-    import QuickActions from "../../features/core/quick-create/create/parts/QuickActionsPanel.svelte";
+    import QuickActions from "../../features/core/quick-create/parts/QuickActionsPanel.svelte";
     import ContentLayout from "$lib/layouts/ContentLayout.svelte";
     import { getComponent } from "$lib/utils/routeMap";
 

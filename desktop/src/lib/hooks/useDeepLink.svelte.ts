@@ -1,6 +1,7 @@
 import { onMount } from "svelte";
 import { onOpenUrl, getCurrent } from "@tauri-apps/plugin-deep-link";
 import { tabsState } from "$lib/stores/tabs.svelte";
+import { projectsState } from "$lib/stores/projects.svelte";
 
 /**
  * Composable hook that handles civly:// deep link routing.
@@ -14,11 +15,14 @@ export function useDeepLink() {
             const urlObj = new URL(url.replace("civly://", "http://localhost/"));
             const id = urlObj.searchParams.get("id");
             if (id) {
+                const project = projectsState.projects.find((p) => p.id === id);
+                if (projectsState.projects.length > 0 && !project) return;
+                const title = project ? project.name : id;
                 tabsState.openTab(
-                    `procurement-${id}`,
-                    id,
-                    `/procurement?id=${id}`,
-                    "tag"
+                    `project-${id}`,
+                    title,
+                    `/projects?id=${id}`,
+                    "project"
                 );
             }
         } catch (e) {

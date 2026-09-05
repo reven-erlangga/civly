@@ -84,13 +84,48 @@ button {
     box-shadow: var(--shadow-elevation-card);
 }
 
-/* Low-performance mode - strip heavy visuals */
+/* ──────────────────────────────────────────────────────────────────────
+   Performance Tiers
+   
+   perf-medium: lighter glass effects, no heavy blur, simpler transitions
+   perf-low:    no blur, no shadows, no transitions — pure flat UI
+   (no class = full quality, the default)
+   ────────────────────────────────────────────────────────────────────── */
+
+/* Medium: reduce blur, shadows, and transition complexity */
+.perf-medium .floating-glass,
+.perf-medium .glass-card {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    border-color: var(--glass-border);
+}
+.perf-medium .floating-glass {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+/* Medium: override the dark-theme background gradient on .app-shell */
+.perf-medium.app-shell[data-theme="dark"]::before {
+    background-image:
+        radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 40%),
+        radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 40%);
+}
+.app-shell.perf-medium .sidebar .nav-item,
+.perf-medium.app-shell .sidebar .nav-item {
+    transition: background-color 0.1s, color 0.1s;
+}
+.perf-medium .modal-scroll {
+    scroll-behavior: auto;
+}
+
+/* Low: strip everything — pure flat UI for maximum performance */
 .perf-low * {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
     transition: none !important;
-    background: transparent !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
 }
 
 .perf-low .floating-glass,
@@ -100,6 +135,16 @@ button {
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+}
+/* Low: remove the dark-theme background gradient entirely */
+.perf-low.app-shell[data-theme="dark"]::before {
+    background-image: none;
+}
+.perf-low.app-shell .sidebar .logo-box {
+    box-shadow: none !important;
+}
+.perf-low.app-shell .sidebar .nav-item.active {
+    box-shadow: none !important;
 }
 
 /* View Transitions for Dark Mode Ripple */
@@ -129,6 +174,19 @@ button {
     to {
         clip-path: circle(150% at var(--theme-x, 50%) var(--theme-y, 50%));
     }
+}
+
+/* Medium tier: faster, simpler theme transition */
+.perf-medium ::view-transition-new(root) {
+    animation-duration: 0.3s;
+    animation-timing-function: ease-out;
+}
+
+/* Low tier: instant theme switch (no animation) */
+.perf-low ::view-transition-old(root),
+.perf-low ::view-transition-new(root) {
+    animation: none !important;
+    clip-path: none !important;
 }
 
 /* PDF Document Highlights */

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import SelectorIconButton from "$lib/components/atoms/SelectorIconButton.svelte";
+    import { SelectorIconButton } from "$lib/components/atoms";
 import { ChevronLeft, ChevronRight } from "@lucide/svelte";
 
     let {

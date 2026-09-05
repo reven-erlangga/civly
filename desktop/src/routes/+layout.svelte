@@ -4,31 +4,30 @@
 
     // Stores
     import { uiState } from "$lib/stores/ui.svelte";
-    import { themeState } from "../features/core/theme/apply/stores/theme.svelte";
-    import { contextMenuState } from "../features/core/context-menu/show/stores/context-menu.stores.svelte";
+    import { themeState } from "../features/core/theme/stores/theme.svelte";
+    import { contextMenuState } from "../features/core/context-menu/stores/context-menu.stores.svelte";
 
     // Layout partials
     import Sidebar from "$lib/layouts/partials/Sidebar.svelte";
     import Navbar from "$lib/layouts/partials/Navbar.svelte";
-    import GlobalContextMenu from "../features/core/context-menu/show/parts/GlobalContextMenu.svelte";
+    import GlobalContextMenu from "../features/core/context-menu/parts/GlobalContextMenu.svelte";
     import StatusBar from "$lib/layouts/partials/StatusBar.svelte";
     import WorkspaceArea from "$lib/layouts/WorkspaceArea.svelte";
 
     // Overlays & global features
-    import SplashScreen from "../features/core/splash-screen/read/Index.svelte";
-    import SearchFeature from "../features/search/query/Index.svelte";
-    import DropZone from "$lib/components/organisms/DropZone.svelte";
-    import ConfirmDialog from "$lib/components/molecules/ConfirmDialog.svelte";
-    import DragOverlay from "$lib/components/molecules/DragOverlay.svelte";
-    import PermissionGateModal from "$lib/components/organisms/PermissionGateModal.svelte";
-    import ServerConfigModal from "$lib/components/organisms/ServerConfigModal.svelte";
-    import SetupWizardFeature from "../features/core/setup-wizard/run/Index.svelte";
-    import { setupWizardStore, isSetupWizardDone } from "../features/core/setup-wizard/run/stores/setup-wizard.stores";
+    import SplashScreen from "../features/core/splash-screen/Index.svelte";
+    import SearchFeature from "../features/core/search/Index.svelte";
+    import { DropZone } from "$lib/components/organisms";
+    import { PermissionGateModal } from "$lib/components/organisms";
+    import { ServerConfigModal } from "$lib/components/organisms";
+    import { DragOverlay, ConfirmDialog } from "$lib/components/molecules";
+    import SetupWizardFeature from "../features/core/setup-wizard/Index.svelte";
+    import { setupWizardStore, isSetupWizardDone } from "../features/core/setup-wizard/stores/setup-wizard.stores";
 
     // Hooks
     import { useDeepLink } from "$lib/hooks/useDeepLink.svelte";
     import { useOnlineStatus } from "$lib/hooks/useOnlineStatus.svelte";
-    import { updaterStore } from "../features/core/updater/update/stores/updater.stores";
+    import { updaterStore } from "../features/core/updater/stores/updater.stores";
 
     // Props (SvelteKit children snippet)
     let { children } = $props();

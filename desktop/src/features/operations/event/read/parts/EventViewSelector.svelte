@@ -1,5 +1,5 @@
 <script lang="ts">
-    import SegmentedSelector from "$lib/components/atoms/SegmentedSelector.svelte";
+    import { SegmentedSelector } from "$lib/components/atoms";
     import type { EventView } from "../../shared/types/event.type";
 
     let {

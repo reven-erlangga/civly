@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Spotlight from "$lib/components/atoms/Spotlight.svelte";
+    import { Spotlight } from "$lib/components/atoms";
     import type { StackItem } from "../stores/stack-control.stores";
     import type { Banner } from "../../shared/types/banner.type";
 

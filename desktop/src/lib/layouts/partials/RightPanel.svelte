@@ -1,11 +1,11 @@
 <script lang="ts">
-    import Expanded from "$lib/components/atoms/Expanded.svelte";
+    import { Expanded } from "$lib/components/atoms";
     import { uiState } from "$lib/stores/ui.svelte";
     import { Activity, RotateCw } from "@lucide/svelte";
-    import { activityState } from "../../../features/core/activity-indicator/read/stores/activity-indicator.stores.svelte";
-    import SyncHistoryModal from "../../../features/core/activity-indicator/read/parts/SyncHistoryModal.svelte";
-    import Properties from "$lib/components/molecules/Properties.svelte";
-    import NotificationList from "../../../features/notifications/read/parts/NotificationList.svelte";
+    import { activityState } from "../../../features/core/activity-indicator/stores/activity-indicator.stores.svelte";
+    import SyncHistoryModal from "../../../features/core/activity-indicator/parts/SyncHistoryModal.svelte";
+    import { Properties } from "$lib/components/molecules";
+    import NotificationList from "../../../features/notifications/read/NotificationList.svelte";
     import { t } from "$lib/utils/i18n";
 
     let showHistoryModal = $state(false);

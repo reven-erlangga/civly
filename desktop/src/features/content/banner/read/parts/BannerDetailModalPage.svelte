@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
-    import Modal from "$lib/components/atoms/Modal.svelte";
+    import { Modal } from "$lib/components/atoms";
     import type { Banner } from "../../shared/types/banner.type";
 
     let {

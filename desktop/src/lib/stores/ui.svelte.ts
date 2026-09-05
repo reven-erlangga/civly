@@ -1,4 +1,5 @@
 import { saveLocalOnly, getAllLocalPreferences } from "@shared/utils/sync.util";
+import { type PerfTier, initPerfTier } from "$lib/utils/perf";
 
 export type CalendarEventType = "Urgent" | "Standard" | "Milestone";
 
@@ -47,6 +48,7 @@ class UIState {
     fontSize = $state("medium");
     language = $state("id");
     layout = $state<"full" | "center" | "left" | "right">("full");
+    perfTier = $state<PerfTier>("high");
 
     constructor() {
         if (typeof window !== "undefined") {
@@ -138,13 +140,8 @@ class UIState {
                 } catch {}
             }
 
-            // Low-performance mode detection
-            const cpuCores = navigator.hardwareConcurrency || 0;
-            const deviceMemory = (navigator as any).deviceMemory || 0;
-            const isLowPerf = (cpuCores > 0 && cpuCores < 4) || (deviceMemory > 0 && deviceMemory < 4);
-            if (isLowPerf) {
-                document.body.classList.add("perf-low");
-            }
+            // Performance tier detection
+            this.perfTier = initPerfTier();
 
             this.initAsyncPreferences();
         }

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import DynamicIcon from "$lib/components/atoms/DynamicIcon.svelte";
+    import { DynamicIcon } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
     import { isCreating, createQuickNote } from "../stores/create-sticky-note.stores";
 

@@ -180,13 +180,13 @@ describe("procurement-repository.service", () => {
 
     it("throws when serverUrl is empty", async () => {
       await expect(fetchProcurementById("", ID)).rejects.toThrow(
-        "URL Server dan ID Proyek wajib diisi.",
+        "URL Server dan ID Pengadaan wajib diisi.",
       );
     });
 
     it("throws when id is empty", async () => {
       await expect(fetchProcurementById(SERVER, "")).rejects.toThrow(
-        "URL Server dan ID Proyek wajib diisi.",
+        "URL Server dan ID Pengadaan wajib diisi.",
       );
     });
 
@@ -216,17 +216,17 @@ describe("procurement-repository.service", () => {
       expect(result).toEqual(localDetail);
     });
 
-    it("throws 'Proyek tidak ditemukan' when procurementDetail is null", async () => {
+    it("throws 'Pengadaan tidak ditemukan' when procurementDetail is null", async () => {
       mockQuery.mockResolvedValue({ data: { procurementDetail: null } });
       await expect(fetchProcurementById(SERVER, ID)).rejects.toThrow(
-        "Proyek tidak ditemukan.",
+        "Pengadaan tidak ditemukan.",
       );
     });
 
-    it("throws 'Proyek tidak ditemukan' when data is null", async () => {
+    it("throws 'Pengadaan tidak ditemukan' when data is null", async () => {
       mockQuery.mockResolvedValue({ data: null });
       await expect(fetchProcurementById(SERVER, ID)).rejects.toThrow(
-        "Proyek tidak ditemukan.",
+        "Pengadaan tidak ditemukan.",
       );
     });
 
@@ -276,7 +276,7 @@ describe("procurement-repository.service", () => {
     it("throws when the local save fails", async () => {
       mockInvoke.mockRejectedValue(new Error("local db down"));
       await expect(createProcurement("", INPUT)).rejects.toThrow(
-        "Gagal menyimpan proyek ke penyimpanan lokal",
+        "Gagal menyimpan pengadaan ke penyimpanan lokal",
       );
     });
   });

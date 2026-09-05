@@ -66,8 +66,7 @@ describe("Sidebar", () => {
     expect(screen.getByText("sidebar.dashboard")).toBeTruthy();
     expect(screen.getByText("sidebar.company")).toBeTruthy();
     expect(screen.getByText("sidebar.documents")).toBeTruthy();
-    expect(screen.getByText("sidebar.projects")).toBeTruthy();
-    expect(screen.getByText("sidebar.tickets")).toBeTruthy();
+    expect(screen.getByText("sidebar.procurement")).toBeTruthy();
   });
 
   it("should hide text labels when collapsed=true", () => {

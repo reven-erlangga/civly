@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Modal from "$lib/components/atoms/Modal.svelte";
+    import { Modal } from "$lib/components/atoms";
     import type { Event } from "../../shared/types/event.type";
     import { t } from "$lib/utils/i18n";
 

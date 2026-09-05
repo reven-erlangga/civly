@@ -201,7 +201,7 @@ describe("ProcurementFormStore", () => {
 
       const result = store.nextStep();
       expect(result).toBe(false);
-      expect(get(store.errors)["name"]).toBe("Nama proyek wajib diisi.");
+      expect(get(store.errors)["name"]).toBe("Nama pengadaan wajib diisi.");
       expect(get(store.step)).toBe(0);
     });
 
@@ -295,7 +295,7 @@ describe("ProcurementFormStore", () => {
     it("validates and returns null when name is empty", async () => {
       const result = await store.submitForm();
       expect(result).toBeNull();
-      expect(get(store.errors)["name"]).toBe("Nama proyek wajib diisi.");
+      expect(get(store.errors)["name"]).toBe("Nama pengadaan wajib diisi.");
       expect(get(store.step)).toBe(0);
     });
 
@@ -336,7 +336,7 @@ describe("ProcurementFormStore", () => {
       expect(mockAddToList).toHaveBeenCalledWith(created);
       expect(mockSetSelected).toHaveBeenCalledWith(created);
       expect(get(store.status)).toBe("success");
-      expect(get(store.message)).toBe("Proyek berhasil dibuat!");
+      expect(get(store.message)).toBe("Pengadaan berhasil dibuat!");
     });
 
     it("updates an existing procurement on successful submission", async () => {
@@ -365,7 +365,7 @@ describe("ProcurementFormStore", () => {
       expect(mockUpdateProcurement).toHaveBeenCalledOnce();
       expect(mockUpdateInList).toHaveBeenCalledWith(updated);
       expect(mockSetSelected).toHaveBeenCalledWith(updated);
-      expect(get(store.message)).toBe("Proyek berhasil diperbarui!");
+      expect(get(store.message)).toBe("Pengadaan berhasil diperbarui!");
     });
 
     it("handles error during creation", async () => {

@@ -39,8 +39,10 @@ export default withMermaid(
                   { text: 'Todo', link: '/guide/features/todo' },
                   { text: 'Dashboard', link: '/guide/features/dashboard' },
                   { text: 'Company', link: '/guide/features/company' },
+                  { text: 'Project & Client Management', link: '/guide/features/project' },
                   { text: 'Procurement', link: '/guide/features/procurement' },
                   { text: 'Event', link: '/guide/features/event' },
+                  { text: 'Notifications & Rules', link: '/guide/features/notifications' },
                   {
                     text: 'Ticket Management',
                     collapsed: false,
@@ -138,8 +140,10 @@ export default withMermaid(
                   { text: 'Todo', link: '/id/guide/features/todo' },
                   { text: 'Dashboard', link: '/id/guide/features/dashboard' },
                   { text: 'Company', link: '/id/guide/features/company' },
+                  { text: 'Manajemen Proyek & Klien', link: '/id/guide/features/project' },
                   { text: 'Procurement', link: '/id/guide/features/procurement' },
                   { text: 'Event', link: '/id/guide/features/event' },
+                  { text: 'Notifikasi & Aturan', link: '/id/guide/features/notifications' },
                   {
                     text: 'Manajemen Tiket',
                     collapsed: false,
