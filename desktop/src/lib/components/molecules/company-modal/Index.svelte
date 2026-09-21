@@ -32,8 +32,12 @@
         return () => clearTimeout(autoDismissTimer);
     });
 
+    // ponytail: reset form only on closed→open transition, so a save that
+    // updates selectedCompany doesn't jump back to step 0 before dismiss.
+    let wasOpen = $state(false);
+
     $effect(() => {
-        if (isOpen) {
+        if (isOpen && !wasOpen) {
             currentStep = 0;
             if ($selectedCompany) {
                 formStore.startEdit($selectedCompany);
@@ -41,6 +45,7 @@
                 formStore.startCreate();
             }
         }
+        wasOpen = isOpen;
     });
 
     const canNext = $derived(
@@ -60,7 +65,7 @@
 <Modal
     open={isOpen}
     title={isEdit ? "Edit Profil Perusahaan" : "Tambah Perusahaan Baru"}
-    onClose={() => mainStore.closeModal()}
+    onClose={() => { if (!$isLoading) mainStore.closeModal(); }}
     maxWidth="680px"
     panelPadding="24px"
 >

@@ -52,22 +52,34 @@ export async function unlockFile(
   file: ProjectFile,
   pin: string,
 ): Promise<ProjectFile> {
+  const raw = await getLocalPreference(blobKey(projectId, file.name));
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.pinHash) {
+        const inputHash = await hashPin(pin);
+        if (inputHash !== parsed.pinHash) {
+          throw new Error("PIN salah.");
+        }
+      }
+    } catch (e: any) {
+      if (e?.message === "PIN salah.") throw e;
+    }
+  }
+
   // Load blob (prefer in-memory envelope, fall back to persisted blob).
   let envelope = {
     encryptedContent: file.encryptedContent ?? null,
     encryptedOcr: file.encryptedOcr ?? null,
   };
-  if (!file.encryptedContent) {
-    const raw = await getLocalPreference(blobKey(projectId, file.name));
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        envelope = {
-          encryptedContent: parsed.encryptedContent ?? null,
-          encryptedOcr: parsed.encryptedOcr ?? null,
-        };
-      } catch {}
-    }
+  if (!file.encryptedContent && raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      envelope = {
+        encryptedContent: parsed.encryptedContent ?? null,
+        encryptedOcr: parsed.encryptedOcr ?? null,
+      };
+    } catch {}
   }
 
   const updated: ProjectFile = { ...file, encrypted: true };

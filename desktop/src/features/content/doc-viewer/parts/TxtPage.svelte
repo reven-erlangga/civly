@@ -4,6 +4,8 @@
     import { t } from "$lib/utils/i18n";
     import type { ProjectFile } from "$lib/stores/projects.svelte";
 
+    import { documentActionStore } from "../stores/document-action.stores.svelte";
+
     let {
         file,
         onBack,
@@ -19,10 +21,38 @@
     <!-- Preview Header Toolbar -->
     <Toolbar title={file.name} subtitle={`${file.size || ''} • Diunggah ${file.uploadedAt || ''}`} icon="m-file-txt">
         {#snippet right()}
+            <div class="flex items-center gap-1.5">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => documentActionStore.downloadFile(file)}
+                    title="Unduh Dokumen"
+                >
+                    <DynamicIcon name="m-download" size={14} />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => documentActionStore.printDocument(file)}
+                    title="Cetak Dokumen"
+                >
+                    <DynamicIcon name="m-print" size={14} />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => documentActionStore.shareDocument(file)}
+                    title="Bagikan Dokumen"
+                >
+                    <DynamicIcon name="m-share" size={14} />
+                </Button>
+            </div>
+
             {#if onBack}
-                <Button variant="secondary" size="sm" onclick={onBack}>
+                <div class="w-[1px] h-[18px] bg-(--glass-border) mx-1"></div>
+                <Button variant="primary" size="sm" onclick={onBack}>
                     <DynamicIcon name="m-arrow-left" size={14} />
-                    <span>{t('docViewer.backToProject')}</span>
+                    <span>Kembali</span>
                 </Button>
             {/if}
         {/snippet}

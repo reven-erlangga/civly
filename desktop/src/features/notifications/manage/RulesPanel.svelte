@@ -1,7 +1,7 @@
 <script lang="ts">
     import { BellRing, Monitor, RotateCcw } from "@lucide/svelte";
     import { notificationPreferencesState } from "../shared/stores/notification-preferences.store.svelte.js";
-    import type { NotificationRule } from "../shared/types/notification.type";
+    import { hasLead } from "../shared/utils/notification-format.util";
 
     const LEAD_OPTIONS = [
         { value: 5, label: "5 min" },
@@ -13,9 +13,6 @@
         { value: 1440, label: "1 day" },
     ];
 
-    function hasLead(rule: NotificationRule): boolean {
-        return rule.type === "task-reminder";
-    }
 </script>
 
 <div class="flex flex-col gap-3">

@@ -21,9 +21,59 @@ describe("FileUploader", () => {
     expect(screen.getByText("b.docx")).toBeTruthy();
   });
 
-  it("renders empty state when no files", () => {
+  it("renders no empty state section when no files", () => {
     render(FileUploader, { props: { files: [] } });
-    expect(screen.getByText(/Belum ada dokumen/)).toBeTruthy();
+    expect(screen.queryByText(/Belum ada dokumen/)).toBeNull();
+  });
+
+  it("animates dropzone while dragging files over", async () => {
+    render(FileUploader, { props: { files: [] } });
+    const zone = screen.getByText(/Seret & lepas/).closest("label")!;
+    await fireEvent.dragOver(zone, { dataTransfer: { types: ["Files"] } });
+    expect(zone.className).toContain("bg-(--accent)/10");
+    expect(zone.querySelector(".animate-bounce")).not.toBeNull();
+    await fireEvent.dragLeave(zone, { relatedTarget: null });
+    expect(zone.className).not.toContain("bg-(--accent)/10");
+  });
+
+  it("ignores non-file drags", async () => {
+    render(FileUploader, { props: { files: [] } });
+    const zone = screen.getByText(/Seret & lepas/).closest("label")!;
+    await fireEvent.dragOver(zone, { dataTransfer: { types: ["text/plain"] } });
+    expect(zone.className).not.toContain("bg-(--accent)/10");
+  });
+
+  it("resets highlight when drop lands anywhere in the window", async () => {
+    render(FileUploader, { props: { files: [] } });
+    const zone = screen.getByText(/Seret & lepas/).closest("label")!;
+    await fireEvent.dragOver(zone, { dataTransfer: { types: ["Files"] } });
+    expect(zone.className).toContain("bg-(--accent)/10");
+    await fireEvent.drop(window, { dataTransfer: { types: [], files: [] } });
+    expect(zone.className).not.toContain("bg-(--accent)/10");
+  });
+
+  it("wraps the file input in a label so clicking opens the picker natively", () => {
+    render(FileUploader, { props: { files: [] } });
+    const zone = screen.getByText(/Seret & lepas/).closest("label")!;
+    expect(zone.tagName).toBe("LABEL");
+    expect(zone.querySelector('input[type="file"]')).not.toBeNull();
+  });
+
+  it("opens file picker on keyboard activation", async () => {
+    const spy = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+    render(FileUploader, { props: { files: [] } });
+    await fireEvent.keyDown(screen.getByText(/Seret & lepas/).closest("label")!, { key: "Enter" });
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("calls onUpload when files are dropped on dropzone", async () => {
+    const onUpload = vi.fn();
+    render(FileUploader, { props: { files: [], onUpload } });
+    const zone = screen.getByText(/Seret & lepas/).closest("label")!;
+    const file = new File(["x"], "drop.pdf", { type: "application/pdf" });
+    await fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+    expect(onUpload).toHaveBeenCalledWith([file]);
   });
 
   it("renders uploading status when isUploading", () => {

@@ -8,6 +8,7 @@ import { ArrowLeft } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { resolveServerUrl } from "@shared/utils/server-url.util";
     import type { Procurement, ProcurementMilestone, ProcurementAsset } from "../../shared/types/procurement.type";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
     import RemoveProcurement from "../../remove/Index.svelte";
@@ -18,7 +19,7 @@ import { ArrowLeft } from "@lucide/svelte";
     import AssetList from "./AssetList.svelte";
     import { fetchDocuments, uploadDocument, deleteDocument, type ProcurementDocumentResult } from "../../shared/services/document.service";
     import { fetchMilestones, addMilestone, toggleMilestone, updateMilestone, deleteMilestone, fetchActivities, type Activity } from "../../shared/services/milestone.service";
-    import { fetchAssets, addAsset, updateAsset, deleteAsset } from "../../shared/services/asset.service";
+    import { addAsset, updateAsset, deleteAsset } from "../../shared/services/asset.service";
     import { tick } from "svelte";
     import { FileUploader } from "$lib/components/organisms";
     import { TimelineFeed } from "$lib/components/organisms";
@@ -26,9 +27,15 @@ import { ArrowLeft } from "@lucide/svelte";
     import { scheduleTaskReminderCheck } from "../../../../notifications/shared/utils/reminder-scheduler";
     import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
     import { askConfirm } from "$lib/stores/confirm.stores.svelte";
-    import { saveLocalOnly, getLocalPreference } from "@shared/utils/sync.util";
+    import { saveLocalOnly } from "@shared/utils/sync.util";
     import { lockFileAction, unlockFileAction, isFileLocked, forgetUnlockedFile, getUnlockedFile } from "$lib/stores/file-lock.stores";
     import { isValidPin } from "$lib/utils/crypto.util";
+    import { documentActionStore } from "../../../../content/doc-viewer/stores/document-action.stores.svelte";
+import { loadLocalExtras, fetchRemoteExtras, saveLocalExtras, saveAssets } from "../stores/procurement-detail.stores";
+import { toggleTaskLocal, deleteTaskLocal, upsertMilestoneLocal } from "../stores/procurement-tasks.stores";
+import { upsertAssetLocal, deleteAssetLocal } from "../stores/procurement-assets.stores";
+import { submitEventLocal, deleteEventLocal } from "../stores/procurement-events.stores";
+import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documents.stores";
     let { tab } = $props<{ tab: { path: string } }>();
     const fetchStore = createProcurementFetchStore();
         const params = $derived(new URLSearchParams(tab.path.includes("?") ? tab.path.split("?")[1] : ""));
@@ -50,49 +57,37 @@ import { ArrowLeft } from "@lucide/svelte";
 
     $effect(() => { if (projectId) fetchStore.loadById(projectId); });
 
-    async function saveLocalData() {
-        if (!projectId || !matchedProject) return;
-        try {
-            await saveLocalOnly(`tasks_${projectId}`, JSON.stringify(matchedProject.tasks || []));
-            await saveLocalOnly(`docs_${projectId}`, JSON.stringify(matchedProject.files || []));
-            await saveLocalOnly(`events_${projectId}`, JSON.stringify(matchedProject.events || []));
-            await saveLocalOnly(`activities_${projectId}`, JSON.stringify(matchedProject.activities || []));
-            await saveLocalOnly(`assets_${projectId}`, JSON.stringify(assets));
-        } catch (e) {
-            console.error("Failed to save local data to preferences:", e);
-        }
-    }
+    async function loadExtras(id: string) {
+        if (!id) return;
+        const local = await loadLocalExtras(id, project);
+        assets = local.assets;
 
-    async function loadExtras() {
-        if (!projectId) return;
-        if (!uiState.isBackendConnected) {
-            if (!matchedProject) return;
+        if (uiState.isBackendConnected) {
             try {
-                const storedTasks = await getLocalPreference(`tasks_${projectId}`);
-                const storedDocs = await getLocalPreference(`docs_${projectId}`);
-                const storedEvents = await getLocalPreference(`events_${projectId}`);
-                const storedActivities = await getLocalPreference(`activities_${projectId}`);
-                const storedAssets = await getLocalPreference(`assets_${projectId}`);
-
-                if (storedTasks) matchedProject.tasks = JSON.parse(storedTasks);
-                if (storedDocs) matchedProject.files = JSON.parse(storedDocs);
-                if (storedEvents) matchedProject.events = JSON.parse(storedEvents);
-                if (storedActivities) matchedProject.activities = JSON.parse(storedActivities);
-                if (storedAssets) assets = JSON.parse(storedAssets);
-
-                projectsState.projects = [...projectsState.projects];
-            } catch (e) {
-                console.error("Failed to load local data from preferences:", e);
+                const srv = resolveServerUrl();
+                const remote = await fetchRemoteExtras(srv, id);
+                if (remote.milestones.length > 0) milestones = remote.milestones;
+                if (remote.assets.length > 0) {
+                    const localMap = new Map(assets.map(x => [x.id, x]));
+                    for (const r of remote.assets) {
+                        localMap.set(r.id, r);
+                    }
+                    assets = Array.from(localMap.values());
+                    await saveLocalOnly(`assets_${id}`, JSON.stringify(assets));
+                }
+                if (remote.documents.length > 0) documents = remote.documents;
+                if (remote.activities.length > 0) activities = remote.activities;
+            } catch (err) {
+                console.warn("Could not fetch remote extras, using local data:", err);
             }
-            return;
         }
-        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-        milestones = await fetchMilestones(srv, projectId);
-        assets = await fetchAssets(srv, projectId);
-        documents = await fetchDocuments(srv, projectId);
-        activities = await fetchActivities(srv, projectId);
     }
-    $effect(() => { if (project && projectId && (uiState.isBackendConnected || matchedProject)) loadExtras(); });
+
+    $effect(() => {
+        if (projectId) {
+            loadExtras(projectId);
+        }
+    });
 
     function onUpdated() { showEditModal = false; }
     function goBack() {
@@ -146,9 +141,9 @@ import { ArrowLeft } from "@lucide/svelte";
     function sc(s: string) { const m: Record<string, string> = { Draft: colors.textDim, Active: colors.accentBright, Completed: colors.success, Cancelled: colors.danger }; return m[s] || colors.textDim; }
     function pc(p: string) { const m: Record<string, string> = { High: colors.danger, Medium: colors.warning, Low: colors.success }; return m[p] || colors.textDim; }
 
-    // Derived states mapping GraphQL data to widget compatible formats
+    // Derived states mapping GraphQL data or local SQLite data to widget compatible formats
     const taskItems = $derived(
-        uiState.isBackendConnected
+        milestones.length > 0
             ? milestones.map(m => ({
                   id: m.id,
                   name: m.name,
@@ -162,7 +157,7 @@ import { ArrowLeft } from "@lucide/svelte";
     );
 
     const fileItems = $derived(
-        uiState.isBackendConnected
+        documents.length > 0
             ? documents.map(doc => ({
                   id: doc.id,
                   name: doc.documentName || doc.url.split('/').pop() || "Document",
@@ -179,7 +174,7 @@ import { ArrowLeft } from "@lucide/svelte";
     );
 
     const activityItems = $derived(
-        uiState.isBackendConnected
+        activities.length > 0
             ? activities.map(a => ({
                   id: a.id,
                   date: a.createdAt ? new Date(a.createdAt).toLocaleDateString("id-ID") : "",
@@ -198,35 +193,14 @@ import { ArrowLeft } from "@lucide/svelte";
               }))
     );
 
-    // local project sync for events
     $effect(() => {
-        if (projectId && project && !projectsState.projects.some(p => p.id === projectId)) {
-            projectsState.projects.push({
-                id: projectId,
-                name: project.name,
-                companyId: project.clientId || "",
-                company: project.client?.name || "-",
-                description: project.description || "",
-                status: "In Progress",
-                priority: "Medium",
-                dueDate: project.deadline || "-",
-                budget: `Rp ${Number(project.budget).toLocaleString("id-ID")}`,
-                manager: {
-                    name: project.officer?.name || "-",
-                    role: project.officer?.title || "-",
-                    email: project.officer?.email?.censored || "",
-                    phone: project.officer?.phone?.censored || "",
-                    nip: "",
-                    department: "",
-                    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${project.officer?.name || 'Aria'}`
-                },
-                tasks: [],
-                assets: [],
-                files: [],
-                activities: [],
-                events: []
-            });
-            projectsState.projects = [...projectsState.projects];
+        if (projectId && project) {
+            let p = projectsState.projects.find(p => p.id === projectId);
+            if (p) {
+                if (p.name !== project.name) p.name = project.name;
+                if (p.company !== (project.client?.name || "-")) p.company = project.client?.name || "-";
+                if (p.description !== (project.description || "")) p.description = project.description || "";
+            }
         }
     });
 
@@ -235,27 +209,14 @@ import { ArrowLeft } from "@lucide/svelte";
     // Widget Action Handlers
     async function handleToggleTask(id: string) {
         if (!uiState.isBackendConnected) {
-            if (!matchedProject) return;
-            const task = matchedProject.tasks.find(t => t.id === id);
-            if (task) {
-                task.completed = !task.completed;
-                projectsState.projects = [...projectsState.projects];
-                projectsState.addActivity(
-                    projectId!,
-                    task.completed ? "Tugas Selesai" : "Tugas Dibuka Kembali",
-                    `Tugas "${task.name}" ditandai sebagai ${task.completed ? 'selesai' : 'belum selesai'}.`,
-                    "User",
-                    task.completed ? "success" : "info"
-                );
-                await saveLocalData();
-            }
+            await toggleTaskLocal(projectId, id);
             return;
         }
 
         const m = milestones.find(item => item.id === id);
         if (m && project) {
             const nextStatus = m.status === "completed" ? "active" : "completed";
-            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const srv = resolveServerUrl();
             await toggleMilestone(srv, m.id, nextStatus);
             milestones = await fetchMilestones(srv, project.id);
             activities = await fetchActivities(srv, project.id);
@@ -347,16 +308,7 @@ import { ArrowLeft } from "@lucide/svelte";
     async function handleDeleteEvent(eventItem: any) {
         if (!matchedProject) return;
         if (await askConfirm(`Hapus event "${eventItem.title}"?`)) {
-            matchedProject.events = (matchedProject.events || []).filter(e => e.id !== eventItem.id);
-            projectsState.projects = [...projectsState.projects];
-            projectsState.addActivity(
-                projectId!,
-                "Event Dihapus",
-                `Event "${eventItem.title}" telah dihapus dari jadwal.`,
-                "User",
-                "warning"
-            );
-            await saveLocalData();
+            await deleteEventLocal(projectId, eventItem.id);
         }
     }
 
@@ -388,22 +340,12 @@ import { ArrowLeft } from "@lucide/svelte";
     async function handleDeleteTask(taskItem: any) {
         if (await askConfirm(`Hapus tugas "${taskItem.name}"?`)) {
             if (!uiState.isBackendConnected) {
-                if (!matchedProject) return;
-                matchedProject.tasks = matchedProject.tasks.filter(t => t.id !== taskItem.id);
-                projectsState.projects = [...projectsState.projects];
-                projectsState.addActivity(
-                    projectId!,
-                    "Tugas Dihapus",
-                    `Tugas "${taskItem.name}" telah dihapus secara lokal.`,
-                    "User",
-                    "warning"
-                );
-                await saveLocalData();
+                await deleteTaskLocal(projectId, taskItem.id);
                 return;
             }
 
             if (!project) return;
-            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const srv = resolveServerUrl();
             await deleteMilestone(srv, taskItem.id);
             milestones = await fetchMilestones(srv, project.id);
             activities = await fetchActivities(srv, project.id);
@@ -411,83 +353,27 @@ import { ArrowLeft } from "@lucide/svelte";
     }
 
     async function handleAddMilestone(data: { name: string; description?: string | null; targetDate?: string | null; targetTime?: string | null }) {
-        if (!uiState.isBackendConnected) {
-            if (!matchedProject) return;
-            const currentMilestone = editingMilestone;
-            if (currentMilestone) {
-                const task = matchedProject.tasks.find(t => t.id === currentMilestone.id);
-                if (task) {
-                    task.name = data.name;
-                    task.description = data.description || "";
-                    task.targetDate = data.targetDate || "";
-                    task.targetTime = data.targetTime || "";
-                    projectsState.projects = [...projectsState.projects];
-                    if (uiState.selectedItem && uiState.selectedItem.id === currentMilestone.id) {
-                        uiState.selectedItem = {
-                            id: currentMilestone.id,
-                            name: data.name,
-                            description: data.description || "",
-                            status: uiState.selectedItem.status,
-                            dueDate: data.targetDate || ""
-                        };
-                    }
-                    projectsState.addActivity(
-                        projectId!,
-                        "Tugas Diubah",
-                        `Nama tugas diubah menjadi "${data.name}".`,
-                        "User",
-                        "info"
-                    );
-                }
-            } else {
-                matchedProject.tasks.push({
-                    id: `T-${Date.now()}`,
-                    name: data.name,
-                    description: data.description || "",
-                    targetDate: data.targetDate || "",
-                    targetTime: data.targetTime || "",
-                    completed: false
-                });
-                projectsState.projects = [...projectsState.projects];
-                projectsState.addActivity(
-                    projectId!,
-                    "Tugas Baru Ditambahkan",
-                    `Tugas "${data.name}" telah ditambahkan ke pengadaan.`,
-                    "User",
-                    "info"
-                );
-            }
-            await saveLocalData();
-            showMilestoneModal = false;
-            editingMilestone = null;
-            scheduleTaskReminderCheck();
-            return;
-        }
-
-        if (!project) return;
-        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-        if (editingMilestone) {
-            await updateMilestone(srv, editingMilestone.id, {
-                name: data.name,
-                description: data.description,
-                targetDate: data.targetDate
-            });
-            if (uiState.selectedItem && uiState.selectedItem.id === editingMilestone.id) {
-                uiState.selectedItem = {
-                    id: editingMilestone.id,
-                    name: data.name,
-                    description: data.description || "",
-                    status: uiState.selectedItem.status,
-                    dueDate: data.targetDate || ""
-                };
-            }
-        } else {
-            await addMilestone(srv, project.id, data);
-        }
+        const wasEditing = editingMilestone;
+        await upsertMilestoneLocal(projectId, data, wasEditing?.id ?? null);
         showMilestoneModal = false;
         editingMilestone = null;
-        milestones = await fetchMilestones(srv, project.id);
-        activities = await fetchActivities(srv, project.id);
+        scheduleTaskReminderCheck();
+
+        // Best-effort background sync if connected
+        if (uiState.isBackendConnected && project) {
+            try {
+                const srv = resolveServerUrl();
+                if (wasEditing) {
+                    await updateMilestone(srv, wasEditing.id, {
+                        name: data.name,
+                        description: data.description,
+                        targetDate: data.targetDate
+                    });
+                } else {
+                    await addMilestone(srv, project.id, data);
+                }
+            } catch {}
+        }
     }
 
     function openAddAsset() {
@@ -501,115 +387,77 @@ import { ArrowLeft } from "@lucide/svelte";
     }
 
     async function handleAddAsset(data: { assetName: string; specification?: string | null; quantity?: number | null; unit?: string | null }) {
-        if (!project) return;
-        if (!uiState.isBackendConnected) {
-            if (!matchedProject) return;
-            const current = editingAsset;
-            if (current) {
-                const a = assets.find(x => x.id === current.id);
-                if (a) {
-                    a.assetName = data.assetName;
-                    a.specification = data.specification || "";
-                    a.quantity = data.quantity ?? undefined;
-                    a.unit = data.unit || "";
-                }
-            } else {
-                assets = [...assets, {
-                    id: `A-${Date.now()}`,
-                    procurementId: projectId!,
-                    assetName: data.assetName,
-                    specification: data.specification || "",
-                    quantity: data.quantity ?? undefined,
-                    unit: data.unit || "",
-                }];
-            }
-            projectsState.addActivity(
-                projectId!,
-                current ? "Aset Diubah" : "Aset Baru Ditambahkan",
-                `Aset "${data.assetName}" ${current ? "telah diubah" : "telah ditambahkan"} ke pengadaan.`,
-                "User",
-                "info"
-            );
-            await saveLocalData();
-            showAssetModal = false;
-            editingAsset = null;
-            return;
-        }
-        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-        if (editingAsset) {
-            await updateAsset(srv, editingAsset.id, {
-                assetName: data.assetName,
-                specification: data.specification ?? undefined,
-                quantity: data.quantity ?? undefined,
-                unit: data.unit ?? undefined,
-            });
-        } else {
-            await addAsset(srv, project.id, {
-                assetName: data.assetName,
-                specification: data.specification ?? undefined,
-                quantity: data.quantity ?? undefined,
-                unit: data.unit ?? undefined,
-            });
-        }
+        const wasEditing = editingAsset;
+        assets = await upsertAssetLocal(projectId, assets, data, wasEditing?.id ?? null);
         showAssetModal = false;
         editingAsset = null;
-        assets = await fetchAssets(srv, project.id);
-        activities = await fetchActivities(srv, project.id);
+
+        // Best-effort background sync if connected
+        if (uiState.isBackendConnected && project) {
+            try {
+                const srv = resolveServerUrl();
+                if (wasEditing) {
+                    await updateAsset(srv, wasEditing.id, {
+                        assetName: data.assetName,
+                        specification: data.specification ?? undefined,
+                        quantity: data.quantity ?? undefined,
+                        unit: data.unit ?? undefined,
+                    });
+                } else {
+                    await addAsset(srv, project.id, {
+                        assetName: data.assetName,
+                        specification: data.specification ?? undefined,
+                        quantity: data.quantity ?? undefined,
+                        unit: data.unit ?? undefined,
+                    });
+                }
+            } catch {}
+        }
     }
 
     async function handleDeleteAsset(asset: ProcurementAsset) {
         if (await askConfirm(`Hapus aset "${asset.assetName}"?`)) {
-            if (!uiState.isBackendConnected) {
-                assets = assets.filter((a) => a.id !== asset.id);
-                projectsState.addActivity(
-                    projectId!,
-                    "Aset Dihapus",
-                    `Aset "${asset.assetName}" telah dihapus secara lokal.`,
-                    "User",
-                    "warning"
-                );
-                await saveLocalData();
-                return;
+            assets = await deleteAssetLocal(projectId, assets, asset.id);
+            if (uiState.isBackendConnected && project) {
+                try {
+                    const srv = resolveServerUrl();
+                    await deleteAsset(srv, asset.id);
+                } catch {}
             }
-            if (!project) return;
-            const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-            await deleteAsset(srv, asset.id);
-            assets = assets.filter((a) => a.id !== asset.id);
-            activities = await fetchActivities(srv, project.id);
         }
     }
 
     async function handleUploadFiles(uploadedFiles: File[]) {
+        let uploadedLocally = false;
         if (!uiState.isBackendConnected) {
-            if (!matchedProject) return;
-            for (const f of uploadedFiles) {
-                projectsState.addFile(projectId!, {
-                    name: f.name,
-                    size: `${(f.size / (1024 * 1024)).toFixed(1)} MB`,
-                    type: f.name.split('.').pop()?.toUpperCase() || "DOC",
-                    uploadedAt: new Date().toISOString().split('T')[0]
-                });
-                projectsState.addActivity(
-                    projectId!,
-                    "Dokumen Baru Diunggah",
-                    `Dokumen "${f.name}" telah diunggah ke lampiran pengadaan.`,
-                    "User",
-                    "success"
-                );
+            uploadedLocally = true;
+        } else if (project) {
+            isUploading = true;
+            try {
+                const srv = resolveServerUrl();
+                let ok = 0;
+                for (const f of uploadedFiles) {
+                    const res = await uploadDocument(srv, project.id, f);
+                    if (res) ok++;
+                }
+                if (ok > 0) {
+                    documents = await fetchDocuments(srv, project.id);
+                    activities = await fetchActivities(srv, project.id);
+                } else {
+                    uploadedLocally = true;
+                }
+            } catch (err) {
+                uploadedLocally = true;
+            } finally {
+                isUploading = false;
             }
-            await saveLocalData();
-            return;
+        } else {
+            uploadedLocally = true;
         }
 
-        if (!project) return;
-        isUploading = true;
-        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-        for (const f of uploadedFiles) {
-            await uploadDocument(srv, project.id, f);
+        if (uploadedLocally && projectId) {
+            await uploadFilesLocal(projectId, uploadedFiles);
         }
-        isUploading = false;
-        documents = await fetchDocuments(srv, project.id);
-        activities = await fetchActivities(srv, project.id);
     }
 
     function handleOpenFile(fileItem: any) {
@@ -663,44 +511,31 @@ import { ArrowLeft } from "@lucide/svelte";
     }
 
     async function handleShareFile(fileItem: any) {
-        const url = findFileUrl(fileItem);
-        const shareUrl = url || window.location.href;
-        const ok = await copyToClipboard(shareUrl);
-        showToast(ok ? t('common.copied') : t('common.copyFailed'), ok ? "success" : "error");
+        const fullFile = matchedProject?.files?.find(f => f.name === fileItem.name) || fileItem;
+        await documentActionStore.shareDocument(fullFile);
+        const meta = documentActionStore.response.meta;
+        if (meta?.message) {
+            showToast(meta.message, meta.status === "error" ? "error" : "success");
+        }
     }
 
-    function handlePrintFile(fileItem: any) {
-        const url = findFileUrl(fileItem);
-        if (url) {
-            import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
-                openUrl(url).catch(() => {
-                    window.open(url, "_blank");
-                    showToast(t('common.copyFailed'), "error");
-                }),
-            );
-            return;
+    async function handlePrintFile(fileItem: any) {
+        const fullFile = matchedProject?.files?.find(f => f.name === fileItem.name) || fileItem;
+        await documentActionStore.printDocument(fullFile);
+        const meta = documentActionStore.response.meta;
+        if (meta?.message && meta.status === "error") {
+            showToast(meta.message, "error");
         }
-        window.print();
     }
 
     async function handleDeleteFile(fileItem: any) {
         if (!(await askConfirm(`Hapus dokumen "${fileItem.name}"?`))) return;
         if (!uiState.isBackendConnected) {
-            if (!matchedProject || !projectId) return;
-            matchedProject.files = (matchedProject.files || []).filter(f => f.name !== fileItem.name);
-            projectsState.projects = [...projectsState.projects];
-            projectsState.addActivity(
-                projectId,
-                "Dokumen Dihapus",
-                `Dokumen "${fileItem.name}" telah dihapus dari lampiran pengadaan.`,
-                "User",
-                "warning"
-            );
-            await saveLocalData();
+            await deleteFileLocal(projectId, fileItem.name);
             return;
         }
         if (!project) return;
-        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const srv = resolveServerUrl();
         await deleteDocument(srv, fileItem.id);
         documents = documents.filter((d) => d.id !== fileItem.id);
         activities = await fetchActivities(srv, project.id);
@@ -748,7 +583,8 @@ import { ArrowLeft } from "@lucide/svelte";
                 Object.assign(target, locked);
             }
             projectsState.projects = [...projectsState.projects];
-            await saveLocalData();
+            await saveLocalExtras(projectId);
+            await saveAssets(projectId, assets);
             showLockPinModal = false;
             lockTargetName = null;
             lockPin = "";
@@ -759,6 +595,7 @@ import { ArrowLeft } from "@lucide/svelte";
             }
         } catch (e) {
             lockError = "PIN salah. Gagal membuka/mengunci berkas.";
+            lockPin = "";
         } finally {
             lockBusy = false;
         }
@@ -784,6 +621,26 @@ import { ArrowLeft } from "@lucide/svelte";
     let lockError = $state("");
     let lockBusy = $state(false);
 
+    function handlePinKeydown(e: KeyboardEvent) {
+        if (!showLockPinModal) return;
+        if (e.key >= "0" && e.key <= "9") {
+            e.preventDefault();
+            if (lockPin.length < 6) {
+                lockPin += e.key;
+                lockError = "";
+            }
+        } else if (e.key === "Backspace") {
+            e.preventDefault();
+            lockPin = lockPin.slice(0, -1);
+            lockError = "";
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (lockPin.length === 6 && !lockBusy) {
+                confirmLock();
+            }
+        }
+    }
+
     function openAddEvent() {
         editingEvent = null;
         newEventTitle = "";
@@ -796,8 +653,10 @@ import { ArrowLeft } from "@lucide/svelte";
 
     function openEditEvent(eventItem: any) {
         editingEvent = eventItem;
-        newEventTitle = eventItem.title;
-        newEventDate = `${eventItem.year}-${String(eventItem.month).padStart(2, '0')}-${String(eventItem.day).padStart(2, '0')}`;
+        newEventTitle = eventItem.title || "";
+        newEventDate = (eventItem.year && eventItem.month && eventItem.day)
+            ? `${eventItem.year}-${String(eventItem.month).padStart(2, '0')}-${String(eventItem.day).padStart(2, '0')}`
+            : new Date().toISOString().split('T')[0];
         newEventTime = eventItem.startTime || "09:00";
         newEventDesc = eventItem.description || "";
         newEventLocation = eventItem.location || "";
@@ -805,49 +664,18 @@ import { ArrowLeft } from "@lucide/svelte";
     }
 
     async function submitAddEvent() {
-        if (!matchedProject || !newEventTitle.trim() || !newEventDate) return;
-        const dateObj = new Date(newEventDate);
-        if (!matchedProject.events) matchedProject.events = [];
-        
-        if (editingEvent) {
-            const ev = matchedProject.events.find(e => e.id === editingEvent.id);
-            if (ev) {
-                ev.title = newEventTitle.trim();
-                ev.day = dateObj.getDate();
-                ev.month = dateObj.getMonth() + 1;
-                ev.year = dateObj.getFullYear();
-                ev.description = newEventDesc.trim();
-                ev.location = newEventLocation.trim();
-                ev.startTime = newEventTime;
-            }
-            projectsState.addActivity(
-                projectId!,
-                "Event Diperbarui",
-                `Event "${newEventTitle.trim()}" telah diubah jadwalnya menjadi ${newEventDate} pukul ${newEventTime}.`,
-                "User",
-                "info"
-            );
-        } else {
-            matchedProject.events.push({
-                id: `EV-${Date.now()}`,
-                title: newEventTitle.trim(),
-                day: dateObj.getDate(),
-                month: dateObj.getMonth() + 1,
-                year: dateObj.getFullYear(),
-                description: newEventDesc.trim(),
-                location: newEventLocation.trim(),
-                startTime: newEventTime
-            });
-            projectsState.addActivity(
-                projectId!,
-                "Event Baru Ditambahkan",
-                `Event "${newEventTitle.trim()}" telah dijadwalkan pada ${newEventDate} pukul ${newEventTime}.`,
-                "User",
-                "info"
-            );
+        if (!newEventTitle.trim() || !newEventDate) return;
+        const ok = await submitEventLocal(projectId, {
+            title: newEventTitle,
+            dateStr: newEventDate,
+            time: newEventTime,
+            desc: newEventDesc,
+            location: newEventLocation
+        }, editingEvent);
+        if (!ok) {
+            showToast(t('fileUploader.noLocalProject'), "error");
+            return;
         }
-        projectsState.projects = [...projectsState.projects];
-        await saveLocalData();
         showAddEventModal = false;
         editingEvent = null;
     }
@@ -1091,6 +919,8 @@ import { ArrowLeft } from "@lucide/svelte";
             <EventList
                 {events}
                 onAddFollowUp={openAddEvent}
+                onEditEvent={openEditEvent}
+                onDeleteEvent={handleDeleteEvent}
                 onContextMenu={handleEventContextMenu}
             />
         </div>
@@ -1177,51 +1007,55 @@ import { ArrowLeft } from "@lucide/svelte";
     subtitle={editingEvent ? t('events.editSubtitle') : t('events.addSubtitle')}
     maxWidth="480px"
 >
-    <div class="flex flex-col gap-4">
-        <Input
-            bind:value={newEventTitle}
-            label={t('events.titleLabel')}
-            placeholder={t('events.formTitlePlaceholder')}
-        />
-        <div class="flex gap-4">
-            <div class="flex-1">
-                <DateTimePicker
-                    mode="date"
-                    bind:value={newEventDate}
-                    label={t('events.dateLabel')}
-                />
+    {#snippet children()}
+        <div class="flex flex-col gap-4">
+            <Input
+                bind:value={newEventTitle}
+                label={t('events.titleLabel')}
+                placeholder={t('events.formTitlePlaceholder')}
+            />
+            <div class="flex gap-4">
+                <div class="flex-1">
+                    <DateTimePicker
+                        mode="date"
+                        bind:value={newEventDate}
+                        label={t('events.dateLabel')}
+                    />
+                </div>
+                <div class="w-1/3">
+                    <DateTimePicker
+                        mode="time"
+                        bind:value={newEventTime}
+                        label={t('events.timeLabel')}
+                        align="right"
+                    />
+                </div>
             </div>
-            <div class="w-1/3">
-                <DateTimePicker
-                    mode="time"
-                    bind:value={newEventTime}
-                    label={t('events.timeLabel')}
-                    align="right"
-                />
+            <Input
+                bind:value={newEventLocation}
+                label={t('events.locationLabel')}
+                placeholder={t('events.locationPlaceholder')}
+            />
+            <Textarea
+                bind:value={newEventDesc}
+                label={t('events.descriptionLabel')}
+                placeholder={t('events.descriptionPlaceholder')}
+                rows={3}
+            />
+            <div class="flex justify-end gap-2.5 mt-2">
+                <Button variant="secondary" onclick={() => (showAddEventModal = false)}>{t('common.cancel')}</Button>
+                <Button variant="primary" onclick={submitAddEvent}>{t('common.save')}</Button>
             </div>
         </div>
-        <Input
-            bind:value={newEventLocation}
-            label={t('events.locationLabel')}
-            placeholder={t('events.locationPlaceholder')}
-        />
-        <Textarea
-            bind:value={newEventDesc}
-            label={t('events.descriptionLabel')}
-            placeholder={t('events.descriptionPlaceholder')}
-            rows={3}
-        />
-        <div class="flex justify-end gap-2.5 mt-2">
-            <Button variant="secondary" onclick={() => (showAddEventModal = false)}>{t('common.cancel')}</Button>
-            <Button variant="primary" onclick={submitAddEvent}>{t('common.save')}</Button>
-        </div>
-    </div>
+    {/snippet}
 </Modal>
 
 <ProcurementFormModal bind:show={showEditModal} editProcurement={project} onClose={() => showEditModal = false} onSaved={onUpdated} />
 <RemoveProcurement {fetchStore} onDeleted={goBack} />
 <MilestoneModal bind:show={showMilestoneModal} milestone={editingMilestone} onClose={() => { showMilestoneModal = false; editingMilestone = null; }} onSave={handleAddMilestone} />
 <AssetModal bind:show={showAssetModal} asset={editingAsset} onClose={() => { showAssetModal = false; editingAsset = null; }} onSave={handleAddAsset} />
+
+<svelte:window onkeydown={handlePinKeydown} />
 
 <!-- File lock PIN modal -->
 <Modal

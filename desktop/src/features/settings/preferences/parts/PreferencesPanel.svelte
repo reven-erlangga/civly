@@ -220,8 +220,11 @@
     </div>
 
     <!-- 2-Column Sidebar-less Layout -->
-    <div class="settings-grid {uiState.layout === 'full' ? 'grid-3' : 'grid-2'}">
-        <!-- Column 1: Config, Personalization & Update -->
+    <!-- ponytail: always 2 cols so Update+Reset stay pinned under Personalization.
+         A 3rd grid column wrapped to a new row and left a big gap (row height
+         follows the tallest column). -->
+    <div class="settings-grid grid-2">
+        <!-- Column 1: Config, Personalization, Update & Resets -->
         <div class="settings-col">
             <!-- Server Configuration -->
             <div class="setting-card glass-card">
@@ -349,21 +352,57 @@
                     </div>
                 </div>
             </div>
-            {#if uiState.layout !== 'full'}
-                <!-- App Update -->
-                <div class="setting-card glass-card">
-                    <div class="card-header header-chart-flex">
-                        <div class="title-desc">
-                            <span class="label">{t('preferences.update')}</span>
-                            <span class="desc"
-                                >{t('preferences.clientVersion')}: <strong>v{CLIENT_VERSION}</strong>.
-                                {t('preferences.checkPatch')}</span
-                            >
-                        </div>
-                        <UpdateChecker inline />
+            <!-- App Update -->
+            <div class="setting-card glass-card">
+                <div class="card-header header-chart-flex">
+                    <div class="title-desc">
+                        <span class="label">{t('preferences.update')}</span>
+                        <span class="desc"
+                            >{t('preferences.clientVersion')}: <strong>v{CLIENT_VERSION}</strong>.
+                            {t('preferences.checkPatch')}</span
+                        >
+                    </div>
+                    <UpdateChecker inline />
+                </div>
+            </div>
+            <!-- Advanced Resets -->
+            <div class="setting-card glass-card">
+                <div class="card-header mb-12">
+                    <div class="title-desc">
+                    <span class="label">{t('preferences.resetAdvanced')}</span>
+                    <span class="desc">{t('preferences.resetAdvancedDesc')}</span
+                        >
                     </div>
                 </div>
-            {/if}
+
+                <div class="reset-item">
+                    <div class="sub-label">                                <span>{t('preferences.resetSystemPerms')}</span>
+                        <span class="sub-desc">{t('preferences.resetSystemPermsDesc')}</span
+                        >
+                    </div>
+                    <button
+                        class="mini-btn"
+                        onclick={() => {
+                            uiState.resetPermissionDecisions();
+                            refreshStatuses();
+                        }}>{t('preferences.resetPermissions')}</button
+                    >
+                </div>
+
+                <div class="reset-item mt-12">
+                    <div class="sub-label">                                <span>{t('preferences.resetServer')}</span>
+                        <span class="sub-desc">{t('preferences.resetServerDesc')}</span
+                        >
+                    </div>
+                    <button
+                        class="mini-btn danger"
+                        onclick={() => {
+                            uiState.resetServerConfig();
+                            localServerUrl = "";
+                        }}>{t('preferences.resetServerBtn')}</button
+                    >
+                </div>
+            </div>
         </div>
 
         <!-- Column 2: Security & Permissions -->
@@ -510,105 +549,7 @@
                 <RulesPanel />
             </div>
 
-            {#if uiState.layout !== 'full'}
-                <!-- Advanced Resets -->
-                <div class="setting-card glass-card">
-                    <div class="card-header mb-12">
-                        <div class="title-desc">
-                        <span class="label">{t('preferences.resetAdvanced')}</span>
-                        <span class="desc">{t('preferences.resetAdvancedDesc')}</span
-                            >
-                        </div>
-                    </div>
-
-                    <div class="reset-item">
-                        <div class="sub-label">                                <span>{t('preferences.resetSystemPerms')}</span>
-                            <span class="sub-desc">{t('preferences.resetSystemPermsDesc')}</span
-                            >
-                        </div>
-                        <button
-                            class="mini-btn"
-                            onclick={() => {
-                                uiState.resetPermissionDecisions();
-                                refreshStatuses();
-                            }}>{t('preferences.resetPermissions')}</button
-                        >
-                    </div>
-
-                    <div class="reset-item mt-12">
-                        <div class="sub-label">                                <span>{t('preferences.resetServer')}</span>
-                            <span class="sub-desc">{t('preferences.resetServerDesc')}</span
-                            >
-                        </div>
-                        <button
-                            class="mini-btn danger"
-                            onclick={() => {
-                                uiState.resetServerConfig();
-                                localServerUrl = "";
-                            }}>{t('preferences.resetServerBtn')}</button
-                        >
-                    </div>
-                </div>
-            {/if}
         </div>
-
-        {#if uiState.layout === 'full'}
-            <!-- Column 3: Updates & Advanced Resets -->
-            <div class="settings-col">
-                <!-- App Update -->
-                <div class="setting-card glass-card">
-                    <div class="card-header header-chart-flex">
-                        <div class="title-desc">
-                            <span class="label">{t('preferences.update')}</span>
-                            <span class="desc"
-                                >{t('preferences.clientVersion')}: <strong>v{CLIENT_VERSION}</strong>.
-                                {t('preferences.checkPatch')}</span
-                            >
-                        </div>
-                        <UpdateChecker inline />
-                    </div>
-                </div>
-
-                <!-- Advanced Resets -->
-                <div class="setting-card glass-card">
-                    <div class="card-header mb-12">
-                        <div class="title-desc">
-                        <span class="label">{t('preferences.resetAdvanced')}</span>
-                        <span class="desc">{t('preferences.resetAdvancedDesc')}</span
-                            >
-                        </div>
-                    </div>
-
-                    <div class="reset-item">
-                        <div class="sub-label">                                <span>{t('preferences.resetSystemPerms')}</span>
-                            <span class="sub-desc">{t('preferences.resetSystemPermsDesc')}</span
-                            >
-                        </div>
-                        <button
-                            class="mini-btn"
-                            onclick={() => {
-                                uiState.resetPermissionDecisions();
-                                refreshStatuses();
-                            }}>{t('preferences.resetPermissions')}</button
-                        >
-                    </div>
-
-                    <div class="reset-item mt-12">
-                        <div class="sub-label">                                <span>{t('preferences.resetServer')}</span>
-                            <span class="sub-desc">{t('preferences.resetServerDesc')}</span
-                            >
-                        </div>
-                        <button
-                            class="mini-btn danger"
-                            onclick={() => {
-                                uiState.resetServerConfig();
-                                localServerUrl = "";
-                            }}>{t('preferences.resetServerBtn')}</button
-                        >
-                    </div>
-                </div>
-            </div>
-        {/if}
     </div>
 </div>
 
@@ -651,21 +592,12 @@
         min-width: 0;
     }
 
-    .settings-grid.grid-3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
     .settings-grid.grid-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     /* Collapse based on the content column, not the window size */
-    @container (max-width: 1150px) {
-        .settings-grid.grid-3 {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
     @container (max-width: 720px) {
-        .settings-grid.grid-3,
         .settings-grid.grid-2 {
             grid-template-columns: 1fr;
         }

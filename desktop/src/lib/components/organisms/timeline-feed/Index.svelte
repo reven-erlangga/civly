@@ -2,13 +2,14 @@
     import { Card, Timeline } from "$lib/components/atoms";
     import type { TimelineActivity } from "./timeline-feed.type";
     import { text } from "$lib/guidelines";
+    import { t } from "$lib/utils/i18n";
 
     export type { TimelineActivity };
 
     let {
         activities = [] as TimelineActivity[],
         title = "Aktivitas Terbaru",
-        emptyText = "{t('timeline.empty')}",
+        emptyText = "",
         height = "360px",
         onRefresh = () => {},
         class: className = "",
@@ -28,6 +29,6 @@
     </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto pr-1 mt-2">
-        <Timeline items={activities} {emptyText} />
+        <Timeline items={activities} emptyText={emptyText || t('timeline.empty')} />
     </div>
 </Card>

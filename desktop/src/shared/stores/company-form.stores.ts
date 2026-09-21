@@ -11,6 +11,7 @@ import {
 } from "../../features/management/company/shared/services/company-repository.service";
 import { companyFormSchema } from "../../features/management/company/shared/schemas/company.schema";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 
 const initialState: CompanyFormState = {
@@ -151,7 +152,7 @@ export function createCompanyFormStore(mainStore: any) {
     }));
 
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const serverUrl = resolveServerUrl();
       const validData = validation.data;
 
       if (isEditing && current.data.id) {

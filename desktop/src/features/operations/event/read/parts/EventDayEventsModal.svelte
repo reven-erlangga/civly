@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Modal } from "$lib/components/atoms";
     import type { Event, EventDateParts } from "../../shared/types/event.type";
+    import { formatEventTime } from "../../shared/utils/event-format.util";
     import { t } from "$lib/utils/i18n";
 
     let {
@@ -19,10 +20,6 @@
         onCreateNew?: () => void;
     }>();
 
-    function formatDate(isoString: string): string {
-        const d = new Date(isoString);
-        return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-    }
 </script>
 
 <Modal open={open} title="Events" onClose={onClose} maxWidth="400px" panelPadding="24px" overlayBlur="8px">
@@ -39,7 +36,7 @@
                             <span class="event-indicator"></span>
 
                             <span class="event-copy">
-                                <span class="event-time">{formatDate(event.eventDate)}</span>
+                                <span class="event-time">{formatEventTime(event.eventDate)}</span>
                                 <span class="event-title">{event.title}</span>
                             </span>
                         </button>

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Modal } from "$lib/components/atoms";
     import type { Event } from "../../shared/types/event.type";
+    import { formatEventDateTime } from "../../shared/utils/event-format.util";
     import { t } from "$lib/utils/i18n";
 
     let {
@@ -17,17 +18,6 @@
         onDelete?: () => void;
     }>();
 
-    function formatDate(isoString: string): string {
-        const d = new Date(isoString);
-        return d.toLocaleDateString("en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit"
-        });
-    }
 </script>
 
 <Modal open={open} title="" onClose={onClose} maxWidth="560px" panelPadding="30px" overlayBlur="8px">
@@ -36,7 +26,7 @@
             <div class="detail-shell">
                 <div class="detail-header">
                     <h2>{event.title}</h2>
-                    <p class="event-date">{formatDate(event.eventDate)}</p>
+                    <p class="event-date">{formatEventDateTime(event.eventDate)}</p>
                 </div>
 
                 <div class="detail-body">

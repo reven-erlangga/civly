@@ -3,10 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Company, CompanyState } from "../../shared/types/company.type";
 import {
   fetchCompanies,
-  fetchCompanyById,
   deleteCompanyRemote,
 } from "../../shared/services/company-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
+import { loadCompanyLocal, syncCompanyRemote } from "./company-detail.stores";
 import { FormStatus } from "@shared/type/response.type";
 
 const initialState: CompanyState = {
@@ -186,39 +187,17 @@ function createCompanyStoreInternal() {
       meta: { ...curr.meta, loading: true, status: FormStatus.loading },
     }));
     try {
-      let currentDetail: Company | null = null;
-      
-      // 1. Fetch from SQLite
-      const localDetailFull = await invoke<any>("get_company", { id: companyOrId });
-      if (localDetailFull) {
-        currentDetail = mapCompanyFullToCompany(localDetailFull);
+      const local = await loadCompanyLocal(companyOrId);
+      state.update((curr) => ({
+        ...curr,
+        selectedCompany: local,
+        meta: { loading: false, status: FormStatus.success, message: "" },
+      }));
+      const remote = await syncCompanyRemote(companyOrId);
+      if (remote) {
         state.update((curr) => ({
           ...curr,
-          selectedCompany: currentDetail,
-          meta: { loading: false, status: FormStatus.success, message: "" },
-        }));
-      }
-
-      // 2. Sync from backend in background
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-        const remoteDetail = await fetchCompanyById(serverUrl, companyOrId);
-        
-        // Save to SQLite
-        const compFull = mapCompanyToCompanyFull(remoteDetail);
-        await invoke("save_company_sync", { company: compFull });
-
-        // Reload from SQLite
-        const updatedLocalFull = await invoke<any>("get_company", { id: companyOrId });
-        if (updatedLocalFull) {
-          currentDetail = mapCompanyFullToCompany(updatedLocalFull);
-        } else {
-          currentDetail = remoteDetail;
-        }
-
-        state.update((curr) => ({
-          ...curr,
-          selectedCompany: currentDetail,
+          selectedCompany: remote,
           meta: { loading: false, status: FormStatus.success, message: "" },
         }));
       }
@@ -251,7 +230,7 @@ function createCompanyStoreInternal() {
 
   async function deleteCompany(companyId: string): Promise<boolean> {
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const serverUrl = resolveServerUrl();
       const deleted = await deleteCompanyRemote(serverUrl, companyId);
       if (deleted) {
         state.update((curr) => ({
@@ -296,7 +275,7 @@ function createCompanyStoreInternal() {
 
       // 2. Sync from backend in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const serverUrl = resolveServerUrl();
         const remoteData = await fetchCompanies(serverUrl);
 
         // Save to SQLite

@@ -123,8 +123,8 @@
         }
     });
 
-    let triggerEl = $state<HTMLElement | null>(null);
-    let dropdownEl = $state<HTMLElement | null>(null);
+    let triggerEl = $state<HTMLButtonElement | null>(null);
+    let dropdownEl = $state<HTMLDivElement | null>(null);
 
     $effect(() => {
         if (triggerEl) store.bindTrigger(triggerEl);

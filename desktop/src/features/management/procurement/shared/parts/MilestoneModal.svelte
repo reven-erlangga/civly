@@ -73,6 +73,7 @@
                 targetTime: targetTime || null,
             });
         }
+        show = false;
     }
 </script>
 

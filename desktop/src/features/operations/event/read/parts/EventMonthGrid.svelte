@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Event } from "../../shared/types/event.type";
+    import { getEventDateParts } from "../../shared/utils/event-format.util";
 import { Plus } from "@lucide/svelte";
 
     let {
@@ -31,10 +32,6 @@ import { Plus } from "@lucide/svelte";
     const days = $derived(Array.from({ length: daysInMonth }, (_, index) => index + 1));
     const paddingDays = $derived(Array.from({ length: paddingDayCount }, (_, index) => index));
 
-    function getEventDateParts(event: Event) {
-        const d = new Date(event.eventDate);
-        return { day: d.getDate(), month: d.getMonth(), year: d.getFullYear() };
-    }
 </script>
 
 <div class="calendar-grid">

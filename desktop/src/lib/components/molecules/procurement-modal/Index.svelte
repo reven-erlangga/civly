@@ -5,6 +5,7 @@
     import type { Company } from "../../../../features/management/company/shared/types/company.type";
     import { fetchCompanies } from "../../../../features/management/company/shared/services/company-repository.service";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { resolveServerUrl } from "@shared/utils/server-url.util";
     import { FormStatus } from "@shared/type/response.type";
     import { Modal, Alert, Select, Input, Textarea, DynamicIcon } from "$lib/components/atoms";
     import { WizardStep } from "$lib/components/molecules/wizard-step";
@@ -35,7 +36,7 @@
 
     $effect(() => {
         if (show) {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             fetchCompanies(serverUrl).then((list) => {
                 companies = list || [];
             }).catch(() => {

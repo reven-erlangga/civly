@@ -7,44 +7,14 @@ vi.mock("svelte/transition", () => {
   return { fade: identity, fly: identity };
 });
 
-const m = vi.hoisted(() => {
-  const makeStore = <T,>(init: T) => {
-    let value = init;
-    const subs = new Set<(v: T) => void>();
-    return {
-      subscribe(fn: (v: T) => void) { fn(value); subs.add(fn); return () => subs.delete(fn); },
-      set(v: T) { value = v; subs.forEach((f) => f(value)); },
-      update(fn: (v: T) => T) { value = fn(value); subs.forEach((f) => f(value)); },
-      peek() { return value; },
-    };
-  };
-  const store = makeStore({ items: [], isLoading: false, error: null as string | null });
-  return {
-    store,
-    setLoading: vi.fn(),
-    setError: vi.fn(),
-    setItems: vi.fn(),
-    removeItem: vi.fn(),
-    fetchTrashItems: vi.fn(),
-    restoreItem: vi.fn().mockResolvedValue(undefined),
-    permanentDelete: vi.fn().mockResolvedValue(undefined),
-  };
-});
-
-vi.mock("../../stores/trash.stores", () => ({
-  trashStore: {
-    subscribe: m.store.subscribe,
-    setLoading: m.setLoading,
-    setError: m.setError,
-    setItems: m.setItems,
-    removeItem: m.removeItem,
-  },
-}));
+const mockFetchTrashItems = vi.hoisted(() => vi.fn());
+const mockRestoreItem = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const mockPermanentDelete = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
 vi.mock("../../services/trash.service", () => ({
-  fetchTrashItems: m.fetchTrashItems,
-  restoreItem: m.restoreItem,
-  permanentDelete: m.permanentDelete,
+  fetchTrashItems: (...args: any[]) => mockFetchTrashItems(...args),
+  restoreItem: (...args: any[]) => mockRestoreItem(...args),
+  permanentDelete: (...args: any[]) => mockPermanentDelete(...args),
 }));
 
 vi.mock("$lib/stores/ui.svelte", () => ({
@@ -56,6 +26,7 @@ vi.mock("$lib/stores/confirm.stores.svelte", () => ({
 }));
 
 import TrashList from "../TrashList.svelte";
+import { trashStore } from "../../stores/trash.stores";
 
 const items = [
   { id: "t1", name: "Dokumen Lama", type: "procurement", deletedAt: "2026-08-01T00:00:00Z" },
@@ -66,22 +37,22 @@ describe("TrashList", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
-    m.fetchTrashItems.mockResolvedValue(items);
-    m.store.set({ items: [], isLoading: false, error: null });
+    mockFetchTrashItems.mockResolvedValue(items);
+    trashStore.reset();
   });
 
   it("loads and renders trash items on mount", async () => {
-    m.fetchTrashItems.mockResolvedValue(items);
+    mockFetchTrashItems.mockResolvedValue(items);
     render(TrashList);
     await tick();
     await tick();
-    expect(m.fetchTrashItems).toHaveBeenCalled();
+    expect(mockFetchTrashItems).toHaveBeenCalled();
     expect(screen.getByText("Dokumen Lama")).toBeTruthy();
     expect(screen.getByText("Ticket")).toBeTruthy();
   });
 
   it("renders empty state when no items", async () => {
-    m.fetchTrashItems.mockResolvedValue([]);
+    mockFetchTrashItems.mockResolvedValue([]);
     render(TrashList);
     await tick();
     await tick();
@@ -89,13 +60,13 @@ describe("TrashList", () => {
   });
 
   it("restores an item", async () => {
-    m.fetchTrashItems.mockResolvedValue(items);
+    mockFetchTrashItems.mockResolvedValue(items);
     render(TrashList);
     await tick();
     await tick();
     const restoreButtons = screen.getAllByText("Pulihkan");
     await fireEvent.click(restoreButtons[0]);
     await tick();
-    expect(m.restoreItem).toHaveBeenCalledWith("http://x/graphql", "t1");
+    expect(mockRestoreItem).toHaveBeenCalledWith("http://x/graphql", "t1");
   });
 });

@@ -9,6 +9,7 @@ import {
   fetchProcurementById,
 } from "../../shared/services/procurement-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 
 const initialState: ProcurementListState = {
@@ -71,7 +72,7 @@ function createProcurementFetchStoreInternal() {
 
       // 2. If online, sync from backend GraphQL in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const serverUrl = resolveServerUrl();
         const remoteData = await fetchProcurements(serverUrl);
         
         // Save to SQLite
@@ -125,7 +126,7 @@ function createProcurementFetchStoreInternal() {
 
       // 2. If online, sync detail from backend in background
       if (typeof navigator !== "undefined" && navigator.onLine) {
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const serverUrl = resolveServerUrl();
         const remoteDetail = await fetchProcurementById(serverUrl, id);
         
         // Save to SQLite

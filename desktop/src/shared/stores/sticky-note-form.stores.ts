@@ -3,6 +3,7 @@ import type { StickyNote, StickyNoteFormState, CreateStickyNoteInput } from "../
 import { createStickyNote, updateStickyNote } from "../../features/content/sticky-note/shared/services/sticky-note-repository.service";
 import { stickyNoteFormSchema } from "../../features/content/sticky-note/shared/schemas/sticky-note.schema";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 
 const initialState: StickyNoteFormState = {
@@ -106,7 +107,7 @@ export function createStickyNoteFormStore(mainStore: any) {
         }));
 
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             
             if (current.editingNote) {
                 const updated = await updateStickyNote(serverUrl, {

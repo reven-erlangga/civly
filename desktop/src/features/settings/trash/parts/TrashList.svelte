@@ -1,83 +1,14 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { fade, fly } from "svelte/transition";
-    import { Trash2, RotateCcw, Box, Wrench, Calendar, FileText } from "@lucide/svelte";
+    import { Trash2, RotateCcw } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
-    import { uiState } from "$lib/stores/ui.svelte";
-    import { askConfirm } from "$lib/stores/confirm.stores.svelte";
-    import { trashStore } from "../stores/trash.stores";
-    import { fetchTrashItems, restoreItem, permanentDelete } from "../services/trash.service";
-    import type { TrashItem } from "../types/trash.type";
+    import { trashStore, trashItems } from "../stores/trash.stores";
+    import { typeIcon, typeLabel } from "../shared/utils/trash-format.util";
 
-    let deletedItems = $state<TrashItem[]>([]);
-    let busy = $state(false);
-
-    onMount(async () => {
-        await loadTrash();
+    onMount(() => {
+        trashStore.loadTrash();
     });
-
-    async function loadTrash() {
-        trashStore.setLoading(true);
-        trashStore.setError(null);
-        try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-            const items = await fetchTrashItems(serverUrl);
-            deletedItems = items;
-            trashStore.setItems(items);
-        } catch (e: any) {
-            trashStore.setError(e?.message || "Gagal memuat item trash.");
-        } finally {
-            trashStore.setLoading(false);
-        }
-    }
-
-    async function handleRestore(id: string) {
-        busy = true;
-        try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-            await restoreItem(serverUrl, id);
-            deletedItems = deletedItems.filter((item) => item.id !== id);
-            trashStore.removeItem(id);
-        } catch (e: any) {
-            trashStore.setError(e?.message || "Gagal memulihkan item.");
-        } finally {
-            busy = false;
-        }
-    }
-
-    async function handlePermanentDelete(id: string) {
-        if (!(await askConfirm(t('trash.confirmPermanentDelete')))) return;
-        busy = true;
-        try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-            await permanentDelete(serverUrl, id);
-            deletedItems = deletedItems.filter((item) => item.id !== id);
-            trashStore.removeItem(id);
-        } catch (e: any) {
-            trashStore.setError(e?.message || "Gagal menghapus item.");
-        } finally {
-            busy = false;
-        }
-    }
-
-    function emptyTrash() {
-        deletedItems.forEach((item) => handlePermanentDelete(item.id));
-    }
-
-    function typeIcon(type: string) {
-        if (type === 'procurement' || type === 'project' || type === 'banner') return Box;
-        if (type === 'ticket') return Wrench;
-        if (type === 'event') return Calendar;
-        return FileText;
-    }
-
-    function typeLabel(type: string) {
-        if (type === 'procurement') return t('trash.asset');
-        if (type === 'project') return "Pengadaan";
-        if (type === 'banner') return "Banner";
-        if (type === 'ticket') return t('trash.event');
-        return t('trash.file');
-    }
 </script>
 
 <div class="page-header">
@@ -86,7 +17,7 @@
         <p>{t('trash.subtitle')}</p>
     </div>
     <div class="header-actions">
-        <button class="btn-empty" onclick={emptyTrash} disabled={deletedItems.length === 0}>
+            <button class="btn-empty" onclick={() => trashStore.emptyTrash($trashItems)} disabled={$trashItems.length === 0}>
             <Trash2 size="16" />
             {t('trash.emptyTrash')}
         </button>
@@ -94,7 +25,7 @@
 </div>
 
 <div class="trash-container glass-card">
-    {#if deletedItems.length === 0}
+    {#if $trashItems.length === 0}
         <div class="empty-state" in:fade>
             <div class="empty-icon">
                 <Trash2 size="64" />
@@ -114,7 +45,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {#each deletedItems as item, i (item.id)}
+                        {#each $trashItems as item, i (item.id)}
                         <tr in:fly={{ x: -20, delay: i * 50 }} out:fade>
                             <td>
                                 <div class="item-cell">
@@ -130,11 +61,11 @@
                             <td><span class="type-badge">{typeLabel(item.type)}</span></td>
                             <td>{new Date(item.deletedAt).toLocaleString("id-ID")}</td>
                             <td class="actions right-align">
-                                <button class="action-btn restore" disabled={busy} onclick={() => handleRestore(item.id)}>
+                                <button class="action-btn restore" disabled={$trashStore.isBusy} onclick={() => trashStore.restoreTrashItem(item.id)}>
                                     <RotateCcw size="13" />
                                     {t('trash.restore')}
                                 </button>
-                                <button class="action-btn delete" disabled={busy} onclick={() => handlePermanentDelete(item.id)} aria-label="Delete permanently">
+                                <button class="action-btn delete" disabled={$trashStore.isBusy} onclick={() => trashStore.deleteTrashItemPermanently(item.id)} aria-label="Delete permanently">
                                     <Trash2 size="14" />
                                 </button>
                             </td>

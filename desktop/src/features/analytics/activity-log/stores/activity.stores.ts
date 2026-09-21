@@ -2,6 +2,7 @@ import { derived, writable } from "svelte/store";
 import type { Activity, ActivityState } from "../types/activity.type";
 import { fetchActivities } from "../services/activity-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 
 const initialState: ActivityState = {
@@ -53,7 +54,7 @@ function createActivityStoreInternal() {
             meta: { ...curr.meta, loading: true, status: FormStatus.loading },
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             const data = await fetchActivities(serverUrl);
             state.update((curr) => ({
                 ...curr,

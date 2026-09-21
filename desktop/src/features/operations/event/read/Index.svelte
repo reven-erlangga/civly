@@ -8,16 +8,11 @@
     import CreateEvent from "../create/Index.svelte";
     import EditEvent from "../edit/Index.svelte";
     import RemoveEvent from "../remove/Index.svelte";
-    import { openConfirmDelete } from "../remove/stores/remove-event.stores";
     import EventMonthGrid from "./parts/EventMonthGrid.svelte";
     import EventWeekView from "./parts/EventWeekView.svelte";
     import { eventStore } from "./stores/event.stores";
+    import { getEventDateParts } from "../shared/utils/event-format.util";
     import { t } from "$lib/utils/i18n";
-    import type {
-        Event,
-        EventDateParts,
-        CreateEventInput,
-    } from "../shared/types/event.type";
 
     const today = new Date();
     const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -62,15 +57,10 @@
         `${monthNames[$currentMonth]} ${$currentYear}`,
     );
 
-    function getDateParts(event: Event): EventDateParts {
-        const d = new Date(event.eventDate);
-        return { day: d.getDate(), month: d.getMonth(), year: d.getFullYear() };
-    }
-
     const selectedDayEvents = $derived(
         $selectedDate
             ? $monthEvents.filter((event) => {
-                  const parts = getDateParts(event);
+                  const parts = getEventDateParts(event);
                   return (
                       parts.day === $selectedDate.day &&
                       parts.month === $selectedDate.month &&
@@ -128,49 +118,6 @@
     onMount(() => {
         eventStore.loadEvents();
     });
-
-    function openCreateEvent(day: number) {
-        eventStore.openEditor({
-            day,
-            month: $currentMonth,
-            year: $currentYear,
-        });
-    }
-
-    function openSelectedDayList(day: number) {
-        eventStore.openDayEvents({
-            day,
-            month: $currentMonth,
-            year: $currentYear,
-        });
-    }
-
-    async function handleSaveEvent(input: CreateEventInput) {
-        if ($selectedEvent) {
-            await eventStore.updateExistingEvent($selectedEvent.id, {
-                title: input.title,
-                description: input.description,
-                eventDate: input.eventDate,
-                projectId: input.projectId,
-            });
-        } else {
-            await eventStore.createNewEvent(input);
-        }
-    }
-
-    function handleDeleteEvent() {
-        if (!$selectedEvent) return;
-        openConfirmDelete($selectedEvent);
-    }
-
-    function handleEditEvent() {
-        if (!$selectedEvent) return;
-        const d = new Date($selectedEvent.eventDate);
-        eventStore.openEditor(
-            { day: d.getDate(), month: d.getMonth(), year: d.getFullYear() },
-            $selectedEvent,
-        );
-    }
 </script>
 
 <div class="calendar-page">
@@ -198,9 +145,9 @@
                 todayDate={today.getDate()}
                 {isCurrentMonthToday}
                 events={$monthEvents}
-                onCreate={openCreateEvent}
+                onCreate={eventStore.openEditorForDay}
                 onSelect={eventStore.openDetail}
-                onMore={openSelectedDayList}
+                onMore={eventStore.openDayEventsForDay}
             />
         {:else if $currentView === "week"}
             <EventWeekView
@@ -230,22 +177,22 @@
         open={$showEditorModal && !$selectedEvent}
         selectedDate={$selectedDate}
         onClose={eventStore.closeEditor}
-        onSave={handleSaveEvent}
+        onSave={eventStore.saveEvent}
     />
 
     <EditEvent
         open={$showEditorModal && Boolean($selectedEvent)}
         event={$selectedEvent}
         onClose={eventStore.closeEditor}
-        onSave={handleSaveEvent}
+        onSave={eventStore.saveEvent}
     />
 
     <EventDetailModal
         open={$showDetailModal}
         event={$selectedEvent}
         onClose={eventStore.closeDetail}
-        onEdit={handleEditEvent}
-        onDelete={handleDeleteEvent}
+        onEdit={eventStore.editSelectedEvent}
+        onDelete={eventStore.deleteSelectedEvent}
     />
 
     <EventDayEventsModal

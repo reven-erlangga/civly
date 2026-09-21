@@ -224,6 +224,7 @@
 
                                         <!-- Actions -->
                                         <td class="py-3.5 px-4 text-right" onclick={(e) => e.stopPropagation()}>
+                                            <div class="flex items-center justify-end gap-2">
                                             <button
                                                 type="button"
                                                 onclick={() => store.openModal(company)}
@@ -240,6 +241,7 @@
                                             >
                                                 <DynamicIcon name="m-trash" size={14} />
                                             </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 {/each}

@@ -11,6 +11,7 @@ import {
   updateProcurement,
 } from "../../features/management/procurement/shared/services/procurement-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 import { createProcurementFetchStore } from "../../features/management/procurement/read/stores/procurement-fetch.stores";
 
@@ -170,7 +171,7 @@ export function createProcurementFormStore() {
     }));
 
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const serverUrl = resolveServerUrl();
       let result: Procurement;
 
       if (isEditing && current.data.id) {

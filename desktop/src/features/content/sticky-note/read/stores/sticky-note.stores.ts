@@ -6,6 +6,7 @@ import {
     updateStickyNote
 } from "../../shared/services/sticky-note-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 
 const initialState: StickyNoteState = {
@@ -59,7 +60,7 @@ function createStickyNoteStoreInternal() {
             meta: { ...curr.meta, loading: true, status: FormStatus.loading }
         }));
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             const data = await fetchStickyNotes(serverUrl);
             state.update((curr) => ({
                 ...curr,
@@ -93,7 +94,7 @@ function createStickyNoteStoreInternal() {
         state.update((curr) => ({ ...curr, notes: [...curr.notes, tempNote] }));
 
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             const created = await createStickyNote(serverUrl, {
                 id: tempId,
                 title: tempNote.title,
@@ -130,7 +131,7 @@ function createStickyNoteStoreInternal() {
         }));
         if (id.startsWith("temp-")) return;
         try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             await updateStickyNote(serverUrl, { id, color });
         } catch {
             // silently ignore — color change is local-first

@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Event, EventDateParts } from "../../shared/types/event.type";
+    import { getEventDateParts } from "../../shared/utils/event-format.util";
     import { t } from "$lib/utils/i18n";
 
     type WeekDayItem = EventDateParts & {
@@ -16,10 +17,6 @@
         onSelect?: (event: Event) => void;
     }>();
 
-    function getEventDateParts(event: Event) {
-        const d = new Date(event.eventDate);
-        return { day: d.getDate(), month: d.getMonth(), year: d.getFullYear() };
-    }
 </script>
 
 <div class="week-view">

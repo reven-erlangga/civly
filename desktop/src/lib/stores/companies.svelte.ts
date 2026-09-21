@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { uiState } from "./ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
 
 export interface Company {
     id: string;
@@ -62,7 +63,7 @@ class CompaniesState {
 
     addCompany(input: Omit<Company, "id">) {
         this.load();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const serverUrl = resolveServerUrl();
         
         invoke<CompanyFull>("create_company", {
             payload: {
@@ -95,7 +96,7 @@ class CompaniesState {
 
     updateCompany(id: string, patch: Partial<Omit<Company, "id">>) {
         this.load();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const serverUrl = resolveServerUrl();
         
         invoke<CompanyFull>("update_company", { id, payload: patch })
             .then(() => {
@@ -111,7 +112,7 @@ class CompaniesState {
 
     deleteCompany(id: string) {
         this.load();
-        const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const serverUrl = resolveServerUrl();
         
         invoke("delete_company", { id })
             .then(() => {

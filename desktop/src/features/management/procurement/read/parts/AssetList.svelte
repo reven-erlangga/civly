@@ -47,8 +47,17 @@
                     <div class="flex-1 min-w-0">
                         <p class="text-[calc(13px*var(--text-scale))] font-extrabold text-(--text-main) m-0 truncate">{asset.assetName}</p>
                         <p class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim) m-0 truncate">
-                            {#if asset.quantity != null}{asset.quantity} {asset.unit || "unit"}{:else}—{/if}
-                            {#if asset.specification} · {asset.specification}{/if}
+                            {#if asset.quantity != null && asset.quantity !== undefined}
+                                {asset.quantity} {asset.unit || "unit"}
+                                {#if asset.specification} · {asset.specification}{/if}
+                            {:else if asset.unit}
+                                {asset.unit}
+                                {#if asset.specification} · {asset.specification}{/if}
+                            {:else if asset.specification}
+                                {asset.specification}
+                            {:else}
+                                —
+                            {/if}
                         </p>
                     </div>
                     <button

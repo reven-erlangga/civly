@@ -29,15 +29,16 @@
     let unit = $state("");
     let saving = $state(false);
     let errors = $state<Record<string, string>>({});
+    let prevShow = $state(false);
 
     $effect(() => {
-        if (show) {
+        if (show && !prevShow) {
             errors = {};
             if (asset) {
-                assetName = asset.assetName;
-                specification = asset.specification || "";
+                assetName = asset.assetName ?? "";
+                specification = asset.specification ?? "";
                 quantity = asset.quantity != null ? String(asset.quantity) : "";
-                unit = asset.unit || "";
+                unit = asset.unit ?? "";
             } else {
                 assetName = "";
                 specification = "";
@@ -45,27 +46,34 @@
                 unit = "";
             }
         }
+        prevShow = show;
     });
 
     function handleSave() {
-        if (!assetName.trim()) {
+        const nameStr = (assetName ?? "").toString().trim();
+        if (!nameStr) {
             errors = { assetName: "Nama aset wajib diisi." };
             return;
         }
-        const qty = quantity.trim() === "" ? null : Number(quantity);
-        if (quantity.trim() !== "" && (isNaN(qty as number) || (qty as number) < 0)) {
+        const qtyRaw = (quantity ?? "").toString().trim();
+        const qty = qtyRaw === "" ? null : Number(qtyRaw);
+        if (qtyRaw !== "" && (isNaN(qty as number) || (qty as number) < 0)) {
             errors = { quantity: "Jumlah harus angka non-negatif." };
             return;
         }
+        const specStr = (specification ?? "").toString().trim();
+        const unitStr = (unit ?? "").toString().trim();
+
         errors = {};
         if (onSave) {
             onSave({
-                assetName: assetName.trim(),
-                specification: specification.trim() || null,
+                assetName: nameStr,
+                specification: specStr || null,
                 quantity: qty,
-                unit: unit.trim() || null,
+                unit: unitStr || null,
             });
         }
+        show = false;
     }
 </script>
 
@@ -119,7 +127,7 @@
             </div>
             <div class={layout.modalFooterBordered}>
                 <Button variant="ghost" size="md" onclick={onClose} disabled={saving}>{t('common.cancel')}</Button>
-                <Button variant="primary" size="md" onclick={handleSave} disabled={!assetName.trim() || saving}>
+                <Button variant="primary" size="md" onclick={handleSave} disabled={!(assetName ?? "").toString().trim() || saving}>
                     {asset ? "Simpan" : "Tambah"}
                 </Button>
             </div>

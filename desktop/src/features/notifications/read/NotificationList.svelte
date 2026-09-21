@@ -1,33 +1,12 @@
 <script lang="ts">
     import { CheckCheck, Trash2, Bell } from "@lucide/svelte";
     import { notificationsState } from "../shared/stores/notifications.store.svelte.js";
+    import { relativeTime, typeLabel } from "../shared/utils/notification-format.util";
     import { t } from "$lib/utils/i18n";
     import { DynamicIcon } from "$lib/components/atoms";
     import { text } from "$lib/guidelines";
 
     let { compact = false } = $props<{ compact?: boolean }>();
-
-    function relativeTime(ts: number): string {
-        const diff = Date.now() - ts;
-        const min = Math.floor(diff / 60000);
-        if (min < 1) return "now";
-        if (min < 60) return `${min}m`;
-        const hr = Math.floor(min / 60);
-        if (hr < 24) return `${hr}h`;
-        const d = Math.floor(hr / 24);
-        return `${d}d`;
-    }
-
-    function typeLabel(type: string): string {
-        switch (type) {
-            case "task-reminder":
-                return "Task Reminder";
-            case "system":
-                return "System";
-            default:
-                return "General";
-        }
-    }
 </script>
 
 <div class="flex flex-col gap-2">

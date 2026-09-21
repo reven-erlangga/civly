@@ -4,8 +4,7 @@
     import { animations } from "$lib/guidelines";
     import { fade, slide } from "svelte/transition";
     import { createCompanyStore } from "../stores/company.stores";
-    import { uploadCompanyLogo } from "../../shared/services/company-repository.service";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { loadCompanyLocal, syncCompanyRemote, saveCompanyLogo } from "../stores/company-detail.stores";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import type { Company } from "../../shared/types/company.type";
     import { createProcurementFetchStore } from "../../../procurement/read/stores/procurement-fetch.stores";
@@ -53,33 +52,10 @@
         if (!companyId) return;
         loadingDetail = true;
         try {
-            const { invoke } = await import("@tauri-apps/api/core");
-            const { uiState } = await import("$lib/stores/ui.svelte");
-
-            const localFull = await invoke<any>("get_company", { id: companyId });
-            if (localFull) {
-                company = store.mapCompanyFullToCompany(localFull);
-            }
-
-            if (typeof navigator !== "undefined" && navigator.onLine) {
-                const { fetchCompanyById } = await import(
-                    "../../shared/services/company-repository.service"
-                );
-                const serverUrl =
-                    uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-                const remote = await fetchCompanyById(serverUrl, companyId);
-                const compFull = store.mapCompanyToCompanyFull(remote);
-                await invoke("save_company_sync", { company: compFull });
-
-                const updated = await invoke<any>("get_company", {
-                    id: companyId,
-                });
-                if (updated) {
-                    company = store.mapCompanyFullToCompany(updated);
-                } else {
-                    company = remote;
-                }
-            }
+            const local = await loadCompanyLocal(companyId);
+            if (local) company = local;
+            const remote = await syncCompanyRemote(companyId);
+            if (remote) company = remote;
         } catch (err) {
             console.error("Failed to load company detail:", err);
         } finally {
@@ -109,32 +85,10 @@
         input.value = "";
         if (!file || !company) return;
 
-        if (!file.type.startsWith("image/")) return;
-        if (file.size > 2 * 1024 * 1024) return;
-
         uploadingLogo = true;
         try {
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result || ""));
-                reader.onerror = () => reject(reader.error);
-                reader.readAsDataURL(file);
-            });
-
-            const { invoke } = await import("@tauri-apps/api/core");
-
-            let logoUrl = dataUrl;
-            if (uiState.isBackendConnected) {
-                const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-                const url = await uploadCompanyLogo(serverUrl, file);
-                if (url) logoUrl = url;
-            }
-
-            company = { ...company, logo: logoUrl };
-            store.updateCompanyInState(company);
-
-            const compFull = store.mapCompanyToCompanyFull(company);
-            await invoke("save_company_sync", { company: compFull });
+            const updated = await saveCompanyLogo(company, file);
+            if (updated) company = updated;
         } catch (err) {
             console.error("Failed to upload logo:", err);
         } finally {

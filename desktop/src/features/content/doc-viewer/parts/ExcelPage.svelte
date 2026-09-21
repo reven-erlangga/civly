@@ -7,6 +7,8 @@ import { Search } from "@lucide/svelte";
     import type { ProjectFile } from "$lib/stores/projects.svelte";
     import { contextMenuState } from "../../../core/context-menu/stores/context-menu.stores.svelte";
     import { highlightStore } from "$lib/stores/highlightStore.svelte";
+    import { documentActionStore } from "../stores/document-action.stores.svelte";
+    import { getColumnLabel, generateDefaultWorkbook } from "../shared/utils/doc-viewer.util";
 
     let {
         file,
@@ -26,21 +28,6 @@ import { Search } from "@lucide/svelte";
     let selectedCell = $state<{ rowIndex: number; colIndex: number } | null>(null);
     let currentSelectionRange = $state<{ paraId: string; startOffset: number; endOffset: number; text: string } | null>(null);
 
-    function getColumnLabel(index: number): string {
-        let label = "", temp = index;
-        while (temp >= 0) { label = String.fromCharCode((temp % 26) + 65) + label; temp = Math.floor(temp / 26) - 1; }
-        return label;
-    }
-
-    function generateDefaultWorkbook(): XLSX.WorkBook {
-        const wb = XLSX.utils.book_new();
-        const rabData = [["No","Uraian Pekerjaan","Satuan","Volume","Harga Satuan (Rp)","Jumlah Total (Rp)"],[1,"Pekerjaan Persiapan & Mobilisasi","Ls",1,150000000,150000000],[2,"Galian Tanah Keras","M3",1240,45000,55800000],[3,"Beton Mutu Tinggi K-350","M3",850,1450000,1232500000],[4,"Baja Tulangan U-40","Kg",45000,14800,666000000],["","Sub Total","","","",2104300000]];
-        const ws1 = XLSX.utils.aoa_to_sheet(rabData); XLSX.utils.book_append_sheet(wb, ws1, "RAB Utama");
-        const hargaData = [["No","Bahan/Upah","Satuan","Harga Dasar (Rp)","Keterangan"],[1,"Semen Portland","Zak",72000,"SNI"],[2,"Pasir Beton","M3",280000,"Lokal"],[3,"Batu Pecah 2/3","M3",310000,"Penyedia A"],[4,"Baja Tulangan","Kg",13500,"Pabrikan"],[5,"Pekerja","Org/Hari",120000,"Uang Harian"],[6,"Tukang Besi","Org/Hari",150000,"Sertifikasi"]];
-        const ws2 = XLSX.utils.aoa_to_sheet(hargaData); XLSX.utils.book_append_sheet(wb, ws2, "Harga Satuan");
-        return wb;
-    }
-
     $effect(() => {
         if (file.type === 'XLSX') {
             excelActiveSheetIndex = 0; excelSearchQuery = "";
@@ -58,12 +45,6 @@ import { Search } from "@lucide/svelte";
         const q = excelSearchQuery.toLowerCase();
         return rows.filter(r => r.some(c => String(c ?? '').toLowerCase().includes(q)));
     });
-
-    function getCellHighlight(rowIndex: number, colIndex: number) {
-        if (!excelSheets.length || !excelSheets[excelActiveSheetIndex]) return null;
-        const cellId = `cell-${excelSheets[excelActiveSheetIndex].name}-${rowIndex}-${colIndex}`;
-        return highlights.find(h => h.paraId === cellId);
-    }
 
     function handleCellContextMenu(e: MouseEvent, rowIndex: number, colIndex: number, cellValue: any) {
         e.preventDefault(); e.stopPropagation();
@@ -86,10 +67,38 @@ import { Search } from "@lucide/svelte";
     <!-- Preview Header Toolbar -->
     <Toolbar title={file.name} subtitle={`${file.size || ''} • Diunggah ${file.uploadedAt || ''}`} icon="m-file-excel">
         {#snippet right()}
+            <div class="flex items-center gap-1.5">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => documentActionStore.downloadFile(file)}
+                    title="Unduh Dokumen"
+                >
+                    <DynamicIcon name="m-download" size={14} />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => documentActionStore.printDocument(file)}
+                    title="Cetak Dokumen"
+                >
+                    <DynamicIcon name="m-print" size={14} />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => documentActionStore.shareDocument(file)}
+                    title="Bagikan Dokumen"
+                >
+                    <DynamicIcon name="m-share" size={14} />
+                </Button>
+            </div>
+
             {#if onBack}
-                <Button variant="secondary" size="sm" onclick={onBack}>
+                <div class="w-[1px] h-[18px] bg-(--glass-border) mx-1"></div>
+                <Button variant="primary" size="sm" onclick={onBack}>
                     <DynamicIcon name="m-arrow-left" size={14} />
-                    <span>{t('docViewer.backToProject')}</span>
+                    <span>Kembali</span>
                 </Button>
             {/if}
         {/snippet}

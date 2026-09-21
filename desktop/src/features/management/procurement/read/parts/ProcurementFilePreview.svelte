@@ -6,6 +6,7 @@ import { Delete } from "@lucide/svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import { highlightStore } from "$lib/stores/highlightStore.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { resolveServerUrl } from "@shared/utils/server-url.util";
     import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock.stores";
     import { isValidPin } from "$lib/utils/crypto.util";
     import { Modal } from "$lib/components/atoms";
@@ -25,7 +26,7 @@ import { Delete } from "@lucide/svelte";
 
     $effect(() => {
         if (!projectId || !fileName || !uiState.isBackendConnected) return;
-        const srv = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+        const srv = resolveServerUrl();
         fetchDocuments(srv, projectId).then((docs: ProcurementDocumentResult[]) => {
             remoteFiles = docs.map((d: ProcurementDocumentResult) => ({
                 name: d.documentName || d.url.split('/').pop() || "Document",
@@ -75,10 +76,30 @@ import { Delete } from "@lucide/svelte";
         }
     });
 
+    function handlePinKeydown(e: KeyboardEvent) {
+        if (!showPinPrompt) return;
+        if (e.key >= "0" && e.key <= "9") {
+            e.preventDefault();
+            if (pinEntry.length < 6) {
+                pinEntry += e.key;
+                pinError = "";
+            }
+        } else if (e.key === "Backspace") {
+            e.preventDefault();
+            pinEntry = pinEntry.slice(0, -1);
+            pinError = "";
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (pinEntry.length === 6 && !decrypting) {
+                verifyPin();
+            }
+        }
+    }
+
     async function verifyPin() {
         if (!project || !file || !projectId) return;
         const pin = pinEntry.trim();
-        if (!isValidPin(pin)) { pinError = "PIN harus 6 digit."; return; }
+        if (!isValidPin(pin)) { pinError = "PIN harus 6 digit."; pinEntry = ""; return; }
         decrypting = true;
         pinError = "";
         try {
@@ -88,11 +109,14 @@ import { Delete } from "@lucide/svelte";
             pinEntry = "";
         } catch (e) {
             pinError = "PIN salah. Tidak dapat membuka berkas.";
+            pinEntry = "";
         } finally {
             decrypting = false;
         }
     }
 </script>
+
+<svelte:window onkeydown={handlePinKeydown} />
 
 {#if displayFile && project}
     <div class="flex flex-col w-full h-full overflow-hidden" in:fade={{ duration: 150 }}>

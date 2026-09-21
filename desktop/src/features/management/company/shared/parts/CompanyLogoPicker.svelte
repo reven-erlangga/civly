@@ -2,6 +2,7 @@
     import { DynamicIcon } from "$lib/components/atoms";
     import { animations, forms } from "$lib/guidelines";
     import { uiState } from "$lib/stores/ui.svelte";
+    import { resolveServerUrl } from "@shared/utils/server-url.util";
     import { uploadCompanyLogo } from "../services/company-repository.service";
 
     let {
@@ -45,7 +46,7 @@
             // Show locally immediately (works offline), then swap in a hosted URL
             // when connected to the backend.
             onChange(dataUrl);
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+            const serverUrl = resolveServerUrl();
             if (uiState.isBackendConnected && serverUrl) {
                 const url = await uploadCompanyLogo(serverUrl, file);
                 if (url) onChange(url);

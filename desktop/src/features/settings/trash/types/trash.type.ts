@@ -12,5 +12,6 @@ export interface TrashItem {
 export interface TrashState {
     items: TrashItem[];
     isLoading: boolean;
+    isBusy: boolean;
     error: string | null;
 }

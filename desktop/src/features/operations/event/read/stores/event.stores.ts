@@ -6,24 +6,11 @@ import {
   updateEvent as updateEventService,
 } from "../../shared/services/event-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import { resolveServerUrl } from "@shared/utils/server-url.util";
+import { normalizeMonthYear, createInitialDate } from "../../shared/utils/event-format.util";
+import { openConfirmDelete } from "../../remove/stores/remove-event.stores";
 
 // --- Calendar UI State ---
-
-function normalizeMonthYear(month: number, year: number) {
-  const date = new Date(year, month, 1);
-  return {
-    month: date.getMonth(),
-    year: date.getFullYear(),
-  };
-}
-
-function createInitialDate() {
-  const now = new Date();
-  return {
-    month: now.getMonth(),
-    year: now.getFullYear(),
-  };
-}
 
 // --- Singleton Store ---
 
@@ -124,6 +111,52 @@ function createEventStoreInternal() {
     showEditorModal.set(false);
   }
 
+  function openDayEventsForDay(day: number) {
+    openDayEvents({
+      day,
+      month: get(currentMonth),
+      year: get(currentYear),
+    });
+  }
+
+  function openEditorForDay(day: number) {
+    openEditor({
+      day,
+      month: get(currentMonth),
+      year: get(currentYear),
+    });
+  }
+
+  function editSelectedEvent() {
+    const selected = get(selectedEvent);
+    if (!selected) return;
+    const d = new Date(selected.eventDate);
+    openEditor(
+      { day: d.getDate(), month: d.getMonth(), year: d.getFullYear() },
+      selected,
+    );
+  }
+
+  function deleteSelectedEvent() {
+    const selected = get(selectedEvent);
+    if (!selected) return;
+    openConfirmDelete(selected);
+  }
+
+  async function saveEvent(input: CreateEventInput) {
+    const selected = get(selectedEvent);
+    if (selected) {
+      await updateExistingEvent(selected.id, {
+        title: input.title,
+        description: input.description,
+        eventDate: input.eventDate,
+        projectId: input.projectId,
+      });
+    } else {
+      await createNewEvent(input);
+    }
+  }
+
   function closeDayEvents() {
     showDayEventsModal.set(false);
   }
@@ -143,7 +176,7 @@ function createEventStoreInternal() {
     isLoading.set(true);
     errorMessage.set("");
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const serverUrl = resolveServerUrl();
       const month = get(currentMonth) + 1; // API uses 1-based
       const year = get(currentYear);
       const data = await fetchEvents(serverUrl, month, year);
@@ -161,7 +194,7 @@ function createEventStoreInternal() {
     isLoading.set(true);
     errorMessage.set("");
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const serverUrl = resolveServerUrl();
       const created = await createEventService(serverUrl, input);
       events.update((current) => [...current, created]);
       closeEditor();
@@ -181,7 +214,7 @@ function createEventStoreInternal() {
     isLoading.set(true);
     errorMessage.set("");
     try {
-      const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
+      const serverUrl = resolveServerUrl();
       const updated = await updateEventService(serverUrl, id, input);
       events.update((current) =>
         current.map((e) => (e.id === id ? updated : e)),
@@ -223,12 +256,17 @@ function createEventStoreInternal() {
     openDateSelector,
     closeDateSelector,
     openEditor,
+    openEditorForDay,
     closeEditor,
     openDetail,
     closeDetail,
     openDayEvents,
+    openDayEventsForDay,
     closeDayEvents,
     clearSelection,
+    editSelectedEvent,
+    deleteSelectedEvent,
+    saveEvent,
 
     // Data actions
     loadEvents,

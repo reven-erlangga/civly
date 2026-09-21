@@ -9,10 +9,10 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
     import { manageCommentStore } from "../stores/manage-comment.stores.svelte";
     import { scrollControlStore } from "../stores/scroll-control.stores.svelte";
     import { documentActionStore } from "../stores/document-action.stores.svelte";
+    import { escapeHtml, renderHighlights, formatTimeDisplay } from "../shared/utils/doc-viewer.util";
     import type { ProjectFile } from "$lib/stores/projects.svelte";
     import type {
         PdfPage as PdfPageType,
-        PdfDocBlock,
     } from "../types/doc-viewer.type";
 
     let {
@@ -51,45 +51,6 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
             ];
         }
     });
-
-    function escapeHtml(text: string): string {
-        return text
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
-
-    function renderHighlights(block: PdfDocBlock) {
-        const bh = highlights
-            .filter((h: any) => h.paraId === block.id)
-            .sort((a: any, b: any) => a.startOffset - b.startOffset);
-        if (bh.length === 0) return block.text;
-        let r = "",
-            li = 0;
-        for (const h of bh) {
-            if (h.startOffset >= li && h.startOffset < block.text.length) {
-                r += escapeHtml(block.text.substring(li, h.startOffset));
-                const ht = block.text.substring(
-                    h.startOffset,
-                    Math.min(h.endOffset, block.text.length),
-                );
-                const commentAttr = h.comment
-                    ? ` data-comment-id="${h.id}"`
-                    : "";
-                r += `<span class="doc-highlight hl-${h.color || "yellow"}" data-highlight-id="${h.id}"${commentAttr}>${escapeHtml(ht)}</span>`;
-                li = Math.min(h.endOffset, block.text.length);
-            }
-        }
-        if (li < block.text.length) r += escapeHtml(block.text.substring(li));
-        return r;
-    }
-
-    function formatTimeDisplay(seconds: number): string {
-        if (isNaN(seconds) || !isFinite(seconds)) return "0:00";
-        return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-    }
 
     function handleContainerScroll(e: Event) {
         zoomControlStore.handlePdfScroll(e, pdfPagesData.length);
@@ -394,28 +355,28 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                                     data-block-id={block.id}
                                     class="text-[calc(16px*var(--text-scale))] font-black text-gray-900 mb-3"
                                 >
-                                    {@html renderHighlights(block)}
+                                    {@html renderHighlights(block, highlights)}
                                 </h2>
                             {:else if block.type === "h4"}
                                 <h4
                                     data-block-id={block.id}
                                     class="text-[calc(13px*var(--text-scale))] font-extrabold text-gray-800 mt-3 mb-1.5"
                                 >
-                                    {@html renderHighlights(block)}
+                                    {@html renderHighlights(block, highlights)}
                                 </h4>
                             {:else if block.type === "subtitle"}
                                 <p
                                     data-block-id={block.id}
                                     class="text-[calc(12px*var(--text-scale))] font-bold text-gray-500 mb-3"
                                 >
-                                    {@html renderHighlights(block)}
+                                    {@html renderHighlights(block, highlights)}
                                 </p>
                             {:else}
                                 <p
                                     data-block-id={block.id}
                                     class="text-[calc(12px*var(--text-scale))] font-medium text-gray-700 leading-relaxed mb-1"
                                 >
-                                    {@html renderHighlights(block)}
+                                    {@html renderHighlights(block, highlights)}
                                 </p>
                             {/if}
                         {/each}

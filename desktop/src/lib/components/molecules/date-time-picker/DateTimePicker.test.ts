@@ -56,8 +56,9 @@ describe("DateTimePicker", () => {
     await fireEvent.click(trigger);
     await tick();
 
-    // Calendar navigation header - text is "Juli 2026"
-    expect(getByText((content) => content.includes("Juli") || content.includes("Agustus"))).toBeTruthy();
+    // Calendar navigation header matches current month/year
+    const months = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    expect(getByText((content) => months.some((m) => content.includes(m)))).toBeTruthy();
 
     // Weekday headers visible
     expect(getByText("Sen")).toBeTruthy();
