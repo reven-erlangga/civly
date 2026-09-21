@@ -18,7 +18,7 @@ test.describe("application navigation", () => {
         await expect(page.locator(".dashboard-view").first()).toBeVisible();
         await expect(page.getByRole("heading", { name: /Ikhtisar|Overview/i }).first()).toBeVisible();
         const text = await activeTabText(page);
-        expect(text).toContain("total proyek");
+        expect(text).toMatch(/pengadaan|perusahaan/i);
     });
 
     test("companies tab opens the company management page", async ({ page }) => {
@@ -34,12 +34,7 @@ test.describe("application navigation", () => {
         expect(text).toContain("dokumen");
     });
 
-    test("projects tab opens the project management page", async ({ page }) => {
-        await openNav(page, "Proyek");
-        const text = await activeTabText(page);
-        expect(text).toContain("proyek");
-        expect(text).toMatch(/proyek baru|tidak ada data/i);
-    });
+    // NOTE: projects tab removed — project feature was deleted from the app.
 
     test("procurement tab opens the procurement page", async ({ page }) => {
         await openNav(page, "Pengadaan");
@@ -47,12 +42,7 @@ test.describe("application navigation", () => {
         expect(text).toContain("procurement");
     });
 
-    test("tickets tab opens the support tickets page", async ({ page }) => {
-        await openNav(page, "Tiket");
-        const text = await activeTabText(page);
-        expect(text).toContain("tiket dukungan");
-        expect(text).toContain("buat ticket");
-    });
+    // NOTE: tickets tab removed — ticket feature was deleted from the app.
 
     test("system stats tab opens the reports page", async ({ page }) => {
         await openNav(page, "Statistik Sistem");
@@ -80,16 +70,16 @@ test.describe("application navigation", () => {
     });
 
     test("multiple tabs remain open and can be switched back", async ({ page }) => {
-        await openNav(page, "Proyek");
-        await openNav(page, "Tiket");
+        await openNav(page, "Pengadaan");
+        await openNav(page, "Perusahaan");
         // Both tabs should exist in the tab strip alongside the dashboard.
         const tabCount = await page.locator(".tab-item").count();
-        expect(tabCount).toBeGreaterThanOrEqual(3); // dashboard + proyek + tiket
+        expect(tabCount).toBeGreaterThanOrEqual(3); // dashboard + pengadaan + perusahaan
         await expect(page.locator(".tab-strip")).toBeVisible();
-        // Switch back to the projects tab and confirm its content renders.
-        await page.locator(".tab-item", { hasText: "Proyek" }).first().click();
+        // Switch back to the procurement tab and confirm its content renders.
+        await page.locator(".tab-item", { hasText: "Pengadaan" }).first().click();
         await page.waitForTimeout(500);
         const text = await activeTabText(page);
-        expect(text).toContain("proyek");
+        expect(text).toContain("procurement");
     });
 });

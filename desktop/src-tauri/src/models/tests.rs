@@ -215,6 +215,7 @@ fn test_sync_item_fields() {
     let item = SyncItem {
         id: 42, entity_type: "company".into(),
         action: "create".into(), payload: r#"{"name":"Test"}"#.into(),
+        idempotency_key: "uuid-1".into(), retry_count: 0, created_at: 0,
     };
     assert_eq!(item.id, 42);
     assert_eq!(item.entity_type, "company");
@@ -227,6 +228,7 @@ fn test_sync_item_empty_payload() {
     let item = SyncItem {
         id: 0, entity_type: "".into(),
         action: "".into(), payload: "".into(),
+        idempotency_key: "".into(), retry_count: 0, created_at: 0,
     };
     assert!(item.entity_type.is_empty());
     assert!(item.payload.is_empty());

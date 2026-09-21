@@ -92,6 +92,13 @@ pub fn run() {
             std::fs::create_dir_all(&app_dir).ok();
             let db_path = app_dir.join("civly.db").to_string_lossy().to_string();
             app.manage(AppState::new(&db_path));
+            // PRD Offline: crash-safe — reset `processing` items back to `pending`
+            {
+                let state = app.state::<AppState>();
+                let _ = state.db.requeue_processing_on_startup();
+                // FR-2: ensure local attachments dir exists
+                let _ = std::fs::create_dir_all(app_dir.join("attachments"));
+            }
 
             // Pre-warm caches in background
             let state = app.state::<AppState>();
@@ -124,6 +131,9 @@ pub fn run() {
             commands::system::get_device_fingerprint,
             commands::system::queue_offline_data,
             commands::system::flush_sync_queue,
+            commands::system::save_file_to_downloads,
+            commands::system::save_attachment_local,
+            commands::system::print_document_native,
             commands::notify::notify_desktop,
             commands::company::pop_sync_queue,
             commands::company::create_company,
@@ -145,6 +155,8 @@ pub fn run() {
             commands::procurement::save_procurement_sync,
             commands::sync::add_sync_history,
             commands::sync::list_sync_history,
+            commands::sync::mark_sync_synced,
+            commands::sync::mark_sync_failed,
             commands::sticky_note::create_sticky_note,
             commands::sticky_note::list_sticky_notes,
             commands::sticky_note::update_sticky_note,

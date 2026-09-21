@@ -28,7 +28,7 @@ const m = vi.hoisted(() => {
   const message = makeStore("");
   const isLoading = makeStore(false);
   const showModal = makeStore(true);
-  const selectedCompany = makeStore(null);
+  const selectedCompany = makeStore<null | { id: string; name: string }>(null);
   return {
     data, errors, status, message, isLoading, showModal, selectedCompany,
     updateField: vi.fn((field: string, value: string | number) => {
@@ -64,7 +64,7 @@ describe("CompanyModal", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
-    m.data.set({ name: "", code: "" });
+    m.data.set({ ...m.data.peek(), name: "", code: "" });
     m.message.set("");
     m.status.set("idle");
     m.isLoading.set(false);

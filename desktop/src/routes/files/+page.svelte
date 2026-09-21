@@ -1,38 +1,24 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
     import { onMount } from "svelte";
     import { fade, fly } from "svelte/transition";
     import { DynamicIcon, Button, Modal, Textarea } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
-    import { fetchProcurements } from "../../features/management/procurement/shared/services/procurement-repository.service";
-    import { fetchDocuments, uploadDocument, type ProcurementDocumentResult } from "../../features/management/procurement/shared/services/document.service";
-    import { getLocalPreference, saveLocalOnly } from "../../shared/utils/sync.util";
-    import { projectsState, type ProjectFile } from "$lib/stores/projects.svelte";
+    import type { ProjectFile } from "$lib/stores/projects.svelte";
     import { tabsState } from "$lib/stores/tabs.svelte";
     import DocViewer from "../../features/content/doc-viewer/Index.svelte";
+    import {
+        folders,
+        docsByFolder,
+        loading,
+        error,
+        load,
+        saveDocument,
+        type FolderDoc,
+    } from "./files.stores";
+    import { docLabel, fileExt } from "./files.utils";
 
-    interface Folder {
-        id: string;
-        name: string;
-        docCount: number;
-    }
-
-    interface LocalDoc {
-        id?: string;
-        name: string;
-        size?: string;
-        type?: string;
-        uploadedAt?: string;
-        notes?: string;
-        url?: string;
-    }
-
-    let folders = $state<Folder[]>([]);
-    let docsByFolder = $state<Record<string, (ProcurementDocumentResult & { notes?: string })[]>>({});
     let selectedId = $state<string>("all");
-    let loading = $state(true);
-    let error = $state("");
 
     // Upload Modal State
     let showUploadModal = $state(false);
@@ -48,151 +34,11 @@
 
     const visibleDocs = $derived(
         selectedId === "all"
-            ? Object.values(docsByFolder).flat()
-            : docsByFolder[selectedId] ?? []
+            ? Object.values($docsByFolder).flat()
+            : $docsByFolder[selectedId] ?? []
     );
 
-    // Guard against hanging network calls: if the backend is unreachable but
-    // the connection does not fail fast, the page would otherwise spin on the
-    // loading state forever. Time out and fall back to local data instead.
-    function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
-        return new Promise<T>((resolve, reject) => {
-            const t = setTimeout(() => reject(new Error(`Timed out waiting for ${label}`)), ms);
-            p.then((v) => { clearTimeout(t); resolve(v); })
-             .catch((e) => { clearTimeout(t); reject(e); });
-        });
-    }
-
-    async function load() {
-        loading = true;
-        error = "";
-        try {
-            const serverUrl = uiState.serverUrl || "http://127.0.0.1:8080/graphql";
-            const procs = await withTimeout(
-                fetchProcurements(serverUrl),
-                10000,
-                "fetchProcurements",
-            ).catch(() => []);
-
-            const folderMap: Record<string, (ProcurementDocumentResult & { notes?: string })[]> = {};
-            const initialFolders: Folder[] = procs.map((p) => ({ id: p.id, name: p.name, docCount: 0 }));
-
-            // Fetch documents per procurement in parallel, each with its own
-            // timeout, so one slow folder can never stall the whole page.
-            const docResults = await Promise.all(
-                procs.map(async (p) => {
-                    if (!serverUrl) return [p.id, []] as const;
-                    const docs = await withTimeout(
-                        fetchDocuments(serverUrl, p.id),
-                        8000,
-                        `fetchDocuments_${p.id}`,
-                    ).catch(() => [] as ProcurementDocumentResult[]);
-                    return [p.id, docs] as const;
-                }),
-            );
-            for (const [id, docs] of docResults) {
-                folderMap[id as string] = docs as ProcurementDocumentResult[];
-            }
-
-            // Offline / Local documents merge
-            for (const p of procs) {
-                const localFiles = await loadLocalDocs(p.id);
-                if (localFiles.length > 0) {
-                    folderMap[p.id] = mergeDocs(folderMap[p.id] || [], localFiles);
-                }
-            }
-
-            // Load standalone / Others documents
-            const othersDocs = await loadLocalDocs("others");
-            folderMap["others"] = othersDocs;
-
-            initialFolders.push({
-                id: "others",
-                name: "others",
-                docCount: othersDocs.length,
-            });
-
-            docsByFolder = folderMap;
-
-            // Update counts
-            folders = initialFolders.map((f) => ({
-                id: f.id,
-                name: f.id === "others" ? t('files.others') : f.name,
-                docCount: (folderMap[f.id] || []).length,
-            }));
-        } catch (err: any) {
-            error = err?.message || "Gagal memuat dokumen.";
-        } finally {
-            loading = false;
-        }
-    }
-
-    async function loadLocalDocs(procurementId: string): Promise<(ProcurementDocumentResult & { notes?: string })[]> {
-        // Prefer in-memory project files (already loaded by detail page)
-        const matched = projectsState.projects.find((p) => p.id === procurementId);
-        const memoryFiles: LocalDoc[] = (matched?.files || []).map((f) => ({
-            id: undefined,
-            name: f.name,
-            size: f.size,
-            type: f.type,
-            uploadedAt: f.uploadedAt,
-            notes: (f as any).notes,
-            url: f.url,
-        }));
-
-        // Also try persisted local preference
-        let stored: LocalDoc[] = [];
-        try {
-            const raw = await getLocalPreference(`docs_${procurementId}`);
-            if (raw) stored = JSON.parse(raw);
-        } catch {
-            stored = [];
-        }
-
-        const combined: LocalDoc[] = [...memoryFiles, ...stored];
-        const seen = new Set<string>();
-        return combined
-            .filter((f) => {
-                const key = f.name || f.id || "file";
-                if (seen.has(key)) return false;
-                seen.add(key);
-                return true;
-            })
-            .map((f) => ({
-                id: f.id || f.name || `local-${f.name}`,
-                procurementId,
-                url: f.url || "",
-                documentName: f.name,
-                fileSize: f.size ? parseSizeToBytes(f.size) : undefined,
-                notes: f.notes,
-                createdAt: f.uploadedAt,
-            }));
-    }
-
-    function parseSizeToBytes(size: string): number | undefined {
-        const m = size.trim().match(/^([\d.]+)\s*([A-Za-z]+)$/);
-        if (!m) return undefined;
-        const val = parseFloat(m[1]);
-        const unit = m[2].toLowerCase();
-        if (unit.includes("mb")) return val * 1024 * 1024;
-        if (unit.includes("kb")) return val * 1024;
-        if (unit.includes("gb")) return val * 1024 * 1024 * 1024;
-        return val;
-    }
-
-    function mergeDocs(
-        remote: ProcurementDocumentResult[],
-        local: (ProcurementDocumentResult & { notes?: string })[],
-    ): (ProcurementDocumentResult & { notes?: string })[] {
-        const byName = new Map(remote.map((d) => [docLabel(d), d]));
-        for (const l of local) {
-            const name = docLabel(l);
-            if (!byName.has(name)) byName.set(name, l);
-        }
-        return Array.from(byName.values());
-    }
-
-    function openDocument(doc: ProcurementDocumentResult & { notes?: string }) {
+    function openDocument(doc: FolderDoc) {
         const fileName = docLabel(doc);
         const ext = fileExt(fileName);
 
@@ -214,35 +60,12 @@
         activePreviewFolderId = "";
     }
 
-    function docLabel(doc: ProcurementDocumentResult): string {
-        return doc.documentName || (doc.url ? doc.url.split("/").pop() : "") || "Document";
-    }
-
-    function fileExt(name: string): string {
-        const parts = name.split(".");
-        return parts.length > 1 ? parts.pop()!.toUpperCase() : "DOC";
-    }
-
-    function isImageFile(name: string, url?: string): boolean {
-        const ext = fileExt(name).toLowerCase();
-        return ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"].includes(ext) || (url?.startsWith("data:image/") ?? false);
-    }
-
     function handleFileSelected(e: Event) {
         const target = e.target as HTMLInputElement;
         if (target.files && target.files.length > 0) {
             selectedFile = target.files[0];
             uploadError = "";
         }
-    }
-
-    function fileToBase64(file: File): Promise<string> {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-        });
     }
 
     async function handleSaveDocument() {
@@ -255,46 +78,12 @@
         uploadError = "";
 
         try {
-            // Read file data as base64 data URL so it can be previewed/downloaded offline anytime
-            let dataUrl = "";
-            try {
-                dataUrl = await fileToBase64(selectedFile);
-            } catch (e) {
-                dataUrl = "";
-            }
-
-            // Always persist to "others" folder
-            const targetFolderId = "others";
-            const existingRaw = await getLocalPreference(`docs_${targetFolderId}`);
-            let storedList: LocalDoc[] = [];
-            if (existingRaw) {
-                try {
-                    storedList = JSON.parse(existingRaw);
-                } catch {
-                    storedList = [];
-                }
-            }
-
-            const newDoc: LocalDoc = {
-                id: `doc-${Date.now()}`,
-                name: selectedFile.name,
-                size: `${(selectedFile.size / 1024).toFixed(1)} KB`,
-                type: fileExt(selectedFile.name),
-                uploadedAt: new Date().toISOString(),
-                notes: docNotes.trim() || undefined,
-                url: dataUrl,
-            };
-
-            storedList.unshift(newDoc);
-            await saveLocalOnly(`docs_${targetFolderId}`, JSON.stringify(storedList));
+            await saveDocument(selectedFile, docNotes);
 
             // Reset modal state
             showUploadModal = false;
             selectedFile = null;
             docNotes = "";
-
-            // Reload documents
-            await load();
         } catch (err: any) {
             uploadError = err?.message || "Gagal mengunggah dokumen.";
         } finally {
@@ -302,7 +91,7 @@
         }
     }
 
-    function downloadDoc(doc: ProcurementDocumentResult) {
+    function downloadDoc(doc: FolderDoc) {
         if (!doc.url) return;
         const a = document.createElement("a");
         a.href = doc.url;
@@ -345,24 +134,24 @@
             </div>
         </div>
 
-        {#if loading}
+        {#if $loading}
             <div class="flex flex-col items-center justify-center flex-1 text-(--text-dim) gap-3">
                 <div class={animations.pageSpinner}>
                     <DynamicIcon name="m-spin" size={20} />
                 </div>
                 <span class="text-[calc(12px*var(--text-scale))] font-semibold">{t('common.loading')}</span>
             </div>
-        {:else if error}
+        {:else if $error}
             <div class="flex flex-col items-center justify-center flex-1 text-(--text-dim) gap-3">
                 <DynamicIcon name="m-alert" size={32} />
-                <p class="text-[calc(14px*var(--text-scale))] font-bold">{error}</p>
+                <p class="text-[calc(14px*var(--text-scale))] font-bold">{$error}</p>
                 <button
                     onclick={load}
                     class="px-4 py-2 rounded-xl bg-(--accent) text-white text-[calc(12px*var(--text-scale))] font-extrabold border-none cursor-pointer hover:opacity-90"
                 >{t('files.retry')}</button>
             </div>
-        {:else if folders.length === 0 && visibleDocs.length === 0}
-            <!-- Empty state: no procurements and no documents yet -->
+        {:else if visibleDocs.length === 0}
+            <!-- Empty state: no documents yet (the 'others' folder always exists, so check docs) -->
             <div class="flex-1 flex flex-col items-center justify-center gap-4 text-center" transition:fly={{ y: 10, duration: 200 }}>
                 <div class="w-16 h-16 rounded-3xl bg-(--accent-dim) text-(--accent) flex items-center justify-center shadow-sm">
                     <DynamicIcon name="m-file" size={30} />
@@ -399,10 +188,10 @@
                         <span class="folder-name">{t('files.allDocuments')}</span>
                         <span class="folder-count">{visibleDocs.length}</span>
                     </button>
-                    {#if folders.length === 0}
+                    {#if $folders.length === 0}
                         <p class="text-[calc(12px*var(--text-scale))] font-bold text-(--text-dim) text-center py-6">{t('files.noFolders')}</p>
                     {:else}
-                        {#each folders as folder (folder.id)}
+                        {#each $folders as folder (folder.id)}
                             <button
                                 class="folder-item"
                                 class:active={selectedId === folder.id}
@@ -497,7 +286,9 @@
             <input
                 bind:this={fileInputRef}
                 type="file"
-                hidden
+                class="absolute h-px w-px opacity-0 overflow-hidden"
+                aria-hidden="true"
+                tabindex="-1"
                 onchange={handleFileSelected}
             />
             <div

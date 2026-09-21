@@ -107,6 +107,7 @@ export interface UpdateProcurementInput {
   officerPhone?: string;
   officerEmail?: string;
   notes?: string;
+  clientId?: string;
   companyId?: string;
 }
 

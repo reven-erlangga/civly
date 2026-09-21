@@ -5,17 +5,56 @@ import { formatGraphqlUrl } from "./format.util";
 import { lookupSyncMutation } from "./registry.util";
 import type { DocumentNode } from "graphql";
 
-function generateIdempotencyKey(entityType: string, action: string, payload: string): string {
-    // Generate a deterministic key from entity type + action + payload hash
-    // This ensures the same mutation with same data gets the same key
-    let hash = 0;
-    const str = `${entityType}:${action}:${payload}`;
-    for (let i = 0; i < str.length; i++) {
-        const char = str.charCodeAt(i);
-        hash = ((hash << 5) - hash) + char;
-        hash |= 0; // Convert to 32bit integer
+export interface SyncGate {
+    /** Subscription tier may sync online; Basic/unlicensed stays local-only. */
+    canSyncOnline(serverUrl: string): boolean;
+}
+
+export function defaultGate(): SyncGate {
+    return {
+        canSyncOnline: (serverUrl: string) => {
+            if (!serverUrl || typeof navigator === "undefined" || !navigator.onLine) return false;
+            if (typeof window === "undefined" || typeof localStorage === "undefined") return !!serverUrl;
+            // PRD Tier Gating: only `subscription` tier syncs; default Basic = local only.
+            const tier = localStorage.getItem("pref_license_tier");
+            if (!tier) return false;
+            return tier === "subscription";
+        },
+    };
+}
+
+export function generateIdempotencyKey(): string {
+    // PRD: UUID v4 persisten per mutasi. crypto.randomUUID when available.
+    try {
+        const c = (globalThis as any)?.crypto;
+        if (c?.randomUUID) return c.randomUUID();
+    } catch {}
+    // Fallback UUID v4
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+        const r = (Math.random() * 16) | 0;
+        const v = ch === "x" ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+    });
+}
+
+export function backoffMs(retryCount: number): number {
+    // Exponential retry, capped at 60s: 1s, 2s, 4s, ...
+    return Math.min(60_000, 1000 * 2 ** Math.max(0, retryCount));
+}
+
+async function refreshAuthToken(): Promise<boolean> {
+    // Best-effort refresh; resolved by app's activation service when present.
+    try {
+        await invoke("refresh_auth_token").catch(() => Promise.reject(new Error("no refresh command")));
+        return true;
+    } catch {
+        return false;
     }
-    return `civly-${entityType}-${action}-${Math.abs(hash).toString(36)}`;
+}
+
+function isTokenExpired(err: any): boolean {
+    const msg = String(err?.message ?? err ?? "");
+    return /TOKEN_EXPIRED|UNAUTHENTICATED|401|jwt expired/i.test(msg);
 }
 
 export async function syncMutation<TData = Record<string, any>>(
@@ -24,97 +63,139 @@ export async function syncMutation<TData = Record<string, any>>(
     entityType: string,
     action: string,
     serverUrl: string,
-): Promise<{ success: boolean; data?: TData; error?: string }> {
+    gate: SyncGate = defaultGate(),
+): Promise<{ success: boolean; data?: TData; error?: string; idempotencyKey?: string }> {
     const stringifiedPayload = JSON.stringify(variables);
-    const idempotencyKey = generateIdempotencyKey(entityType, action, stringifiedPayload);
+    const idempotencyKey = generateIdempotencyKey();
 
-    // Save to local queue FIRST — data always persisted locally before attempting sync
-    // This ensures data survives app restart even if sync fails
-    await invoke("queue_offline_data", { entityType, action, payload: stringifiedPayload }).catch(console.error);
+    // Local-first: persist to queue BEFORE any network attempt (<50ms path).
+    await invoke("queue_offline_data", { entityType, action, payload: stringifiedPayload, idempotencyKey }).catch(console.error);
 
-    // Try online sync if connected
-    if (serverUrl && typeof navigator !== "undefined" && navigator.onLine) {
+    if (!gate.canSyncOnline(serverUrl)) {
+        await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "pending", errorMessage: null }).catch(console.error);
+        return { success: true, idempotencyKey };
+    }
+
+    try {
+        let headers = await getDeviceHeaders();
+        headers["Idempotency-Key"] = idempotencyKey;
+
+        let graphqlUrl = formatGraphqlUrl(serverUrl);
+        let client = getApolloClient(graphqlUrl, headers);
+
         try {
-            let headers = await getDeviceHeaders();
-            headers["Idempotency-Key"] = idempotencyKey;
-
-            let graphqlUrl = formatGraphqlUrl(serverUrl);
-            let client = getApolloClient(graphqlUrl, headers);
-
-            try {
-                const result = await client.mutate<TData>({ mutation, variables, context: { headers } });
-                await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "success", errorMessage: null }).catch(console.error);
-                return { success: true, data: result.data };
-            } catch (err: any) {
-                // Sync failed — data already queued locally, leave for processSyncQueue retry
-                await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "failed", errorMessage: err.message || String(err) }).catch(console.error);
-                return { success: false, error: err instanceof Error ? err.message : String(err) };
+            const result = await client.mutate<TData>({ mutation, variables, context: { headers } });
+            await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "success", errorMessage: null }).catch(console.error);
+            return { success: true, data: result.data, idempotencyKey };
+        } catch (err: any) {
+            if (isTokenExpired(err)) {
+                const refreshed = await refreshAuthToken();
+                if (refreshed) {
+                    try {
+                        const retry = await client.mutate<TData>({ mutation, variables, context: { headers } });
+                        await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "success", errorMessage: null }).catch(console.error);
+                        return { success: true, data: retry.data, idempotencyKey };
+                    } catch (retryErr: any) {
+                        await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "failed", errorMessage: retryErr.message || String(retryErr) }).catch(console.error);
+                        return { success: false, error: String(retryErr?.message ?? retryErr), idempotencyKey };
+                    }
+                }
             }
-        } catch (err) {
-            // Error before Apollo call — data already queued locally
-            await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "failed", errorMessage: err instanceof Error ? err.message : String(err) }).catch(console.error);
-            return { success: false, error: err instanceof Error ? err.message : String(err) };
+            await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "failed", errorMessage: err.message || String(err) }).catch(console.error);
+            return { success: false, error: err instanceof Error ? err.message : String(err), idempotencyKey };
         }
+    } catch (err) {
+        await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "failed", errorMessage: err instanceof Error ? err.message : String(err) }).catch(console.error);
+        return { success: false, error: err instanceof Error ? err.message : String(err), idempotencyKey };
     }
-
-    // Offline — data already queued, mark as pending
-    await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "pending", errorMessage: null }).catch(console.error);
-    return { success: true };
 }
 
-export async function enqueueAndSync(entityType: string, action: string, payload: object, serverUrl: string) {
+export async function enqueueAndSync(
+    entityType: string,
+    action: string,
+    payload: object,
+    serverUrl: string,
+    gate: SyncGate = defaultGate(),
+) {
     const stringifiedPayload = JSON.stringify(payload);
-    
-    // Always save to local queue FIRST
-    await invoke("queue_offline_data", { entityType, action, payload: stringifiedPayload }).catch(console.error);
+    const idempotencyKey = generateIdempotencyKey();
+
+    await invoke("queue_offline_data", { entityType, action, payload: stringifiedPayload, idempotencyKey }).catch(console.error);
     await invoke("add_sync_history", { entityType, action, payload: stringifiedPayload, status: "pending", errorMessage: null }).catch(console.error);
-    
-    // Then try to sync if online
-    if (serverUrl && typeof navigator !== "undefined" && navigator.onLine) {
-        processSyncQueue(serverUrl).catch(() => {});
+
+    if (gate.canSyncOnline(serverUrl)) {
+        processSyncQueue(serverUrl, gate).catch(() => {});
     }
 }
 
-export async function processSyncQueue(serverUrl: string): Promise<void> {
-    if (!serverUrl || typeof navigator === "undefined" || !navigator.onLine) return;
+export async function processSyncQueue(serverUrl: string, gate: SyncGate = defaultGate()): Promise<void> {
+    if (!gate.canSyncOnline(serverUrl)) return;
 
     const headers = await getDeviceHeaders();
     const graphqlUrl = formatGraphqlUrl(serverUrl);
     const client = getApolloClient(graphqlUrl, headers);
 
     while (true) {
-        const item: { id: number; entity_type: string; action: string; payload: string } | null = await invoke("pop_sync_queue");
+        const item: { id: number; entity_type: string; action: string; payload: string; idempotency_key: string; retry_count: number } | null = await invoke("pop_sync_queue");
         if (!item) break;
 
         try {
             const mutation = lookupSyncMutation(item.entity_type, item.action);
-            if (!mutation) continue;
+            if (!mutation) {
+                // Unknown entity: drop to avoid poison queue, keep history.
+                await invoke("mark_sync_synced", { id: item.id }).catch(console.error);
+                continue;
+            }
 
-            // Generate idempotency key for queue-processed mutations
-            const idempotencyKey = generateIdempotencyKey(item.entity_type, item.action, item.payload);
-            const itemHeaders = { ...headers, "Idempotency-Key": idempotencyKey };
+            const key = item.idempotency_key || generateIdempotencyKey();
+            const itemHeaders = { ...headers, "Idempotency-Key": key };
+            const variables = JSON.parse(item.payload);
 
-            await client.mutate({ mutation, variables: JSON.parse(item.payload), context: { headers: itemHeaders } });
-            await markEntityStored(item.entity_type, item.payload);
+            await client.mutate({ mutation, variables, context: { headers: itemHeaders } });
+            await markEntityStored(item.entity_type, variables);
+            await invoke("mark_sync_synced", { id: item.id }).catch(console.error);
             await invoke("add_sync_history", { entityType: item.entity_type, action: item.action, payload: item.payload, status: "success", errorMessage: null }).catch(console.error);
         } catch (err: any) {
             console.error(`Sync failed for ${item.entity_type}:${item.action}`, err);
+            if (isTokenExpired(err)) {
+                const refreshed = await refreshAuthToken();
+                if (refreshed) continue; // retry same item (still `processing`) with new token
+                await invoke("mark_sync_failed", { id: item.id, errorMessage: "TOKEN_EXPIRED" }).catch(console.error);
+                break; // hold queue until token refreshed
+            }
+            await invoke("mark_sync_failed", { id: item.id, errorMessage: err.message || String(err) }).catch(console.error);
             await invoke("add_sync_history", { entityType: item.entity_type, action: item.action, payload: item.payload, status: "failed", errorMessage: err.message || String(err) }).catch(console.error);
-            await invoke("queue_offline_data", { entityType: item.entity_type, action: item.action, payload: item.payload });
+            // Flaky network: stop drain; next `online` event resumes with same key (idempotent).
             break;
         }
     }
 }
 
-export function startSyncListener(getServerUrl: () => string) {
+export function startSyncListener(getServerUrl: () => string, gate: SyncGate = defaultGate()) {
     if (typeof window === "undefined") return;
-    window.addEventListener("online", () => { processSyncQueue(getServerUrl()); });
+    window.addEventListener("online", () => { processSyncQueue(getServerUrl(), gate); });
 }
 
-async function markEntityStored(entityType: string, payload: string) {
+/** FR-2: simpan file offline ke $APP_DATA/attachments, kembalikan path lokal + queue pending_upload. */
+export async function saveAttachmentOffline(
+    fileName: string,
+    base64Content?: string,
+    textContent?: string,
+): Promise<{ path: string; idempotencyKey: string }> {
+    const path = await invoke<string>("save_attachment_local", { fileName, base64Content: base64Content ?? null, textContent: textContent ?? null });
+    const idempotencyKey = generateIdempotencyKey();
+    await invoke("queue_offline_data", {
+        entityType: "attachment",
+        action: "upload",
+        payload: JSON.stringify({ fileName, localPath: path, pending_upload: true }),
+        idempotencyKey,
+    }).catch(console.error);
+    return { path, idempotencyKey };
+}
+
+async function markEntityStored(entityType: string, variables: Record<string, any>) {
     try {
-        const data = JSON.parse(payload);
-        const id = data.id || data.input?.id || data.company_id || data.ticketId;
+        const id = variables.id || variables.input?.id || variables.company_id || variables.ticketId;
         if (!id) return;
         switch (entityType) {
             case "company":

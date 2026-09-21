@@ -63,7 +63,7 @@ describe("ProcurementModal", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
-    m.data.set({ name: "", budget: 0, officerName: "", officerTitle: "", description: "" });
+    m.data.set({ ...m.data.peek(), name: "", budget: 0, officerName: "", officerTitle: "", description: "" });
     m.step.set(0);
     m.message.set("");
     m.status.set("idle");

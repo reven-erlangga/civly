@@ -87,8 +87,8 @@ fn test_preference_commands_work() {
 #[test]
 fn test_sync_commands_work() {
     let db = Arc::new(LocalDb::open(":memory:"));
-    db.enqueue_sync("company", "create", "{}").unwrap();
-    db.enqueue_sync("procurement", "update", "{}").unwrap();
+    db.enqueue_sync("company", "create", "{}", None).unwrap();
+    db.enqueue_sync("procurement", "update", "{}", None).unwrap();
 
     let history = db.drain_sync_queue().unwrap();
     assert_eq!(history.len(), 2);

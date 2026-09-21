@@ -6,4 +6,7 @@ pub struct SyncItem {
     pub entity_type: String,
     pub action: String,
     pub payload: String,
+    pub idempotency_key: String,
+    pub retry_count: i64,
+    pub created_at: i64,
 }

@@ -17,6 +17,22 @@ pub fn add_sync_history(
 }
 
 #[tauri::command]
+pub fn mark_sync_synced(
+    state: State<'_, AppState>,
+    id: i64,
+) -> Result<(), CommandError> {
+    state.db.mark_sync_synced(id)
+}
+
+#[tauri::command]
+pub fn mark_sync_failed(
+    state: State<'_, AppState>,
+    id: i64,
+    error_message: String,
+) -> Result<(), CommandError> {
+    state.db.mark_sync_failed(id, &error_message)
+}
+#[tauri::command]
 pub fn list_sync_history(
     state: State<'_, AppState>,
     page: u32,

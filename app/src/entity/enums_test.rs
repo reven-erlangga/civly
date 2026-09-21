@@ -6,8 +6,6 @@ use crate::entity::enums::{
 };
 use crate::features::procurement::types::ProcurementPriority as PP;
 use crate::features::procurement::types::ProcurementStatus as PS;
-use crate::features::ticket::types::TicketPriority as TP;
-use crate::features::ticket::types::TicketStatus as TS;
 
 #[test]
 fn test_contact_type_display() {
@@ -17,27 +15,20 @@ fn test_contact_type_display() {
 }
 
 #[test]
-fn test_ticket_status_display_and_from() {
+fn test_ticket_status_display() {
+    // NOTE: features::ticket was removed; only entity Display is covered here.
     assert_eq!(TicketStatusEnum::Open.to_string(), "open");
     assert_eq!(TicketStatusEnum::InProgress.to_string(), "in_progress");
     assert_eq!(TicketStatusEnum::Resolved.to_string(), "resolved");
     assert_eq!(TicketStatusEnum::Closed.to_string(), "closed");
-
-    assert_eq!(TicketStatusEnum::from(TS::Open), TicketStatusEnum::Open);
-    assert_eq!(TicketStatusEnum::from(TS::InProgress), TicketStatusEnum::InProgress);
-    assert_eq!(TicketStatusEnum::from(TS::Resolved), TicketStatusEnum::Resolved);
-    assert_eq!(TicketStatusEnum::from(TS::Closed), TicketStatusEnum::Closed);
 }
 
 #[test]
-fn test_ticket_priority_display_and_from() {
+fn test_ticket_priority_display() {
     assert_eq!(TicketPriorityEnum::Low.to_string(), "low");
     assert_eq!(TicketPriorityEnum::Medium.to_string(), "medium");
     assert_eq!(TicketPriorityEnum::High.to_string(), "high");
     assert_eq!(TicketPriorityEnum::Critical.to_string(), "critical");
-
-    assert_eq!(TicketPriorityEnum::from(TP::Low), TicketPriorityEnum::Low);
-    assert_eq!(TicketPriorityEnum::from(TP::Critical), TicketPriorityEnum::Critical);
 }
 
 #[test]

@@ -29,7 +29,11 @@ impl LocalDb {
                 entity_type TEXT NOT NULL,
                 action TEXT NOT NULL,
                 payload TEXT NOT NULL,
-                created_at TEXT DEFAULT (datetime('now'))
+                idempotency_key TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'pending',
+                retry_count INTEGER NOT NULL DEFAULT 0,
+                error_message TEXT DEFAULT NULL,
+                created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
             );
 
             CREATE TABLE IF NOT EXISTS companies (
@@ -151,6 +155,27 @@ impl LocalDb {
                 .expect("Migration failed");
         // ponytail: add is_store column for existing databases, ignore if already exists
         let _ = conn.execute_batch("ALTER TABLE companies ADD COLUMN is_store INTEGER DEFAULT 0;");
+        // PRD Offline-First: backfill sync_queue columns on existing DBs
+        let _ = conn.execute_batch("ALTER TABLE sync_queue ADD COLUMN idempotency_key TEXT NOT NULL DEFAULT '';");
+        let _ = conn.execute_batch("ALTER TABLE sync_queue ADD COLUMN status TEXT NOT NULL DEFAULT 'pending';");
+        let _ = conn.execute_batch("ALTER TABLE sync_queue ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0;");
+        let _ = conn.execute_batch("ALTER TABLE sync_queue ADD COLUMN error_message TEXT DEFAULT NULL;");
+        // Backfill missing idempotency keys for legacy rows (best-effort, unique)
+        let _ = conn.execute_batch(
+            "UPDATE sync_queue SET idempotency_key = 'legacy-' || id WHERE idempotency_key = '';",
+        );
+        let _ = conn.execute_batch(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_queue_idempotency ON sync_queue(idempotency_key);",
+        );
+        // PRD Offline-First: standard sync columns on entity tables
+        for table in ["companies", "procurements", "sticky_notes", "events"] {
+            let _ = conn.execute_batch(&format!(
+                "ALTER TABLE {table} ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'pending';"
+            ));
+            let _ = conn.execute_batch(&format!(
+                "ALTER TABLE {table} ADD COLUMN deleted_at INTEGER DEFAULT NULL;"
+            ));
+        }
         // Defensive migration: ensure all companies columns exist (older local DBs may lack them)
         let company_cols: &[&str] = &[
             "code TEXT DEFAULT ''",
@@ -211,57 +236,94 @@ impl LocalDb {
         entity_type: &str,
         action: &str,
         payload: &str,
-    ) -> Result<(), CommandError> {
+        idempotency_key: Option<&str>,
+    ) -> Result<String, CommandError> {
+        let key = match idempotency_key {
+            Some(k) if !k.is_empty() => k.to_string(),
+            _ => uuid::Uuid::new_v4().to_string(),
+        };
         let conn = self.conn.lock()?;
         conn.execute(
-            "INSERT INTO sync_queue (entity_type, action, payload) VALUES (?1, ?2, ?3)",
-            rusqlite::params![entity_type, action, payload],
+            "INSERT INTO sync_queue (entity_type, action, payload, idempotency_key, status, retry_count, created_at)
+             VALUES (?1, ?2, ?3, ?4, 'pending', 0, strftime('%s','now'))
+             ON CONFLICT(idempotency_key) DO NOTHING",
+            rusqlite::params![entity_type, action, payload, key],
         )?;
-        Ok(())
+        Ok(key)
+    }
+
+    fn sync_item_from_row(row: &rusqlite::Row) -> Result<SyncItem, rusqlite::Error> {
+        // Tolerate legacy DBs where created_at is TEXT (datetime) instead of INTEGER epoch.
+        let created_at: i64 = match row.get::<_, rusqlite::types::Value>(6)? {
+            rusqlite::types::Value::Integer(v) => v,
+            rusqlite::types::Value::Text(s) => s.parse::<i64>().unwrap_or(0),
+            rusqlite::types::Value::Real(v) => v as i64,
+            _ => 0,
+        };
+        Ok(SyncItem {
+            id: row.get(0)?,
+            entity_type: row.get(1)?,
+            action: row.get(2)?,
+            payload: row.get(3)?,
+            idempotency_key: row.get(4)?,
+            retry_count: row.get(5)?,
+            created_at,
+        })
     }
 
     pub fn drain_sync_queue(&self) -> Result<Vec<SyncItem>, CommandError> {
         let conn = self.conn.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, entity_type, action, payload FROM sync_queue ORDER BY id",
+            "SELECT id, entity_type, action, payload, idempotency_key, retry_count, created_at FROM sync_queue ORDER BY created_at ASC, id ASC",
         )?;
         let items: Vec<SyncItem> = stmt
-            .query_map([], |row| {
-                Ok(SyncItem {
-                    id: row.get(0)?,
-                    entity_type: row.get(1)?,
-                    action: row.get(2)?,
-                    payload: row.get(3)?,
-                })
-            })?
+            .query_map([], Self::sync_item_from_row)?
             .filter_map(|r| r.ok())
             .collect();
         conn.execute("DELETE FROM sync_queue", [])?;
         Ok(items)
     }
 
+    /// Pop next pending item FIFO and mark it `processing` (no data loss on crash).
     pub fn pop_sync_queue(&self) -> Result<Option<SyncItem>, CommandError> {
         let conn = self.conn.lock()?;
         let tx = conn.unchecked_transaction()?;
         let item = {
             let mut stmt = tx.prepare(
-                "SELECT id, entity_type, action, payload FROM sync_queue ORDER BY id LIMIT 1"
+                "SELECT id, entity_type, action, payload, idempotency_key, retry_count, created_at FROM sync_queue WHERE status IN ('pending','failed') ORDER BY created_at ASC, id ASC LIMIT 1"
             )?;
-            let item = stmt.query_row([], |row| {
-                Ok(SyncItem {
-                    id: row.get(0)?,
-                    entity_type: row.get(1)?,
-                    action: row.get(2)?,
-                    payload: row.get(3)?,
-                })
-            }).ok();
+            let item = stmt.query_row([], Self::sync_item_from_row).ok();
             if let Some(ref item) = item {
-                tx.execute("DELETE FROM sync_queue WHERE id = ?1", [item.id])?;
+                tx.execute("UPDATE sync_queue SET status = 'processing' WHERE id = ?1", [item.id])?;
             }
             item
         };
         tx.commit()?;
         Ok(item)
+    }
+
+    pub fn mark_sync_synced(&self, id: i64) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute("DELETE FROM sync_queue WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn mark_sync_failed(&self, id: i64, error: &str) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE sync_queue SET status = 'failed', retry_count = retry_count + 1, error_message = ?2 WHERE id = ?1",
+            rusqlite::params![id, error],
+        )?;
+        Ok(())
+    }
+
+    pub fn requeue_processing_on_startup(&self) -> Result<(), CommandError> {
+        let conn = self.conn.lock()?;
+        conn.execute(
+            "UPDATE sync_queue SET status = 'pending' WHERE status = 'processing'",
+            [],
+        )?;
+        Ok(())
     }
 
     pub fn set_preference(&self, key: &str, value: &str) -> Result<(), CommandError> {

@@ -281,6 +281,23 @@ pub async fn create_test_client(state: &AppState, client_type_id: uuid::Uuid) ->
     client.id
 }
 
+/// Fetch a test AppState or SKIP the calling test when infra is down.
+///
+/// The desktop app runs backend-less, so every DB-backed test must degrade to
+/// SKIP (not FAIL) when Postgres/Redis/Mongo are unreachable.
+#[macro_export]
+macro_rules! require_test_state {
+    () => {{
+        match crate::test_helpers::get_test_state().await {
+            Some(s) => s,
+            None => {
+                eprintln!("SKIP: infra down, desktop runs backend-less");
+                return;
+            }
+        }
+    }};
+}
+
 /// Clean up test data by truncating all tables.
 pub async fn cleanup_tables(state: &AppState) {
     let tables = [

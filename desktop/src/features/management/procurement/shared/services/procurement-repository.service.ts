@@ -143,6 +143,7 @@ export async function updateProcurementLocal(id: string, input: UpdateProcuremen
     if (input.officerPhone !== undefined) payload.officerPhone = input.officerPhone;
     if (input.officerEmail !== undefined) payload.officerEmail = input.officerEmail;
     if (input.notes !== undefined) payload.notes = input.notes;
+    if (input.clientId !== undefined) payload.clientId = input.clientId;
     await invoke("update_procurement", { id, payload });
   } catch (e) {
     console.warn("updateProcurementLocal failed:", e);
