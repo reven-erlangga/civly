@@ -9,17 +9,19 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: pnpm/action-setup@v4
         with:
           version: 10
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -41,10 +43,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: "Civly ${{ github.ref_name }}"
+          tagName: civly-v1-__VERSION__
+          releaseName: "Civly __VERSION__"
           releaseDraft: true
-          includeUpdaterJson: false
+          releaseCommitish: ${{ github.sha }}
 
       - uses: actions/upload-artifact@v4
         with:
