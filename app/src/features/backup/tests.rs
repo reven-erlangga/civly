@@ -237,7 +237,7 @@ mod tests {
         let dump = serde_json::json!({
             "contacts": [], "identifiers": [], "companies": [], "officers": [],
             "assets": [], "events": [], "documents": [], "activities": [],
-            "procurements": [], "tickets": [], "banners": [], "banner_views": []
+            "procurements": [], "banners": [], "banner_views": []
         });
 
         // Spin up a mock server serving the dump as the remote backup file.
@@ -282,5 +282,56 @@ mod tests {
         handle.abort();
         cleanup_tables(&state).await;
         eprintln!("PASS: test_backup_restore_from_remote_url");
+    }
+
+    #[tokio::test]
+    async fn test_background_worker_runs_repeatedly_on_interval() {
+        let Some(state) = get_test_state().await else {
+            eprintln!("SKIP: no DB/Redis connection available");
+            return;
+        };
+        run_test_migrations(&state).await;
+        cleanup_tables(&state).await;
+
+        let count_before = count_backups(&state).await;
+
+        // The 12h default is unusable in tests — inject a short interval and
+        // expect several automatic backup runs. Poll with a generous deadline:
+        // under a parallel test run each backup may take a while.
+        BackupService::start_background_worker_with_interval(
+            state.clone(),
+            rocket::tokio::time::Duration::from_millis(20),
+        );
+        let deadline = tokio::time::Instant::now() + tokio::time::Duration::from_secs(10);
+        let mut count_after = count_before;
+        while tokio::time::Instant::now() < deadline {
+            tokio::time::sleep(rocket::tokio::time::Duration::from_millis(100)).await;
+            count_after = count_backups(&state).await;
+            if count_after >= count_before + 2 {
+                break;
+            }
+        }
+
+        assert!(
+            count_after >= count_before + 2,
+            "worker should run repeatedly: before={} after={}",
+            count_before,
+            count_after
+        );
+        cleanup_tables(&state).await;
+        eprintln!("PASS: test_background_worker_runs_repeatedly_on_interval");
+    }
+
+    async fn count_backups(state: &crate::AppState) -> i64 {
+        use sea_orm::*;
+        let backend = state.db.get_database_backend();
+        let stmt = Statement::from_string(backend, "SELECT COUNT(*) AS n FROM backups");
+        let row = state
+            .db
+            .query_one(stmt)
+            .await
+            .expect("count query")
+            .expect("count row");
+        row.try_get_by_index::<i64>(0).expect("count value")
     }
 }

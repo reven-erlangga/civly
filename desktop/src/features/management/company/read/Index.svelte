@@ -146,7 +146,7 @@
                                                     />
                                                 {:else}
                                                     <div class="w-8 h-8 rounded-lg bg-[var(--accent-dim)] text-[var(--accent)] font-black text-[calc(12px*var(--text-scale))] flex items-center justify-center shrink-0 uppercase">
-                                                        {company.code ? company.code.slice(0, 2) : company.name.slice(0, 2)}
+                                                        {(company.code || company.name || "--").slice(0, 2)}
                                                     </div>
                                                 {/if}
                                                 <span class="font-extrabold group-hover:text-[var(--accent)] transition-colors">{company.name}</span>

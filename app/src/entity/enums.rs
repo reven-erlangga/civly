@@ -12,34 +12,6 @@ pub enum ContactTypeEnum {
     Fax,
 }
 
-/// PG enum `ticket_status` (open | in_progress | resolved | closed).
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Copy, serde::Serialize, serde::Deserialize)]
-#[sea_orm(rs_type = "String", db_type = "Enum", enum_name = "ticket_status")]
-pub enum TicketStatusEnum {
-    #[sea_orm(string_value = "open")]
-    Open,
-    #[sea_orm(string_value = "in_progress")]
-    InProgress,
-    #[sea_orm(string_value = "resolved")]
-    Resolved,
-    #[sea_orm(string_value = "closed")]
-    Closed,
-}
-
-/// PG enum `ticket_priority` (low | medium | high | critical).
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Copy, serde::Serialize, serde::Deserialize)]
-#[sea_orm(rs_type = "String", db_type = "Enum", enum_name = "ticket_priority")]
-pub enum TicketPriorityEnum {
-    #[sea_orm(string_value = "low")]
-    Low,
-    #[sea_orm(string_value = "medium")]
-    Medium,
-    #[sea_orm(string_value = "high")]
-    High,
-    #[sea_orm(string_value = "critical")]
-    Critical,
-}
-
 /// PG enum `procurement_status` (draft | active | completed | cancelled).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Copy, serde::Serialize, serde::Deserialize)]
 #[sea_orm(rs_type = "String", db_type = "Enum", enum_name = "procurement_status")]
@@ -152,26 +124,3 @@ impl std::fmt::Display for ContactTypeEnum {
     }
 }
 
-impl std::fmt::Display for TicketStatusEnum {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self {
-            TicketStatusEnum::Open => "open",
-            TicketStatusEnum::InProgress => "in_progress",
-            TicketStatusEnum::Resolved => "resolved",
-            TicketStatusEnum::Closed => "closed",
-        };
-        write!(f, "{}", s)
-    }
-}
-
-impl std::fmt::Display for TicketPriorityEnum {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self {
-            TicketPriorityEnum::Low => "low",
-            TicketPriorityEnum::Medium => "medium",
-            TicketPriorityEnum::High => "high",
-            TicketPriorityEnum::Critical => "critical",
-        };
-        write!(f, "{}", s)
-    }
-}

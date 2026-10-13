@@ -22,7 +22,10 @@
     import { ServerConfigModal } from "$lib/components/organisms";
     import { DragOverlay, ConfirmDialog } from "$lib/components/molecules";
     import SetupWizardFeature from "../features/core/setup-wizard/Index.svelte";
-    import { setupWizardStore, isSetupWizardDone } from "../features/core/setup-wizard/stores/setup-wizard.stores";
+    import {
+        setupWizardStore,
+        isSetupWizardDone,
+    } from "../features/core/setup-wizard/stores/setup-wizard.stores";
 
     // Hooks
     import { useDeepLink } from "$lib/hooks/useDeepLink.svelte";
@@ -35,7 +38,47 @@
     // Sidebar + window width state
     let isSidebarCollapsed = $state(false);
     let showSplash = $state(true);
+    let splashDone = $state(false);
+    // Reactive counterpart of `isSetupWizardDone()`, which reads localStorage
+    // and therefore cannot drive a `$derived` on its own.
+    let wizardFinished = $state(false);
+    let onboardingDone = $state(false);
     let windowWidth = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
+
+    // Boot sequence: splash runs the real init work, then first-run onboarding
+    // (language wizard → permission gate) happens on its own screen. The main
+    // shell is only mounted once both are done, so the user never sees the
+    // dashboard behind an unfinished setup step.
+    const needsWizard = $derived(splashDone && !wizardFinished);
+    const needsPermissionGate = $derived(
+        splashDone && wizardFinished && uiState.showPermissionGate
+    );
+
+    /** The app is only interactive once splash + onboarding are behind us. */
+    const appReady = $derived(splashDone && onboardingDone);
+
+    // Open the wizard as soon as the splash is out of the way. `visible` is
+    // what makes `SetupWizardFeature` mount, so this has to happen here rather
+    // than in the splash callback. `isSetupWizardDone()` reads localStorage and
+    // is therefore non-reactive — this only fires on the `splashDone` edge.
+    $effect(() => {
+        if (!splashDone) return;
+        if (isSetupWizardDone()) {
+            wizardFinished = true;
+            return;
+        }
+        setupWizardStore.open();
+    });
+
+    // Once the splash has finished and there is nothing left to ask, onboarding
+    // is effectively complete — release the shell. The wizard and the gate
+    // announce their own completion via `onFinish` / `onDone`.
+    $effect(() => {
+        if (!splashDone) return;
+        if (!wizardFinished) return;
+        if (uiState.showPermissionGate) return;
+        onboardingDone = true;
+    });
 
     // Auto-collapse sidebar on narrow windows, auto-expand on wide
     $effect(() => {
@@ -107,22 +150,31 @@
 />
 
 {#if showSplash}
-    <SplashScreen onComplete={() => { showSplash = false; if (!isSetupWizardDone()) setupWizardStore.open(); }} />
+    <SplashScreen onComplete={() => { showSplash = false; splashDone = true; }} />
 {/if}
 
+{#if needsWizard}
+    <!-- Only marks the wizard step done. The shell is released by the effect
+         below, which waits until the permission gate is resolved too. -->
+    <SetupWizardFeature onFinish={() => (wizardFinished = true)} />
+{:else if needsPermissionGate}
+    <PermissionGateModal onDone={() => (onboardingDone = true)} />
+{/if}
+
+{#if appReady}
 <!-- Root shell -->
 <div
     class="app-shell font-size-{uiState.fontSize} flex h-screen w-screen overflow-hidden relative layout-{uiState.layout}"
     data-theme={themeState.theme}
 >
     <!-- Global overlays -->
-    <PermissionGateModal />
     <ServerConfigModal />
     <SearchFeature />
     <DropZone />
     <DragOverlay />
     <GlobalContextMenu />
     <ConfirmDialog />
+    <!-- Re-openable later from Preferences; not part of the boot sequence. -->
     <SetupWizardFeature />
 
     <!-- Sidebar -->
@@ -136,10 +188,12 @@
     </div>
 </div>
 
-{#if children}
-    <div style="display: none;">
-        {@render children()}
-    </div>
+    <!-- Route pages render hidden; the tab system decides what is visible. -->
+    {#if children}
+        <div style="display: none;">
+            {@render children()}
+        </div>
+    {/if}
 {/if}
 
 <style>

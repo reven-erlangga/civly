@@ -30,7 +30,6 @@ import { trashStore } from "../../stores/trash.stores";
 
 const items = [
   { id: "t1", name: "Dokumen Lama", type: "procurement", deletedAt: "2026-08-01T00:00:00Z" },
-  { id: "t2", name: "Ticket", type: "ticket", deletedAt: "2026-08-02T00:00:00Z" },
 ];
 
 describe("TrashList", () => {
@@ -48,7 +47,6 @@ describe("TrashList", () => {
     await tick();
     expect(mockFetchTrashItems).toHaveBeenCalled();
     expect(screen.getByText("Dokumen Lama")).toBeTruthy();
-    expect(screen.getByText("Ticket")).toBeTruthy();
   });
 
   it("renders empty state when no items", async () => {

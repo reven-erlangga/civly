@@ -21,8 +21,11 @@ export const isCreating = derived(state, (s) => s.isCreating);
 export async function createQuickNote(customId: string): Promise<string> {
     const color = randomStickyColor();
     state.set({ isCreating: true });
-    await createStickyNoteStore().createNoteAndSync(color, customId);
-    state.set({ ...initialState });
+    try {
+        await createStickyNoteStore().createNoteAndSync(color, customId);
+    } finally {
+        state.set({ ...initialState });
+    }
     return color;
 }
 

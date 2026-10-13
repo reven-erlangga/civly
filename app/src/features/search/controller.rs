@@ -8,7 +8,7 @@ pub struct SearchQuery;
 
 #[Object]
 impl SearchQuery {
-    /// Global smart search across companies, tickets, and events.
+    /// Global smart search across companies and events.
     /// Min query length: 2 characters.
     async fn smart_search(
         &self,

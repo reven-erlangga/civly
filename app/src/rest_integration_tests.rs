@@ -1,7 +1,7 @@
 //! Rocket REST endpoint integration tests.
 //!
 //! These build the full Rocket app with a per-test DB and hit the REST API
-//! via Rocket's local client, covering the REST controllers (ticket, banner).
+//! via Rocket's local client, covering the REST controllers (banner, upload, updater).
 
 use crate::test_helpers::*;
 use rocket::local::blocking::Client;
@@ -10,7 +10,6 @@ fn make_client(state: crate::AppState) -> Client {
     Client::tracked(crate::build_rocket(state)).expect("failed to build rocket client")
 }
 
-// NOTE: test_ticket_rest_crud removed — features::ticket was deleted from the backend.
 
 #[test]
 fn test_health_endpoint() {

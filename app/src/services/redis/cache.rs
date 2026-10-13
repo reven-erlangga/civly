@@ -123,8 +123,8 @@ impl CacheClient {
     ///
     /// # Example
     /// ```ignore
-    /// let key = CacheClient::key_for_query("ticket", &[("status", "open"), ("page", "1")]);
-    /// // Returns: "ticket:list:status=open,page=1"
+    /// let key = CacheClient::key_for_query("company", &[("status", "active"), ("page", "1")]);
+    /// // Returns: "company:list:status=active,page=1"
     /// ```
     pub fn key_for_query(entity: &str, params: &[(&str, &str)]) -> String {
         if params.is_empty() {
@@ -152,8 +152,8 @@ impl CacheClient {
     ///
     /// # Example
     /// ```ignore
-    /// let tickets = state.cache.get_or_set("ticket:list:all", 60, async {
-    ///     TicketService::find_all(&state.db_pool).await
+    /// let companies = state.cache.get_or_set("company:list:all", 60, async {
+    ///     CompanyService::find_all(&state.db_pool).await
     /// }).await?;
     /// ```
     pub async fn get_or_set<T, F, Fut>(
@@ -187,7 +187,7 @@ impl CacheClient {
     ///
     /// # Example
     /// ```ignore
-    /// state.cache.invalidate("ticket").await;
+    /// state.cache.invalidate("company").await;
     /// ```
     pub async fn invalidate(&self, entity: &str) {
         let _ = self.delete_pattern(&format!("{}:*", entity)).await;

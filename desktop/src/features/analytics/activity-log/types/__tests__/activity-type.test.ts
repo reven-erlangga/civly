@@ -142,9 +142,9 @@ describe("Activity type-level checks", () => {
     const activity: Activity = {
       id: "act-4",
       entityId: "ent-4",
-      entityType: "ticket",
+      entityType: "event",
       action: "assign",
-      description: "Assigned ticket",
+      description: "Assigned event",
       createdAt: "2026-01-04T00:00:00Z",
     };
     expect(activity.procurementId).toBeUndefined();

@@ -8,7 +8,8 @@ import { defineConfig } from "@playwright/test";
  * a backend; a local backend (Rocket) is optional.
  */
 export default defineConfig({
-    testDir: "./e2e",
+    testDir: "./tests/e2e",
+    testMatch: "**/*.spec.ts",
     fullyParallel: true,
     timeout: 30_000,
     expect: { timeout: 5_000 },
@@ -20,6 +21,7 @@ export default defineConfig({
         // will hit ERR_CONNECTION_REFUSED.
         baseURL: process.env.E2E_BASE_URL || "http://localhost:1420",
         trace: "on-first-retry",
+        video: (process.env.VIDEO as any) || (process.env.RECORD_VIDEO ? "on" : "off"),
     },
     webServer: {
         command: "pnpm dev -- --host 127.0.0.1",

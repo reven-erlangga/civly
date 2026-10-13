@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeAll, afterAll, describe, it, expect, vi, beforeEach } from "vitest";
 import {
   fetchCompanies,
   fetchCompanyById,
@@ -47,6 +47,16 @@ vi.mock("@shared/utils/sync.util", () => ({
 }));
 
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
+
+// The service routes to a localStorage fallback when Tauri IPC is absent.
+// These tests exercise the Tauri path (mocked invoke), so mark the runtime as
+// Tauri for the whole file.
+beforeAll(() => {
+  (window as any).__TAURI_INTERNALS__ = { transformCallback: () => {} };
+});
+afterAll(() => {
+  delete (window as any).__TAURI_INTERNALS__;
+});
 
 describe("fetchCompanies", () => {
   beforeEach(() => {
@@ -236,10 +246,10 @@ describe("createCompany", () => {
     expect(deleteCall).toBeUndefined();
   });
 
-  it("throws when the local save fails", async () => {
+  it("throws when the local save fails, including the cause", async () => {
     mockInvoke.mockRejectedValue(new Error("local db down"));
     await expect(createCompany("", { name: "New Corp" })).rejects.toThrow(
-      "Gagal menyimpan perusahaan ke penyimpanan lokal.",
+      "Gagal menyimpan ke penyimpanan lokal: local db down",
     );
   });
 });

@@ -45,9 +45,9 @@
         // Open in the existing DocViewer feature view
         activePreviewFile = {
             name: fileName,
-            size: doc.fileSize ? `${(doc.fileSize / 1024).toFixed(1)} KB` : undefined,
+            size: doc.fileSize ? `${(doc.fileSize / 1024).toFixed(1)} KB` : "",
             type: ext,
-            uploadedAt: doc.createdAt ? new Date(doc.createdAt).toLocaleDateString("id-ID") : undefined,
+            uploadedAt: doc.createdAt ? new Date(doc.createdAt).toLocaleDateString("id-ID") : "",
             url: doc.url || undefined,
             content: doc.url || undefined,
             ocrText: doc.notes || undefined,

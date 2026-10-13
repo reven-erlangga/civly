@@ -5,6 +5,7 @@ import {
   enqueueAndSync,
   registerSyncMutation,
 } from "@shared/utils/sync.util";
+import { generateIdempotencyKey } from "@shared/utils/sync/queue.util";
 import { PROCUREMENT_DOCUMENTS_QUERY } from "../../read/graphql/procurement-documents.graphql";
 import { DELETE_PROCUREMENT_DOCUMENT_MUTATION } from "../../remove/graphql/delete-procurement-document.graphql";
 
@@ -56,6 +57,7 @@ export async function uploadDocument(
   serverUrl: string,
   procurementId: string,
   file: File,
+  idempotencyKey: string = generateIdempotencyKey(),
 ): Promise<UploadResult | null> {
   const baseUrl = serverUrl.replace(/\/graphql\/?$/, "").replace(/\/+$/, "");
   const url = `${baseUrl}${REST_UPLOAD_PATH}`;
@@ -65,7 +67,13 @@ export async function uploadDocument(
   formData.append("file", file);
 
   try {
-    const resp = await fetch(url, { method: "POST", body: formData });
+    // Idempotency-Key lets /api/upload dedup retries (network flake, user
+    // re-click) so a retry never creates a duplicate document.
+    const resp = await fetch(url, {
+      method: "POST",
+      body: formData,
+      headers: { "Idempotency-Key": idempotencyKey },
+    });
     if (!resp.ok) {
       const text = await resp.text().catch(() => "");
       console.error("Upload failed:", resp.status, text);

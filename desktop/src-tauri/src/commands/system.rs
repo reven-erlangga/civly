@@ -142,6 +142,25 @@ pub fn save_attachment_local(
 }
 
 #[tauri::command]
+pub fn read_attachment_local(app: AppHandle, path: String) -> Result<String, CommandError> {
+    let attachments_dir = app
+        .path()
+        .app_data_dir()
+        .map(|d| d.join("attachments"))
+        .unwrap_or_else(|_| std::env::temp_dir().join("civly-attachments"));
+    // Path traversal guard: only files inside the attachments dir are readable.
+    let requested = std::fs::canonicalize(&path)
+        .map_err(|e| CommandError(format!("Lampiran tidak ditemukan: {}", e)))?;
+    let allowed = std::fs::canonicalize(&attachments_dir).unwrap_or(attachments_dir);
+    if !requested.starts_with(&allowed) {
+        return Err(CommandError("Path lampiran tidak diizinkan".into()));
+    }
+    let bytes = std::fs::read(&requested)
+        .map_err(|e| CommandError(format!("Gagal membaca lampiran: {}", e)))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
+#[tauri::command]
 pub fn save_file_to_downloads(
     app: AppHandle,
     file_name: String,

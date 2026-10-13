@@ -1,5 +1,5 @@
 use async_graphql::http::{playground_source, GraphQLPlaygroundConfig};
-use async_graphql::{Context, MergedObject, MergedSubscription, Schema};
+use async_graphql::{MergedObject, MergedSubscription, Schema};
 use async_graphql_rocket::{GraphQLRequest, GraphQLResponse};
 use async_graphql_rocket_ws::GraphQLSubscription;
 use rocket::response::content::RawHtml;
@@ -22,16 +22,6 @@ use crate::features::updater::{UpdaterMutation, UpdaterQuery};
 use crate::features::trash::{TrashMutation, TrashQuery};
 use crate::idempotency::IdempotencyKey;
 use crate::middleware::PcFingerprint;
-
-#[derive(Default)]
-pub struct SyncMutation;
-
-#[async_graphql::Object]
-impl SyncMutation {
-    async fn sync_online(&self, _ctx: &Context<'_>) -> async_graphql::Result<bool> {
-        Ok(true)
-    }
-}
 
 #[derive(MergedObject, Default)]
 pub struct QueryRoot(
@@ -59,7 +49,6 @@ pub struct MutationRoot(
     EventMutation,
     DocumentMutation,
     BackupMutation,
-    SyncMutation,
     BannerMutation,
     StickyNoteMutation,
     UpdaterMutation,

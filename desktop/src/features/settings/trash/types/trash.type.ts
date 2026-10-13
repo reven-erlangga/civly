@@ -1,4 +1,4 @@
-export type TrashType = "company" | "project" | "ticket" | "procurement" | "document" | "banner";
+export type TrashType = "company" | "project" | "procurement" | "document" | "banner";
 
 export interface TrashItem {
     id: string;

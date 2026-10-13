@@ -2,10 +2,23 @@
     import { fade, scale } from "svelte/transition";
     import { Building, Check, ChevronLeft, ChevronRight, Monitor, Palette, Server, Sparkles } from "@lucide/svelte";
     import { t, setLanguage } from "$lib/utils/i18n";
+    import { themeState } from "../../theme/stores/theme.svelte";
     import { uiState } from "$lib/stores/ui.svelte";
     import { setupWizardStore } from "../stores/setup-wizard.stores";
 
     const { step, language, layout, fontSize, serverUrl, isFinishing, next, prev, finish } = setupWizardStore;
+
+    /**
+     * Invoked by the boot sequence once the last step is submitted. Waiting for
+     * `finish()` guarantees the language/layout/server preferences are already
+     * persisted before the main shell is revealed.
+     */
+    let { onFinish = () => {} }: { onFinish?: () => void } = $props();
+
+    async function handleFinish() {
+        await finish();
+        onFinish();
+    }
 
     const steps = [
         { label: t('setupWizard.welcome'), icon: Sparkles },
@@ -44,6 +57,7 @@
 
 <div
     class="wizard-overlay"
+    data-theme={themeState.theme}
     transition:fade={{ duration: 200 }}
     role="presentation"
 >
@@ -152,7 +166,7 @@
                     <ChevronRight size={15} />
                 </button>
             {:else}
-                <button class="btn primary" onclick={finish} disabled={$isFinishing}>
+                <button class="btn primary" onclick={handleFinish} disabled={$isFinishing}>
                     {$isFinishing ? t('common.loading') : t('setupWizard.finish')}
                 </button>
             {/if}
@@ -165,7 +179,10 @@
         position: fixed;
         inset: 0;
         z-index: 2000000;
-        background: rgba(0, 0, 0, 0.6);
+        /* Matches the app surface (`--bg-app`) instead of a hard-coded black
+           scrim, so the wizard reads as part of Civly in both themes and stays
+           consistent with the permission gate backdrop. */
+        background: var(--bg-app);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         display: flex;

@@ -57,7 +57,7 @@ describe("fetchSmartSearch", () => {
     it("returns results on successful query", async () => {
         const expectedResults = [
             { id: "1", title: "Result 1", subtitle: null, category: "project", icon: "folder", path: "/projects/1" },
-            { id: "2", title: "Result 2", subtitle: "Subtitle", category: "ticket", icon: "ticket", path: "/tickets/2" },
+            { id: "2", title: "Result 2", subtitle: "Subtitle", category: "event", icon: "calendar", path: "/events/2" },
         ];
         mockQuery.mockResolvedValue({
             data: { smartSearch: expectedResults },

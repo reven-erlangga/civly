@@ -5,16 +5,16 @@ use crate::services::redis::cache::CacheError;
 
 #[test]
 fn test_key_for_query() {
-    assert_eq!(CacheClient::key_for_query("ticket", &[]), "ticket:list:all");
+    assert_eq!(CacheClient::key_for_query("company", &[]), "company:list:all");
     assert_eq!(
-        CacheClient::key_for_query("ticket", &[("status", "open"), ("page", "1")]),
-        "ticket:list:status=open,page=1"
+        CacheClient::key_for_query("company", &[("status", "active"), ("page", "1")]),
+        "company:list:status=active,page=1"
     );
 }
 
 #[test]
 fn test_key_for_id() {
-    assert_eq!(CacheClient::key_for_id("ticket", "abc"), "ticket:id:abc");
+    assert_eq!(CacheClient::key_for_id("company", "abc"), "company:id:abc");
 }
 
 #[test]

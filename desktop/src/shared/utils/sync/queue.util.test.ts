@@ -376,4 +376,102 @@ describe("FR-2 saveAttachmentOffline", () => {
         expect(res.path).toBe("/data/attachments/f.pdf");
         expect(mockInvoke).toHaveBeenCalledWith("queue_offline_data", expect.objectContaining({ entityType: "attachment", action: "upload" }));
     });
+
+    it("stores procurementId in the queued payload when provided", async () => {
+        vi.clearAllMocks();
+        mockInvoke.mockImplementation((cmd: string) => {
+            if (cmd === "save_attachment_local") return Promise.resolve("/data/attachments/f.pdf");
+            return Promise.resolve("ik-2");
+        });
+        await queue.saveAttachmentOffline("f.pdf", "aGk=", undefined, "proc-1");
+        const call = mockInvoke.mock.calls.find((c: any[]) => c[0] === "queue_offline_data")!;
+        const payload = JSON.parse(call[1].payload);
+        expect(payload.procurementId).toBe("proc-1");
+    });
+});
+
+describe("attachment:upload queue drain (REST /api/upload)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockInvoke.mockResolvedValue(undefined);
+        Object.defineProperty(global.navigator, "onLine", { value: true, configurable: true });
+    });
+
+    const attachmentItem = (procurementId: string | null) => ({
+        id: 77,
+        entity_type: "attachment",
+        action: "upload",
+        payload: JSON.stringify({ fileName: "f.pdf", localPath: "/data/attachments/f.pdf", procurementId }),
+        idempotency_key: "ik-att-1",
+        retry_count: 0,
+    });
+
+    function popOnce(item: Record<string, unknown> | null) {
+        let popped = false;
+        mockInvoke.mockImplementation((cmd: string) => {
+            if (cmd === "pop_sync_queue") {
+                if (popped) return Promise.resolve(null);
+                popped = true;
+                return Promise.resolve(item);
+            }
+            if (cmd === "read_attachment_local") {
+                // "hi" in base64
+                return Promise.resolve("aGk=");
+            }
+            return Promise.resolve(undefined);
+        });
+    }
+
+    it("uploads the local file to /api/upload with idempotency key and marks synced", async () => {
+        popOnce(attachmentItem("proc-1"));
+        const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "doc-1" }), { status: 200 }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await queue.processSyncQueue("http://s/graphql", subGate);
+
+        expect(mockInvoke).toHaveBeenCalledWith("read_attachment_local", { path: "/data/attachments/f.pdf" });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe("http://s/api/upload");
+        expect(init.headers["Idempotency-Key"]).toBe("ik-att-1");
+        expect((init.body as FormData).get("procurement_id")).toBe("proc-1");
+        expect(mockInvoke).toHaveBeenCalledWith("mark_sync_synced", { id: 77 });
+        expect(mockInvoke).toHaveBeenCalledWith(
+            "add_sync_history",
+            expect.objectContaining({ entityType: "attachment", action: "upload", status: "success" }),
+        );
+        vi.unstubAllGlobals();
+    });
+
+    it("marks attachment failed (not silently synced) when procurementId is missing", async () => {
+        popOnce(attachmentItem(null));
+
+        await queue.processSyncQueue("http://s/graphql", subGate);
+
+        expect(mockInvoke).toHaveBeenCalledWith(
+            "mark_sync_failed",
+            expect.objectContaining({ id: 77, errorMessage: expect.stringContaining("procurementId") }),
+        );
+        expect(mockInvoke).not.toHaveBeenCalledWith("mark_sync_synced", expect.anything());
+    });
+
+    it("stops the drain and marks failed when the upload request fails", async () => {
+        popOnce(attachmentItem("proc-1"));
+        const fetchMock = vi.fn().mockResolvedValue(new Response("boom", { status: 500 }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await queue.processSyncQueue("http://s/graphql", subGate);
+
+        expect(mockInvoke).toHaveBeenCalledWith(
+            "mark_sync_failed",
+            expect.objectContaining({ id: 77, errorMessage: expect.stringContaining("500") }),
+        );
+        expect(mockInvoke).toHaveBeenCalledWith(
+            "add_sync_history",
+            expect.objectContaining({ entityType: "attachment", status: "failed" }),
+        );
+        // Drain stops so the next online event can resume idempotently.
+        expect(mockInvoke.mock.calls.filter((c: any[]) => c[0] === "pop_sync_queue").length).toBe(1);
+        vi.unstubAllGlobals();
+    });
 });

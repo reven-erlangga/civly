@@ -40,19 +40,6 @@ class NavigationState {
                     ),
             },
             {
-                id: "maint",
-                name: t("search.maintenanceLogs"),
-                category: t("search.navigation"),
-                icon: "tool",
-                action: () =>
-                    tabsState.openTab(
-                        "maintenance",
-                        "Maintenance",
-                        "/maintenance",
-                        "m-tool",
-                    ),
-            },
-            {
                 id: "add",
                 name: t("search.addNewAsset"),
                 category: t("search.actions"),

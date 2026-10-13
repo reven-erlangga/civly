@@ -1,4 +1,5 @@
 use crate::services::upload_validator::validate_upload;
+use redis::AsyncCommands;
 use rocket::http::{ContentType, Status};
 use rocket::serde::json::Json;
 use rocket::Data as RocketData;
@@ -11,7 +12,7 @@ pub fn routes() -> Vec<Route> {
     routes![upload_file]
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, serde::Deserialize)]
 pub struct UploadResponse {
     pub id: Uuid,
     pub procurement_id: Uuid,
@@ -29,8 +30,26 @@ pub async fn upload_file<'r>(
     content_type: &ContentType,
     data: RocketData<'r>,
     state: &rocket::State<crate::AppState>,
+    idempotency: crate::idempotency::IdempotencyKey,
 ) -> Result<Json<UploadResponse>, (Status, String)> {
     let backend = state.db.get_database_backend();
+
+    // Idempotent retries (same Idempotency-Key) return the first response
+    // instead of re-uploading the file and duplicating the document.
+    let cache_key = idempotency
+        .0
+        .as_ref()
+        .map(|k| format!("idempotency:upload:{}", k));
+    if let Some(ref ck) = cache_key {
+        if let Ok(mut conn) = state.redis_client.get_multiplexed_tokio_connection().await {
+            let cached_val: Result<String, redis::RedisError> = conn.get(ck).await;
+            if let Ok(json_str) = cached_val {
+                if let Ok(cached) = serde_json::from_str::<UploadResponse>(&json_str) {
+                    return Ok(Json(cached));
+                }
+            }
+        }
+    }
 
     let body = data
         .open(rocket::data::ByteUnit::Megabyte(50))
@@ -139,12 +158,23 @@ pub async fn upload_file<'r>(
         )
     })?;
 
-    Ok(Json(UploadResponse {
+    let response = UploadResponse {
         id: doc_id,
         procurement_id,
         identity: ik_file_id.clone(),
         url: ik_url.clone(),
-    }))
+    };
+
+    if let Some(ref ck) = cache_key {
+        if let Ok(mut conn) = state.redis_client.get_multiplexed_tokio_connection().await {
+            if let Ok(json_str) = serde_json::to_string(&response) {
+                let _: Result<(), redis::RedisError> =
+                    conn.set_ex(ck, json_str, 86400).await;
+            }
+        }
+    }
+
+    Ok(Json(response))
 }
 
 /// Parse multipart form-data from raw bytes without UTF-8 assumptions.

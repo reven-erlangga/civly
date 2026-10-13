@@ -42,8 +42,6 @@ test.describe("application navigation", () => {
         expect(text).toContain("procurement");
     });
 
-    // NOTE: tickets tab removed — ticket feature was deleted from the app.
-
     test("system stats tab opens the reports page", async ({ page }) => {
         await openNav(page, "Statistik Sistem");
         const text = await activeTabText(page);

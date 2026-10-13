@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeAll, afterAll, describe, it, expect, vi, beforeEach } from "vitest";
 import { get } from "svelte/store";
 
 const mockInvoke = vi.hoisted(() => vi.fn());
@@ -61,6 +61,16 @@ function makeCompanyFull(overrides: any = {}) {
 }
 
 // ── Suite ────────────────────────────────────────────────────────
+
+// The store routes through the browser storage fallback when Tauri IPC is
+// absent; these tests exercise the SQLite path via a mocked `invoke`, so mark
+// the runtime as Tauri for the whole file.
+beforeAll(() => {
+  (window as any).__TAURI_INTERNALS__ = { transformCallback: () => {} };
+});
+afterAll(() => {
+  delete (window as any).__TAURI_INTERNALS__;
+});
 
 describe("CompanyStore", () => {
   beforeEach(() => {

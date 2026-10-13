@@ -1,7 +1,7 @@
 <script lang="ts">
     import {
         LayoutGrid, Calendar, FileEdit, Archive, Trash2, Building,
-        FileText, Folder as FolderIcon, Briefcase, Ticket, Activity, ListChecks, Settings,
+        FileText, Folder as FolderIcon, Briefcase, Activity, ListChecks, Settings,
         Diamond, ZoomIn, ZoomOut, Minus, Plus, ArrowLeft, ArrowRight,
         FileSpreadsheet, Image as ImageIcon, FileCode, Download, Printer,
         Share2, CheckCircle2, RefreshCw, KeyRound, Shield, Pencil,
@@ -28,7 +28,7 @@
         "alert-circle": AlertCircle, "palette": Palette, "loading": RefreshCw,
         "file-excel": FileSpreadsheet, "excel": FileSpreadsheet,
         "file-image": ImageIcon, "image": ImageIcon, "project": Briefcase,
-        "ticket": Ticket, "chart": Activity, "list": ListChecks,
+        "chart": Activity, "list": ListChecks,
         "gear": Settings, "arrow-left": ArrowLeft, "back": ArrowLeft,
         "check-circle": CheckCircle2, "check": CheckCircle2,
         "refresh": RefreshCw, "spin": RefreshCw, "key": KeyRound,

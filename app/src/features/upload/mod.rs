@@ -27,7 +27,7 @@ impl UploadMutation {
     }
 
     /// Upload a file via GraphQL (base64 encoded). Server uploads to ImageKit and creates an asset record.
-    /// Returns the created Asset with UUID for use with syncTicketAttachments.
+    /// Returns the created Asset with UUID for use with downstream sync flows.
         async fn upload_file(&self, ctx: &Context<'_>, input: UploadFileInput) -> FieldResult<Asset> {
         let state = ctx.data::<AppState>()?;
         UploadService::upload_file(state, input).await

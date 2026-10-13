@@ -3,12 +3,20 @@ import { test, expect } from "@playwright/test";
 /**
  * Smoke test: the app boots, shows the splash screen, then renders the main
  * app shell (offline-first, no backend required).
+ *
+ * Boot is now gated: the shell is only mounted after the splash AND the
+ * first-run onboarding (wizard → permission gate) have both resolved. So a
+ * returning user must pre-seed all three flags, otherwise the shell stays
+ * withheld behind an onboarding step.
  */
 
 async function prepareApp(page: import("@playwright/test").Page) {
-    // Set wizard-done so the setup wizard doesn't block the shell.
+    // Mark onboarding as complete so neither the wizard nor the permission
+    // gate holds the shell back.
     await page.addInitScript(() => {
         localStorage.setItem("pref_wizard_done", "1");
+        localStorage.setItem("pref_permission_notifications_decision", "false");
+        localStorage.setItem("pref_permission_microphone_decision", "false");
     });
 }
 

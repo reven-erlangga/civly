@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Settings, Package, UserPlus, Download } from "@lucide/svelte";
+    import { Settings, Package, UserPlus } from "@lucide/svelte";
     import { PopupMenu } from "$lib/components/atoms";
     import { fade, fly } from "svelte/transition";
     import { t } from "$lib/utils/i18n";
@@ -56,20 +56,6 @@
                     <UserPlus size="15" />
                 </div>
                 <span class="flex-1 text-[calc(12px*var(--text-scale))] font-semibold">{t('quickCreate.backupNow')}</span>
-            </button>
-            <div class="h-[1px] bg-[var(--glass-border)] my-1 mx-2.5 opacity-25"></div>
-            <button
-                onclick={closeQuickMenu}
-                class="flex items-center justify-start w-full gap-3 px-3 py-2.5 rounded-md border border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-main)] text-left transition-all duration-200 cursor-pointer"
-            >
-                <div
-                    class="flex items-center justify-center w-7 h-7 rounded-lg bg-(--color-warning)/10 text-(--color-warning) shrink-0"
-                >
-                    <Download size="15" />
-                </div>
-                <span class="flex-1 text-[calc(12px*var(--text-scale))] font-semibold"
-                    >Assign Ticket</span
-                >
             </button>
         </div>
     </PopupMenu>

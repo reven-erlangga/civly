@@ -25,7 +25,7 @@ export default defineConfig(async () => ({
 
   // https://vitest.dev/config/
   test: {
-    include: ["src/**/*.{test,spec}.{js,ts}"],
+    include: ["src/**/*.{test,spec}.{js,ts}", "tests/**/*.{test,spec}.{js,ts}"],
     environment: "jsdom",
     setupFiles: ["src/shared/test/setup.ts"],
     resolve: {
@@ -45,9 +45,21 @@ export default defineConfig(async () => ({
     },
     coverage: {
       provider: "v8",
-      reporter: ["text", "json"],
+      reporter: ["text", "json", "json-summary"],
       include: ["src/**/*.{ts,svelte}"],
       exclude: ["src/**/*.{test,spec}.ts", "src/**/*.graphql.ts", "src-tauri/**"],
+      // Tiered coverage floors (line %):
+      //   Tier 1 — offline core (sync engine + shared offline state): must not regress.
+      //   Tier 2 — everything under src/shared: the offline-first backbone.
+      //   Tier 3 — feature service layers and lib utils: logic units, no UI.
+      //   Global floor: ratchet up as gaps are filled; never lower it.
+      thresholds: {
+        lines: 40,
+        "src/shared/**": { lines: 90 },
+        "src/shared/utils/**": { lines: 95 },
+        "src/features/**/services/**": { lines: 80 },
+        "src/lib/utils/**": { lines: 85 },
+      },
     },
   },
 

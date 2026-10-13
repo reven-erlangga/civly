@@ -172,13 +172,63 @@ async fn test_company_idempotency_resend_no_duplicate() {
 }
 
 #[tokio::test]
-async fn test_sync_online() {
+async fn test_procurement_idempotency_resend_no_duplicate() {
+    // PRD Test-Sync-4 for procurements — the entity that owns attachments
+    // and documents, i.e. the "sync from images" path.
     let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
     run_test_migrations(&state).await;
-    let schema = build_schema(state);
-    let res = schema.execute(r#"mutation { syncOnline }"#).await;
-    assert!(res.errors.is_empty(), "syncOnline errors: {:?}", res.errors);
-    eprintln!("PASS: test_sync_online");
+    cleanup_tables(&state).await;
+    let key = format!("e2e-pr-key-{}", uuid::Uuid::new_v4());
+    let schema = build_schema_with_key(state, Some(&key));
+
+    let create = r#"mutation { createProcurement(input: { name: "Pengadaan Idem", budget: 1000000 }) { id name } }"#;
+    let r1 = schema.execute(create).await;
+    assert!(r1.errors.is_empty(), "first create errors: {:?}", r1.errors);
+    // Flaky-network retry: identical payload, identical key.
+    let r2 = schema.execute(create).await;
+    assert!(r2.errors.is_empty(), "resend errors: {:?}", r2.errors);
+
+    let list = schema.execute(r#"{ procurements { id } }"#).await;
+    assert!(list.errors.is_empty());
+    let v = serde_json::to_value(&list.data).unwrap();
+    assert_eq!(v["procurements"].as_array().unwrap().len(), 1, "duplicate row created: {:?}", v);
+    eprintln!("PASS: test_procurement_idempotency_resend_no_duplicate");
+}
+
+#[tokio::test]
+async fn test_idempotency_same_key_different_payload_returns_original() {
+    // Safety semantic: a retry that replays the SAME key but a different
+    // payload must still return the ORIGINAL entity — the second payload is
+    // never applied. This is what makes queue replays safe.
+    let Some(state) = get_test_state().await else { eprintln!("SKIP"); return };
+    run_test_migrations(&state).await;
+    cleanup_tables(&state).await;
+    let key = format!("e2e-co-clash-{}", uuid::Uuid::new_v4());
+    let schema = build_schema_with_key(state, Some(&key));
+
+    let first = r#"mutation { createCompany(companyData: { name: "PT Original" }) { id name } }"#;
+    let r1 = schema.execute(first).await;
+    assert!(r1.errors.is_empty(), "first create errors: {:?}", r1.errors);
+    let original_name = serde_json::to_value(&r1.data).unwrap()["createCompany"]["name"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let replay = r#"mutation { createCompany(companyData: { name: "PT Impostor" }) { id name } }"#;
+    let r2 = schema.execute(replay).await;
+    assert!(r2.errors.is_empty(), "replay errors: {:?}", r2.errors);
+    let replayed_name = serde_json::to_value(&r2.data).unwrap()["createCompany"]["name"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(replayed_name, original_name, "cached original must be returned");
+
+    let list = schema.execute(r#"{ companies { id name } }"#).await;
+    let v = serde_json::to_value(&list.data).unwrap();
+    let rows = v["companies"].as_array().unwrap();
+    assert_eq!(rows.len(), 1, "second payload must not create a row");
+    assert_eq!(rows[0]["name"], original_name, "original payload must win");
+    eprintln!("PASS: test_idempotency_same_key_different_payload_returns_original");
 }
 
 #[tokio::test]

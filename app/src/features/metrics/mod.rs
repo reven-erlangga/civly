@@ -1,5 +1,8 @@
 use async_graphql::{Context, Object, Result as FieldResult, SimpleObject};
 
+#[cfg(test)]
+mod resolver_tests;
+
 #[derive(SimpleObject)]
 pub struct SystemMetrics {
     pub memory_mb: f64,

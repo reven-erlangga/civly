@@ -8,7 +8,7 @@
  *   <span class={badges.dynamicPill} style="background: {color}20; color: {color}">Active</span>
  */
 export const badges = {
-  /** Dynamic pill with border — for status cards (ticket, procurement). */
+  /** Dynamic pill with border — for status cards (procurement). */
   dynamicPill:
     "px-2 py-[3px] rounded-[6px] text-[calc(10px*var(--text-scale))] font-extrabold uppercase",
 

@@ -45,8 +45,8 @@
         if (!store.open) return;
         return store.attachCloseListeners();
     });
-    let triggerEl = $state<HTMLElement | null>(null);
-    let popupEl = $state<HTMLElement | null>(null);
+    let triggerEl = $state<HTMLButtonElement | null>(null);
+    let popupEl = $state<HTMLDivElement | null>(null);
 
     $effect(() => {
         if (triggerEl) store.bindTrigger(triggerEl);

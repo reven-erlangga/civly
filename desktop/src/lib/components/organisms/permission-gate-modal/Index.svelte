@@ -3,18 +3,37 @@
     import { fade, scale } from "svelte/transition";
     import { t } from "$lib/utils/i18n";
     import { panels, buttons } from "$lib/guidelines";
+    import { themeState } from "@features/core/theme/stores/theme.svelte";
     import { PermissionGateStore } from "./permission-gate.store.svelte";
 
     const store = new PermissionGateStore();
+
+    /**
+     * Called once both permission decisions are recorded. The boot sequence in
+     * `routes/+layout.svelte` waits for this before revealing the main shell,
+     * so the gate is never stacked on top of the dashboard.
+     */
+    let { onDone = () => {} }: { onDone?: () => void } = $props();
+
+    /** True once neither permission is pending any more. */
+    const isSettled = $derived(
+        uiState.notificationPermissionDecision !== null &&
+            uiState.microphonePermissionDecision !== null
+    );
 
     $effect(() => {
         if (!uiState.showPermissionGate) return;
         store.refreshStatuses();
     });
+
+    // Notify the boot sequence as soon as both decisions exist.
+    $effect(() => {
+        if (uiState.showPermissionGate && isSettled) onDone();
+    });
 </script>
 
 {#if uiState.showPermissionGate}
-    <div class={panels.gateBackdrop} in:fade out:fade>
+    <div class={panels.gateBackdrop} data-theme={themeState.theme} in:fade out:fade>
         <div class="{panels.gateModal} w-[min(720px,92vw)]" in:scale={{ start: 0.96 }} out:scale={{ start: 0.98 }}>
             <div class={panels.gateHeader}>
                 <div class={panels.titleBlock}>

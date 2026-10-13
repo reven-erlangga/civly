@@ -2,6 +2,9 @@ use async_graphql::{Context, Object, Result as FieldResult};
 use crate::AppState;
 use redis::AsyncCommands;
 
+#[cfg(test)]
+mod resolver_tests;
+
 pub async fn log_action_to_redis(client: &redis::Client, action: &str) {
     if let Ok(mut conn) = client.get_multiplexed_tokio_connection().await {
         let timestamp = chrono::Utc::now().to_rfc3339();

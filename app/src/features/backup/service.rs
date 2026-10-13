@@ -182,9 +182,6 @@ impl BackupService {
             procurements: Self::query_table(state, "procurements")
                 .await
                 .unwrap_or_default(),
-            tickets: Self::query_table(state, "tickets")
-                .await
-                .unwrap_or_default(),
             banners: Self::query_table(state, "banners")
                 .await
                 .unwrap_or_default(),
@@ -260,7 +257,7 @@ impl BackupService {
         let db_backend = tx.get_database_backend();
         tx.execute(Statement::from_string(
             db_backend,
-            "TRUNCATE tickets, procurements, activities, documents, events, assets, officers, companies, identifiers, contacts, banner_views, banners CASCADE".to_owned(),
+            "TRUNCATE procurements, activities, documents, events, assets, officers, companies, identifiers, contacts, banner_views, banners CASCADE".to_owned(),
         ))
         .await?;
 
@@ -274,7 +271,6 @@ impl BackupService {
         Self::insert_rows_from_json(&tx, "documents", &dump.documents).await?;
         Self::insert_rows_from_json(&tx, "activities", &dump.activities).await?;
         Self::insert_rows_from_json(&tx, "procurements", &dump.procurements).await?;
-        Self::insert_rows_from_json(&tx, "tickets", &dump.tickets).await?;
         Self::insert_rows_from_json(&tx, "banners", &dump.banners).await?;
         Self::insert_rows_from_json(&tx, "banner_views", &dump.banner_views).await?;
 
@@ -389,6 +385,18 @@ impl BackupService {
     }
 
     pub fn start_background_worker(state: AppState) {
+        Self::start_background_worker_with_interval(
+            state,
+            rocket::tokio::time::Duration::from_secs(43200), // 12 Hours
+        );
+    }
+
+    /// Worker loop with an injectable interval — the 12h default is unusable
+    /// in tests, which pass a small duration instead.
+    pub fn start_background_worker_with_interval(
+        state: AppState,
+        interval_duration: rocket::tokio::time::Duration,
+    ) {
         // Only spawn when a tokio runtime is active (e.g. normal launch). In
         // tests that build the rocket via the blocking local client there is
         // no ambient runtime, so we skip the worker to avoid a panic.
@@ -396,8 +404,7 @@ impl BackupService {
             return;
         }
         rocket::tokio::spawn(async move {
-            let mut interval =
-                rocket::tokio::time::interval(rocket::tokio::time::Duration::from_secs(43200)); // 12 Hours
+            let mut interval = rocket::tokio::time::interval(interval_duration);
             interval.tick().await; // skip first tick
             loop {
                 interval.tick().await;

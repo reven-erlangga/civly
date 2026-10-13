@@ -16,7 +16,7 @@
 export const panels = {
   /** Fixed fullscreen backdrop with blur overlay. */
   gateBackdrop:
-    "fixed inset-0 bg-black/50 backdrop-blur-[10px] z-[999999] flex items-center justify-center p-6",
+    "fixed inset-0 bg-[var(--bg-app)] backdrop-blur-[10px] z-[999999] flex items-center justify-center p-6",
 
   /** Modal container — glass background, floating radius, shadow. */
   gateModal:

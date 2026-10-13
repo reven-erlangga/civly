@@ -12,9 +12,12 @@ export const companyFormSchema = z.object({
     .min(2, "Nama perusahaan minimal 2 karakter.")
     .max(150, "Nama perusahaan maksimal 150 karakter."),
   fullAddress: z
+    // Optional: empty stays empty (no weird 1-4 character rejection zone).
     .string()
-    .min(5, "Alamat lengkap minimal 5 karakter.")
     .max(500, "Alamat maksimal 500 karakter.")
+    .refine((v) => v.length === 0 || v.length >= 5, {
+      message: "Alamat lengkap minimal 5 karakter, atau kosongkan.",
+    })
     .optional()
     .or(z.literal("")),
   email: z

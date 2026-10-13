@@ -2,7 +2,6 @@
 
 use crate::entity::enums::{
     ContactTypeEnum, IdentifierTypeEnum, ProcurementPriorityEnum, ProcurementStatusEnum,
-    TicketPriorityEnum, TicketStatusEnum,
 };
 use crate::features::procurement::types::ProcurementPriority as PP;
 use crate::features::procurement::types::ProcurementStatus as PS;
@@ -12,23 +11,6 @@ fn test_contact_type_display() {
     assert_eq!(ContactTypeEnum::Email.to_string(), "email");
     assert_eq!(ContactTypeEnum::Phone.to_string(), "phone");
     assert_eq!(ContactTypeEnum::Fax.to_string(), "fax");
-}
-
-#[test]
-fn test_ticket_status_display() {
-    // NOTE: features::ticket was removed; only entity Display is covered here.
-    assert_eq!(TicketStatusEnum::Open.to_string(), "open");
-    assert_eq!(TicketStatusEnum::InProgress.to_string(), "in_progress");
-    assert_eq!(TicketStatusEnum::Resolved.to_string(), "resolved");
-    assert_eq!(TicketStatusEnum::Closed.to_string(), "closed");
-}
-
-#[test]
-fn test_ticket_priority_display() {
-    assert_eq!(TicketPriorityEnum::Low.to_string(), "low");
-    assert_eq!(TicketPriorityEnum::Medium.to_string(), "medium");
-    assert_eq!(TicketPriorityEnum::High.to_string(), "high");
-    assert_eq!(TicketPriorityEnum::Critical.to_string(), "critical");
 }
 
 #[test]

@@ -76,15 +76,15 @@ graphql.rs       — QueryRoot/MutationRoot/SubscriptionRoot (merged), /graphql 
 cors.rs          — CORS fairing + cors_preflight
 idempotency.rs   — IdempotencyKey header extractor (sync)
 pagination.rs    — paginate_query helper (Paginable trait)
-entity/          — SeaORM entities (company, procurement, asset, event, ticket, ...)
+entity/          — SeaORM entities (company, procurement, asset, event, ...)
 features/<name>/ — per-feature:
     mod.rs       — GraphQL Query/Mutation resolvers
     service.rs   — business logic + DB
     types.rs     — structs/enums/GraphQL objects
-    controller.rs|rest.rs — REST routes (activation, ticket, upload)
+    controller.rs|rest.rs — REST routes (upload)
     auth.rs|middleware.rs — guards / header extractors
     tests.rs     — unit + feature tests
-repository/      — repo layer (company, banner, contact, event, officer, procurement, ticket)
+repository/      — repo layer (company, officer, procurement)
 services/        — shared: redis, query/sort, repository/sort, sanitize, upload_validator, imagekit
 ```
 
@@ -100,11 +100,10 @@ shared/                  — graphql/apollo-client, utils/sync (offline-first en
 ### Desktop feature slices (domain → features)
 ```
 analytics/            — activity-log, backup-restore, computer-spec, report
-auth/activation       — license activation & heartbeat
 content/              — banner, doc-viewer, sticky-note
 core/                 — activity-indicator, context-menu, quick-create, splash-screen, theme
 management/           — company, procurement, project
-operations/           — event, ticket
+operations/           — event
 search/               — global search
 settings/             — preferences, trash
 ```
@@ -114,7 +113,7 @@ Features are organized **by action** (no `components/` or `pages/` folders):
 ```
 <feature>/shared/        — used across actions: types, parts, schemas, cross-action services/stores
 <feature>/<action>/      — one folder per action (read/create/edit/remove, or per function:
-                           query/, activate/, heartbeat/, backup/, restore/, run/, apply/, update/, show/)
+                           query/, backup/, restore/, run/, apply/, update/, show/)
     types/*.type.ts      — TypeScript interfaces
     graphql/*.graphql.ts — GraphQL queries & mutations for this action
     parts/*.svelte       — UI parts (was `components/`)
@@ -136,15 +135,13 @@ Queries/mutations didaftarkan (merged) di `app/src/graphql.rs`.
 
 | Feature | Module | Notes |
 |---|---|---|
-| **Activation & License** | `features/activation/` | License key per project, 1 key = 1 PC binding, activate/heartbeat, revoke/unbind, tier (Basic/Subscription). REST + GraphQL |
-| **Auth** | `features/auth/` | JWT access + refresh token, license token flow, `TokenGuard` |
 | **Company** | `features/company/` | Company CRUD (basic feature) |
 | **Contact** | `features/contact/` | Contact CRUD + data censoring (`censor.rs`) |
 | **Metrics** | `features/metrics/` | System metrics query |
 | **Logs** | `features/logs/` | Audit/action logs (Redis-backed) |
-| **Upload** | `features/upload/` | File upload to ImageKit, PDF compress |
+| **Upload** | `features/upload/` | File upload to ImageKit, PDF compress, idempotent via `Idempotency-Key` |
 | **Procurement** | `features/procurement/` | Procurement + documents/milestones/assets/officers, client_types, forms |
-| **Ticket** | `features/ticket/` | Ticket CRUD, ticket_number `TKT-YYYYMMDD-XXXX`, REST + GraphQL |
+| **Search** | `features/search/` | Global smart search (companies/events) |
 | **Identifier** | `features/identifier/` | National/employee identity field censoring |
 | **Activity** | `features/activity/` | Activity log query |
 | **Event** | `features/event/` | Event/calendar CRUD |
@@ -152,13 +149,10 @@ Queries/mutations didaftarkan (merged) di `app/src/graphql.rs`.
 | **Backup** | `features/backup/` | Backup trigger/restore + background worker (12h) |
 | **Banner** | `features/banner/` | Banner CRUD, schedule, showOnce, subscription |
 | **Sticky Note** | `features/sticky_note/` | Sticky note CRUD |
-| **Search** | `features/search/` | Global smart search (companies/tickets/events) |
 | **Project** | `features/project/` | Project & client management (multi-tenant) |
-| **Sync** | `graphql.rs::SyncMutation` | `sync_online` — gated by Subscription tier |
 
-### Header contract (activation)
-Extracted per request (`features/activation/middleware.rs`):
-`X-Machine-UUID`, `X-Motherboard-UUID`, `X-CPU-ID`, `X-System-UUID`, `X-Disk-Serial`, `X-MAC-Address` (joined `:` = fingerprint), `X-App-Version`, `X-IP`.
+### Device fingerprint headers
+Extracted per request into `PcFingerprint` (`app/src/middleware.rs`): `X-Machine-UUID`, `X-Motherboard-UUID`, `X-CPU-ID`, `X-System-UUID`, `X-Disk-Serial`, `X-MAC-Address` (joined `:` = fingerprint), plus `X-App-Version`, `X-IP`. Used for per-device scoping of functional features (sticky notes, banner view tracking) — **not** tied to auth or licensing.
 
 ---
 
@@ -207,12 +201,13 @@ Sync uses an **idempotency key** header (`Idempotency-Key`) so retries don't dup
 ```mermaid
 flowchart TD
     A[User Action] --> B[Save to Local DB]
-    B --> C{isLicensed?}
+    B --> C{tier == subscription && online?}
     C -->|No| D[Local only]
     C -->|Yes| E[Sync to Backend]
 ```
 - **Basic tier:** local-only. All features (calendar/event, backup, documents, etc.) are fully usable locally.
 - **Subscription tier:** local + online sync. **Online sync is the ONLY subscription benefit** — every feature is otherwise identical between tiers.
+- Tier is stored client-side (`localStorage: pref_license_tier`) and checked **only in the frontend gate** (`desktop/src/shared/utils/sync/gate.util.ts`). The backend has no license/activation concept and does not check tiers.
 
 | Feature | UNLICENSED | LICENSED |
 |---|---|---|
@@ -221,7 +216,7 @@ flowchart TD
 | Backup & Restore | ✅ local only | ✅ local + sync |
 | Online sync | 🔒 blocked | ✅ full |
 
-UI state (isActivated, serverUrl, tier): `desktop/src/lib/stores/ui.svelte.ts`. Only the online-sync path (`sync_online`) checks the Subscription tier.
+UI state (serverUrl): `desktop/src/lib/stores/ui.svelte.ts`.
 
 ## Wizard Form → Modal
 Create/update MUST use `Modal` + `WizardStep` components, **never** a separate page. Follow the Company feature (`desktop/src/features/management/company/`) as reference.
@@ -231,7 +226,7 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 # Coding Guidelines
 
 ### Backend (Rust)
-- The ONLY subscription-gated endpoint is `sync_online` (`graphql.rs::SyncMutation`). Do NOT add tier checks to individual feature resolvers.
+- There is NO license/activation/tier concept in the backend — tier gating happens client-side in `desktop/src/shared/utils/sync/gate.util.ts`. Do NOT add tier checks to backend resolvers.
 - **DO NOT** add `TokenGuard`/`AdminUser` guard to Company, Project, or basic feature queries/mutations.
 - Enums MUST have `#[graphql(name = "PascalCase")]`.
 - REST endpoint `/api/upload` — NO auth guard.
@@ -268,7 +263,7 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 - `app/src/features/mod.rs` — feature modules
 - `desktop/src/shared/utils/sync/queue.util.ts` — sync engine
 - `desktop/src/features/management/company/` — correct frontend implementation reference
-- `desktop/src/lib/stores/ui.svelte.ts` — UI state (isActivated, serverUrl, tier)
+- `desktop/src/lib/stores/ui.svelte.ts` — UI state (serverUrl, layout, permissions)
 
 ## Docs
 - `docs/` — VitePress site (guide/, reference/, developer/, id/ Indonesian mirror).

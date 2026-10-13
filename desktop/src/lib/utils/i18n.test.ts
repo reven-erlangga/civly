@@ -49,7 +49,7 @@ describe("i18n", () => {
   });
 
   it("translates all sidebar keys", () => {
-    const keys = ["sidebar.dashboard", "sidebar.company", "sidebar.documents", "sidebar.projects", "sidebar.tickets"];
+    const keys = ["sidebar.dashboard", "sidebar.company", "sidebar.documents", "sidebar.projects"];
     for (const key of keys) {
       expect(t(key)).not.toBe(key);
     }

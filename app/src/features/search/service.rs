@@ -6,7 +6,7 @@ use sea_orm::{ConnectionTrait, Statement, DbBackend};
 pub struct SearchService;
 
 impl SearchService {
-    /// Global smart search across companies, tickets, and events.
+    /// Global smart search across companies and events.
     /// Returns results grouped by category, limited per category.
     pub async fn smart_search(
         state: &AppState,

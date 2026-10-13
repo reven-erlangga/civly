@@ -1,0 +1,11 @@
+# Rocket reads `ROCKET_PORT` / `ROCKET_ADDRESS` from the environment, and
+# `.cargo/config.toml` is the only place that is loaded automatically. This
+# keeps the dev server off port 8080, which is still held by a leftover Laravel
+# `uvicorn` process (`.venv/bin/uvicorn app.main:app`).
+#
+# Set without `force = true`, so an explicit one-off override still wins:
+#   ROCKET_PORT=9000 cargo run
+
+[env]
+ROCKET_PORT = "8081"
+ROCKET_ADDRESS = "127.0.0.1"

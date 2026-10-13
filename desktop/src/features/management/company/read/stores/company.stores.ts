@@ -6,6 +6,13 @@ import {
   deleteCompanyRemote,
 } from "../../shared/services/company-repository.service";
 import { uiState } from "$lib/stores/ui.svelte";
+import {
+  isTauriRuntime,
+  listCompanies,
+  upsertCompany,
+  mapStoredToCompany,
+  type StoredCompanyFull,
+} from "../../shared/services/local-company-store.util";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { loadCompanyLocal, syncCompanyRemote } from "./company-detail.stores";
 import { FormStatus } from "@shared/type/response.type";
@@ -264,8 +271,9 @@ function createCompanyStoreInternal() {
       meta: { ...curr.meta, loading: true, status: FormStatus.loading },
     }));
     try {
-      // 1. Fetch from SQLite
-      const localListFull = await invoke<any[]>("list_companies");
+      // 1. Fetch from SQLite — routes through the localStorage fallback when
+      // Tauri IPC is unavailable (plain-browser dev builds).
+      const localListFull = isTauriRuntime() ? await invoke<any[]>("list_companies") : listCompanies();
       const mappedLocal = (localListFull || []).map(mapCompanyFullToCompany);
       state.update((curr) => ({
         ...curr,
@@ -281,11 +289,14 @@ function createCompanyStoreInternal() {
         // Save to SQLite
         for (const c of remoteData) {
           const compFull = mapCompanyToCompanyFull(c);
-          await invoke("save_company_sync", { company: compFull });
+          if (isTauriRuntime()) await invoke("save_company_sync", { company: compFull });
+          else upsertCompany(compFull as StoredCompanyFull);
         }
 
         // Reload from SQLite
-        const updatedLocalListFull = await invoke<any[]>("list_companies");
+        const updatedLocalListFull = isTauriRuntime()
+          ? await invoke<any[]>("list_companies")
+          : listCompanies();
         const updatedMappedLocal = (updatedLocalListFull || []).map(mapCompanyFullToCompany);
         state.update((curr) => ({
           ...curr,

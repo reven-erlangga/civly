@@ -148,6 +148,35 @@ describe("document.service", () => {
       expect(result).toEqual(uploadResult);
     });
 
+    it("sends the given Idempotency-Key so backend can dedup retries", async () => {
+      (globalThis as any).fetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ id: "d1" }),
+      });
+
+      await uploadDocument(SERVER, PROC_ID, file, "ik-fixed-1");
+
+      expect((globalThis as any).fetch).toHaveBeenCalledWith(
+        `${SERVER}/api/upload`,
+        expect.objectContaining({
+          method: "POST",
+          headers: { "Idempotency-Key": "ik-fixed-1" },
+        }),
+      );
+    });
+
+    it("generates a UUID key when none is passed", async () => {
+      (globalThis as any).fetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ id: "d1" }),
+      });
+
+      await uploadDocument(SERVER, PROC_ID, file);
+
+      const [, init] = (globalThis as any).fetch.mock.calls[0];
+      expect(init.headers["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/i);
+    });
+
     it("returns null when upload fails (status not ok)", async () => {
       (globalThis as any).fetch = vi.fn().mockResolvedValue({
         ok: false,

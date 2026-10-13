@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { prepareApp, waitForShell, openNav, activeTabText } from "../helpers";
+import { prepareApp, waitForShell, openNav, activeTabText, installTauriStub } from "../helpers";
 
 /**
  * E2E: Offline-First (PRD Test-Offline-1 UI analogue + reconnect survival).
@@ -81,8 +81,7 @@ test.describe("offline mode", () => {
         expect(errors).toEqual([]);
     });
 
-    test("boots and runs core flows with backend fully blocked (no-backend proof)", async ({ page }) => {
-        // Block every backend/default-server destination; the app must not
+    test("boots and runs core flows with backend fully blocked (no-backend proof)", async ({ page }) => {        // Block every backend/default-server destination; the app must not
         // need it for boot, navigation, local validation, or persistence.
         await page.route(/127\.0\.0\.1:8080|localhost:8080/, (route) => route.abort());
         const failedBackend: string[] = [];
@@ -110,5 +109,64 @@ test.describe("offline mode", () => {
         await page.reload();
         await expect(page.locator(".app-shell").first()).toBeVisible({ timeout: 20_000 });
         expect(await page.evaluate(() => localStorage.getItem("pref_language"))).toBe("id");
+    });
+
+    test("full offline loop: company created offline is queued with idempotency key and survives reload", async ({ page, context }) => {
+        // Licensed subscription user with a configured server — the tier that
+        // fills the sync queue while offline. The Tauri stub backs persistence.
+        await page.addInitScript(() => {
+            localStorage.setItem("pref_server_url", "http://localhost:8080");
+            localStorage.setItem("pref_license_tier", "subscription");
+        });
+        await installTauriStub(page);
+
+        // Only actual backend traffic (not Vite module URLs). Opening the list
+        // may probe the configured server in the background (fetch local first,
+        // backend second) — but the queued create MUTATION must never be sent.
+        const mutationAttempts: string[] = [];
+        page.on("request", (req) => {
+            if (/localhost:8080/.test(req.url()) && (req.postData() ?? "").includes("CreateCompany")) {
+                mutationAttempts.push(req.url());
+            }
+        });
+
+        // Boot with the stub active.
+        await page.reload();
+        await expect(page.locator(".app-shell").first()).toBeVisible({ timeout: 20_000 });
+        await openNav(page, "Perusahaan");
+
+        // Go offline, then create a company through the wizard.
+        await context.setOffline(true);
+        await page.getByRole("button", { name: /Tambah Perusahaan/ }).first().click();
+        await expect(page.locator("#company-name")).toBeVisible({ timeout: 10_000 });
+        await page.fill("#company-name", "PT Offline Karya");
+        await page.getByRole("button", { name: /Lanjut/i }).last().click();
+        await page.getByRole("button", { name: /Lanjut/i }).last().click();
+        await page.getByRole("button", { name: /Simpan Data/i }).click();
+
+        // The mutation is queued locally with an idempotency key, held as
+        // pending — and zero bytes reached the network.
+        await page.waitForFunction(() => {
+            const q = JSON.parse(localStorage.getItem("e2e_queue") || "[]");
+            return q.some(
+                (it: Record<string, unknown>) =>
+                    it.entity_type === "company" && it.action === "create" && !!it.idempotency_key,
+            );
+        }, { timeout: 10_000 });
+        const history = await page.evaluate(() => localStorage.getItem("e2e_history") || "[]");
+        expect(JSON.parse(history)).toEqual(
+            expect.arrayContaining([expect.objectContaining({ entity_type: "company", action: "create", status: "pending" })]),
+        );
+        expect(mutationAttempts).toEqual([]);
+
+        // Data survives a restart (reload analogue) — local-first guarantee.
+        // (Back online: an offline browser can't even load the dev server.)
+        await context.setOffline(false);
+        await page.reload();
+        await expect(page.locator(".app-shell").first()).toBeVisible({ timeout: 20_000 });
+        await openNav(page, "Perusahaan");
+        await expect(page.locator(".tab-instance").last()).toContainText("PT Offline Karya", { timeout: 10_000 });
+
+        await context.setOffline(false);
     });
 });

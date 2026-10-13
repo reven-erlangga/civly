@@ -140,6 +140,14 @@ export async function processSyncQueue(serverUrl: string, gate: SyncGate = defau
         if (!item) break;
 
         try {
+            // Attachments upload via REST, not the GraphQL mutation registry.
+            if (item.entity_type === "attachment" && item.action === "upload") {
+                await uploadQueuedAttachment(item, serverUrl, headers);
+                await invoke("mark_sync_synced", { id: item.id }).catch(console.error);
+                await invoke("add_sync_history", { entityType: item.entity_type, action: item.action, payload: item.payload, status: "success", errorMessage: null }).catch(console.error);
+                continue;
+            }
+
             const mutation = lookupSyncMutation(item.entity_type, item.action);
             if (!mutation) {
                 // Unknown entity: drop to avoid poison queue, keep history.
@@ -181,21 +189,44 @@ export async function saveAttachmentOffline(
     fileName: string,
     base64Content?: string,
     textContent?: string,
+    procurementId?: string,
 ): Promise<{ path: string; idempotencyKey: string }> {
     const path = await invoke<string>("save_attachment_local", { fileName, base64Content: base64Content ?? null, textContent: textContent ?? null });
     const idempotencyKey = generateIdempotencyKey();
     await invoke("queue_offline_data", {
         entityType: "attachment",
         action: "upload",
-        payload: JSON.stringify({ fileName, localPath: path, pending_upload: true }),
+        payload: JSON.stringify({ fileName, localPath: path, procurementId: procurementId ?? null, pending_upload: true }),
         idempotencyKey,
     }).catch(console.error);
     return { path, idempotencyKey };
 }
 
+/** Upload a queued attachment via REST /api/upload (needs the owning procurement). */
+async function uploadQueuedAttachment(
+    item: { payload: string; idempotency_key: string },
+    serverUrl: string,
+    headers: Record<string, string>,
+): Promise<void> {
+    const { fileName, localPath, procurementId } = JSON.parse(item.payload);
+    if (!procurementId) throw new Error("Lampiran antrean tanpa procurementId — tidak ada target /api/upload");
+    const base64 = await invoke<string>("read_attachment_local", { path: localPath });
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const form = new FormData();
+    form.append("procurement_id", procurementId);
+    form.append("file", new Blob([bytes]), fileName);
+    const baseUrl = serverUrl.replace(/\/graphql\/?$/, "").replace(/\/+$/, "");
+    const resp = await fetch(`${baseUrl}/api/upload`, {
+        method: "POST",
+        body: form,
+        headers: { "Idempotency-Key": item.idempotency_key || generateIdempotencyKey() },
+    });
+    if (!resp.ok) throw new Error(`Upload lampiran gagal: HTTP ${resp.status} ${await resp.text().catch(() => "")}`);
+}
+
 async function markEntityStored(entityType: string, variables: Record<string, any>) {
     try {
-        const id = variables.id || variables.input?.id || variables.company_id || variables.ticketId;
+        const id = variables.id || variables.input?.id || variables.company_id;
         if (!id) return;
         switch (entityType) {
             case "company":

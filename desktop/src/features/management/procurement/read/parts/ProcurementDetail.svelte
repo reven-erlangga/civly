@@ -20,7 +20,7 @@ import { ArrowLeft } from "@lucide/svelte";
     import { fetchDocuments, uploadDocument, deleteDocument, type ProcurementDocumentResult } from "../../shared/services/document.service";
     import { fetchMilestones, addMilestone, toggleMilestone, updateMilestone, deleteMilestone, fetchActivities, type Activity } from "../../shared/services/milestone.service";
     import { addAsset, updateAsset, deleteAsset } from "../../shared/services/asset.service";
-    import { tick } from "svelte";
+    import { tick, untrack } from "svelte";
     import { FileUploader } from "$lib/components/organisms";
     import { TimelineFeed } from "$lib/components/organisms";
     import { projectsState } from "$lib/stores/projects.svelte";
@@ -85,7 +85,11 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
 
     $effect(() => {
         if (projectId) {
-            loadExtras(projectId);
+            // untrack: loadExtras reads `project` and other stores, and writes
+            // back into them (projectsState/local prefs). Tracking those reads
+            // here makes the effect re-trigger itself in an infinite loop.
+            // The effect must depend on `projectId` only.
+            untrack(() => loadExtras(projectId));
         }
     });
 

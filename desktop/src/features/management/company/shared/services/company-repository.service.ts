@@ -13,6 +13,18 @@ import { CREATE_COMPANY_MUTATION } from "../../create/graphql/create-company.gra
 import { UPDATE_COMPANY_MUTATION } from "../../edit/graphql/update-company.graphql";
 import { DELETE_COMPANY_MUTATION } from "../../remove/graphql/delete-company.graphql";
 import { UPLOAD_FILE_MUTATION } from "../graphql/upload-file.graphql";
+import {
+  isTauriRuntime,
+  insertCompany,
+  upsertCompany,
+  findCompany,
+  listCompanies,
+  updateCompany as updateStoredCompany,
+  removeCompany,
+  toStoredFull,
+  mapStoredToCompany,
+  type StoredCompanyFull,
+} from "./local-company-store.util";
 import type {
   Company,
   CreateCompanyInput,
@@ -55,6 +67,9 @@ function normalizeError(error: unknown, endpoint: string): Error {
 // ======================== LOCAL SQLITE (Tauri) ========================
 
 export async function fetchCompaniesLocal(): Promise<Company[]> {
+  // Browser build: no Tauri IPC, read the localStorage-backed table instead.
+  if (!isTauriRuntime()) return listCompanies().map(mapStoredToCompany);
+
   try {
     const listFull = await invoke<any[]>("list_companies");
     return (listFull || []).map(mapCompanyFullToCompany);
@@ -127,6 +142,9 @@ function mapCompanyToCompanyPayload(c: Company): any {
 }
 
 export async function saveCompanyLocal(input: CreateCompanyInput): Promise<Company | null> {
+  // Browser build: persist to the localStorage-backed table (same shapes).
+  if (!isTauriRuntime()) return mapStoredToCompany(insertCompany(toStoredFull(input)));
+
   try {
     const payload = {
       name: input.name,
@@ -156,20 +174,28 @@ export async function saveCompanyLocal(input: CreateCompanyInput): Promise<Compa
     const created = await invoke<any>("create_company", { payload });
     return created ? mapCompanyFullToCompany(created) : null;
   } catch (e) {
+    // Surface the real cause instead of swallowing it — a generic message used
+    // to hide everything from schema drift to storage failures.
     console.warn("saveCompanyLocal failed:", e);
-    return null;
+    const reason = e instanceof Error ? e.message : String(e);
+    throw new Error(`Gagal menyimpan ke penyimpanan lokal: ${reason}`);
   }
 }
 
 export async function updateCompanyLocal(id: string, input: UpdateCompanyInput): Promise<void> {
   try {
+    // Browser build: rewrite the localStorage row directly.
+    if (!isTauriRuntime()) {
+      updateStoredCompany(id, input);
+      return;
+    }
+
     const payload: any = {};
     if (input.name !== undefined) payload.name = input.name;
     if (input.code !== undefined) payload.code = input.code;
-    if (input.fullAddress !== undefined) payload.fullAddress = input.fullAddress;
-    if (input.email !== undefined) payload.email = input.email;
-    if (input.phone !== undefined) payload.phone = input.phone;
-    if (input.fax !== undefined) payload.fax = input.fax;
+    // `UpdateCompanyPayload` expects the snake_case column `full_address` —
+    // a camelCase key used to be silently dropped by serde.
+    if (input.fullAddress !== undefined) payload.full_address = input.fullAddress;
     if (input.website !== undefined) payload.website = input.website;
     if (input.industry !== undefined) payload.industry = input.industry;
     if (input.city !== undefined) payload.city = input.city;
@@ -183,6 +209,13 @@ export async function updateCompanyLocal(id: string, input: UpdateCompanyInput):
     if (input.description !== undefined) payload.description = input.description;
     if (input.logo !== undefined) payload.logo = input.logo;
     if (input.taxId !== undefined) payload.tax_id = input.taxId;
+    // Contacts are a `Vec<CreateContactInput>` in Rust — email / phone / fax
+    // used to be sent as top-level scalar fields and were silently ignored.
+    const contacts: any[] = [];
+    if (input.email !== undefined) contacts.push({ type: "Email", value: input.email ?? "", encrypt: false, censored: true });
+    if (input.phone !== undefined) contacts.push({ type: "Phone", value: input.phone ?? "", encrypt: false, censored: true });
+    if (input.fax !== undefined) contacts.push({ type: "Fax", value: input.fax ?? "", encrypt: false, censored: true });
+    if (contacts.length > 0) payload.contacts = contacts;
     await invoke("update_company", { id, payload });
   } catch (e) {
     console.warn("updateCompanyLocal failed:", e);
@@ -191,6 +224,10 @@ export async function updateCompanyLocal(id: string, input: UpdateCompanyInput):
 
 export async function deleteCompanyLocal(id: string): Promise<void> {
   try {
+    if (!isTauriRuntime()) {
+      removeCompany(id);
+      return;
+    }
     await invoke("delete_company", { id });
   } catch (e) {
     console.warn("deleteCompanyLocal failed:", e);
@@ -276,23 +313,28 @@ export async function createCompany(
   serverUrl: string,
   input: CreateCompanyInput,
 ): Promise<Company> {
-  // 1. Save to local SQLite first
+  // 1. Save to local SQLite first — `saveCompanyLocal` already throws a message
+  // that includes the underlying cause.
   const localCompany = await saveCompanyLocal(input);
-  if (!localCompany) throw new Error("Gagal menyimpan perusahaan ke penyimpanan lokal.");
+  if (!localCompany) {
+    throw new Error("Gagal menyimpan perusahaan ke penyimpanan lokal: hasil penyimpanan kosong.");
+  }
 
   // 2. Queue sync to backend (fire-and-forget)
   if (serverUrl) {
-    const { name, code, fullAddress, email, phone, fax } = localCompany;
     syncMutation<{ createCompany: Company }>(
       CREATE_COMPANY_MUTATION,
       {
         data: {
-          name,
-          code,
-          fullAddress,
-          email: email?.censored,
-          phone: phone?.censored,
-          fax: fax?.censored,
+          name: input.name,
+          code: input.code,
+          fullAddress: input.fullAddress,
+          // Raw values: the backend is the single censoring authority.
+          // Sending pre-masked values used to double-mask and drop digits
+          // (****4455 → ****55).
+          email: input.email,
+          phone: input.phone,
+          fax: input.fax,
           industry: input.industry,
           city: input.city,
           province: input.province,

@@ -133,6 +133,7 @@ pub fn run() {
             commands::system::flush_sync_queue,
             commands::system::save_file_to_downloads,
             commands::system::save_attachment_local,
+            commands::system::read_attachment_local,
             commands::system::print_document_native,
             commands::notify::notify_desktop,
             commands::company::pop_sync_queue,
