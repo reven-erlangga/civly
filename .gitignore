@@ -18,6 +18,9 @@ Thumbs.db
 .mimosa/
 desktop/.e2e/
 
+# Local scratch clone / tooling dumps (never commit)
+fiddler/
+
 # Package manager / Local Tooling
 # ------------------------------------------
 node_modules/
