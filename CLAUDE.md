@@ -143,4 +143,4 @@ Transparent overlay `rgba(0,0,0,0.15)` + `backdrop-filter: blur(2px)`.
 - `app/src/main.rs` — route mounting & attachment
 - `app/src/cors.rs` — CORS fairing + OPTIONS handler
 - `desktop/src/shared/utils/sync.util.ts` — sync engine
-- `desktop/src/lib/stores/ui.svelte.ts` — UI state (serverUrl)
+- `desktop/src/lib/stores/ui/ui.svelte.ts` — UI state (serverUrl)

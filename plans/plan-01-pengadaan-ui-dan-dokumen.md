@@ -157,7 +157,7 @@ flowchart LR
 ### Requirement Koneksi Backend
 
 1. **serverUrl** diambil dari `uiState.serverUrl` (default `http://127.0.0.1:8080/graphql`) dan wajib dihormati oleh semua service baru (date picker tak menyentuh backend, tapi file-explorer, activity-log, dan aksi detail harus).
-2. **Gate `isActivated`** — gunakan helper yang sama (lihat `desktop/src/lib/stores/ui.svelte.ts`) agar:
+2. **Gate `isActivated`** — gunakan helper yang sama (lihat `desktop/src/lib/stores/ui/ui.svelte.ts`) agar:
    - Teraktivasi → panggil backend (GraphQL) + sinkronkan ke SQLite.
    - Belum aktivasi → simpan lokal saja + `enqueueAndSync`/`syncMutation` untuk di-proses saat online.
 3. **Semua service memakai `formatGraphqlUrl` + `getDeviceHeaders()`** (dari `@shared/utils/sync.util`) agar header license/fingerprint terkirim ke backend.

@@ -216,7 +216,7 @@ flowchart TD
 | Backup & Restore | ✅ local only | ✅ local + sync |
 | Online sync | 🔒 blocked | ✅ full |
 
-UI state (serverUrl): `desktop/src/lib/stores/ui.svelte.ts`.
+UI state (serverUrl): `desktop/src/lib/stores/ui/ui.svelte.ts`.
 
 ## Wizard Form → Modal
 Create/update MUST use `Modal` + `WizardStep` components, **never** a separate page. Follow the Company feature (`desktop/src/features/management/company/`) as reference.
@@ -263,7 +263,7 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 - `app/src/features/mod.rs` — feature modules
 - `desktop/src/shared/utils/sync/queue.util.ts` — sync engine
 - `desktop/src/features/management/company/` — correct frontend implementation reference
-- `desktop/src/lib/stores/ui.svelte.ts` — UI state (serverUrl, layout, permissions)
+- `desktop/src/lib/stores/ui/ui.svelte.ts` — UI state (serverUrl, layout, permissions)
 
 ## Docs
 - `docs/` — VitePress site (guide/, reference/, developer/, id/ Indonesian mirror).

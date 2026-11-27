@@ -46,7 +46,7 @@ flowchart TD
 |------|------|
 | `desktop/src/lib/utils/crypto.util.ts` | Derivas kunci PBKDF2, enkripsi/dekripsi AES-GCM, hash PIN & validasi |
 | `desktop/src/lib/services/file-lock.service.ts` | `lockFile` / `unlockFile` / `verifyFilePin`, persistensi blob offline |
-| `desktop/src/lib/stores/file-lock.stores.ts` | Cache plaintext per sesi + aksi lock |
+| `desktop/src/lib/stores/file-lock/file-lock.store.ts` | Cache plaintext per sesi + aksi lock |
 | `desktop/src/features/management/procurement/pages/ProcurementDetail.svelte` | UI lock/unlock (modal PIN 6 digit) |
 | `desktop/src/features/management/procurement/pages/ProcurementFilePreview.svelte` | Gate PIN + dekripsi sebelum preview |
 

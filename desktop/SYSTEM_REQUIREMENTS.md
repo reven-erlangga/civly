@@ -134,6 +134,6 @@ The performance tier system is implemented in:
 
 - **Detection:** `desktop/src/lib/utils/perf.ts` — hardware detection + tier helpers
 - **CSS:** `desktop/src/lib/styles/app.css` — `.perf-medium` and `.perf-low` class rules
-- **State:** `desktop/src/lib/stores/ui.svelte.ts` — exposes `perfTier` as reactive state
+- **State:** `desktop/src/lib/stores/ui/ui.svelte.ts` — exposes `perfTier` as reactive state
 - **Animations:** `desktop/src/lib/guidelines/animations.ts` — tier-aware animation classes
 - **Surfaces:** `desktop/src/lib/guidelines/surfaces.ts` — exports `perfLow` class name

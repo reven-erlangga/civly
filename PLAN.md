@@ -42,7 +42,7 @@ Rationalize the app so that:
 | `desktop/src/lib/layouts/partials/RightPanel.svelte` | Remove AI panel branch |
 | `desktop/src/lib/layouts/WorkspaceArea.svelte` | Remove AI panel condition |
 | `desktop/src/features/search/pages/SearchModal.svelte` | Remove AI Assistant search category + handler |
-| `desktop/src/lib/stores/ui.svelte.ts` | Remove AI state/methods |
+| `desktop/src/lib/stores/ui/ui.svelte.ts` | Remove AI state/methods |
 | `desktop/src/lib/stores/ui.test.ts` | Remove AI tests/state |
 | `desktop/src/lib/locales/en.json` | Remove `aiAssistant` keys |
 | `desktop/src/lib/locales/id.json` | Remove `aiAssistant` keys |
@@ -136,7 +136,7 @@ The user requires **no failures at all**. The following safeguards are mandatory
   not part of the active build.
 - Verify **no leftover `LockOverlay`** gate blocks Calendar/Event.
 - Verify the subscription benefit is reduced to **online sync only** in:
-  - `desktop/src/lib/stores/ui.svelte.ts` (gating state)
+  - `desktop/src/lib/stores/ui/ui.svelte.ts` (gating state)
   - any service layer license checks
   - `LockOverlay` usages
 - Ensure the `guidelines/` tokens are exported via `index.ts` and actually used
