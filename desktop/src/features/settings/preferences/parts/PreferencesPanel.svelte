@@ -10,6 +10,7 @@
         sendNotification,
     } from "../../../notifications/shared/services/notification.service";
     import RulesPanel from "../../../notifications/manage/RulesPanel.svelte";
+    import LocalBackupCard from "../../../analytics/backup-restore/local/Index.svelte";
 
     let backend = $state<"tauri" | "web" | "unsupported">("unsupported");
     let permission = $state<NotificationPermission | "unsupported">(
@@ -548,6 +549,9 @@
                 </div>
                 <RulesPanel />
             </div>
+
+            <!-- Local Backup & Restore -->
+            <LocalBackupCard />
 
         </div>
     </div>

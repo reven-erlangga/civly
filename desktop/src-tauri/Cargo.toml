@@ -30,6 +30,9 @@ serde_json = "1"
 base64 = "0.22"
 rusqlite = { version = "0.32", features = ["bundled"] }
 uuid = { version = "1", features = ["v4"] }
+chrono = "0.4"
+sevenz-rust = "0.6"
+tauri-plugin-dialog = "2"
 
 [profile.dev]
 opt-level = 1

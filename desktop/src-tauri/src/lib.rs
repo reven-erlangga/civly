@@ -83,6 +83,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let app_dir = app
@@ -176,6 +177,11 @@ pub fn run() {
             commands::background_task::fail_background_task,
             commands::background_task::cancel_background_task,
             commands::background_task::get_task_snapshot,
+            commands::backup::create_local_backup,
+            commands::backup::list_local_backups,
+            commands::backup::restore_local_backup,
+            commands::backup::pick_backup_file,
+            commands::backup::restart_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

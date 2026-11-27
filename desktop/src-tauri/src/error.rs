@@ -27,6 +27,12 @@ impl From<rusqlite::Error> for CommandError {
     }
 }
 
+impl From<std::io::Error> for CommandError {
+    fn from(e: std::io::Error) -> Self {
+        CommandError(e.to_string())
+    }
+}
+
 impl From<std::sync::PoisonError<std::sync::MutexGuard<'_, rusqlite::Connection>>> for CommandError {
     fn from(e: std::sync::PoisonError<std::sync::MutexGuard<'_, rusqlite::Connection>>) -> Self {
         CommandError(e.to_string())

@@ -326,6 +326,27 @@ impl LocalDb {
         Ok(())
     }
 
+    /// Drop the live SQLite handle (closing the file) before files are replaced
+    /// during a restore. All access goes through the mutex, so swapping in an
+    /// in-memory connection is enough to release the on-disk file lock.
+    pub fn close_connection(&self) -> Result<(), CommandError> {
+        let mut conn = self.conn.lock()?;
+        let replacement = Connection::open_in_memory()?;
+        *conn = replacement;
+        Ok(())
+    }
+
+    /// Re-open the on-disk database after a restore so the app keeps working
+    /// until it restarts (a restart is still required to reload all state).
+    pub fn reopen_connection(&self, path: &str) -> Result<(), CommandError> {
+        let conn = Connection::open(path)?;
+        let _: String = conn.query_row("PRAGMA journal_mode=WAL;", [], |row| row.get(0))?;
+        conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;")?;
+        let mut guard = self.conn.lock()?;
+        *guard = conn;
+        Ok(())
+    }
+
     pub fn set_preference(&self, key: &str, value: &str) -> Result<(), CommandError> {
         let conn = self.conn.lock()?;
         conn.execute(
