@@ -17,11 +17,11 @@ vi.mock("../../services/trash.service", () => ({
   permanentDelete: (...args: any[]) => mockPermanentDelete(...args),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://x/graphql" },
 }));
 
-vi.mock("$lib/stores/confirm.stores.svelte", () => ({
+vi.mock("$lib/stores/confirm/confirm.svelte", () => ({
   askConfirm: vi.fn().mockResolvedValue(true),
 }));
 

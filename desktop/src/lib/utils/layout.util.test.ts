@@ -4,7 +4,7 @@ const { mockUiState } = vi.hoisted(() => ({
     mockUiState: { layout: "full" as string },
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({ uiState: mockUiState }));
+vi.mock("$lib/stores/ui/ui.svelte", () => ({ uiState: mockUiState }));
 
 import { computeEffectiveLayout, computeMaxWidth, computeMargins } from "./layout.util";
 

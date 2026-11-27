@@ -26,7 +26,7 @@ vi.mock("../../features/management/procurement/shared/services/document.service"
     fetchDocuments: (...args: unknown[]) => mockFetchDocuments(...args),
 }));
 vi.mock("../../shared/utils/sync.util", () => mockSync);
-vi.mock("$lib/stores/projects.svelte", () => ({ projectsState: mockProjectsState }));
+vi.mock("$lib/stores/projects/projects.svelte", () => ({ projectsState: mockProjectsState }));
 vi.mock("@shared/utils/server-url.util", () => ({
     resolveServerUrl: () => mockResolveServerUrl(),
 }));

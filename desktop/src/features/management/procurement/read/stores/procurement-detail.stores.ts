@@ -1,4 +1,4 @@
-import { projectsState, type Project } from "$lib/stores/projects.svelte";
+import { projectsState, type Project } from "$lib/stores/projects/projects.svelte";
 import type {
     Procurement,
     ProcurementAsset,

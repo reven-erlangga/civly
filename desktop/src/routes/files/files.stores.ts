@@ -2,7 +2,7 @@ import { writable } from "svelte/store";
 import { fetchProcurements } from "../../features/management/procurement/shared/services/procurement-repository.service";
 import { fetchDocuments, type ProcurementDocumentResult } from "../../features/management/procurement/shared/services/document.service";
 import { getLocalPreference, saveLocalOnly } from "../../shared/utils/sync.util";
-import { projectsState } from "$lib/stores/projects.svelte";
+import { projectsState } from "$lib/stores/projects/projects.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { withTimeout, parseSizeToBytes, mergeDocs, fileToBase64, fileExt } from "./files.utils";
 

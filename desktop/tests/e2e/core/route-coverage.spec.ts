@@ -25,9 +25,10 @@ const NAV_TITLE = {
  * Route coverage: every tab in the app is reachable and renders real content.
  *
  * The shell is a tab-driven SPA, so routes are opened by clicking the sidebar /
- * navbar rather than by navigating the URL (route pages render into a hidden
- * container — see `+layout.svelte`). This spec walks all 12 surfaces in one
- * pass and fails if any of them is blank, throws, or leaves the app broken.
+ * navbar rather than by navigating the URL. Route files are thin adapters: the
+ * tab workspace (`WorkspaceArea.svelte`) renders the page component directly,
+ * resolved through the navigation registry. This spec walks all 12 surfaces in
+ * one pass and fails if any of them is blank, throws, or leaves the app broken.
  *
  * If a page is added or removed, update `SURFACES` — the final test asserts
  * the count so the list can never silently drift from reality.

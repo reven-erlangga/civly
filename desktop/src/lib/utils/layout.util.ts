@@ -1,4 +1,4 @@
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 
 export type PageLayout = "full" | "center" | "left" | "right";
 

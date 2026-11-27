@@ -1,6 +1,6 @@
 import { t } from "$lib/utils/i18n";
-import { tabsState } from "$lib/stores/tabs.svelte";
-import { uiState } from "$lib/stores/ui.svelte";
+import { openPage } from "$lib/navigation/open-page";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 
 export interface NavigationItem {
     id: string;
@@ -18,26 +18,14 @@ class NavigationState {
                 name: t("search.goToDashboard"),
                 category: t("search.navigation"),
                 icon: "grid",
-                action: () =>
-                    tabsState.openTab(
-                        "dashboard",
-                        "Dashboard",
-                        "/",
-                        "m-grid",
-                    ),
+                action: () => openPage("dashboard"),
             },
             {
                 id: "companies",
                 name: t("search.inventoryAssets"),
                 category: t("search.navigation"),
                 icon: "box",
-                action: () =>
-                    tabsState.openTab(
-                        "companies",
-                        "Company",
-                        "/companies",
-                        "m-box",
-                    ),
+                action: () => openPage("companies"),
             },
             {
                 id: "add",

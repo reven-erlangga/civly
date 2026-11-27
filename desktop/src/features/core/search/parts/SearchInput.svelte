@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { Input } from "$lib/components/atoms";
     import { Search } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";

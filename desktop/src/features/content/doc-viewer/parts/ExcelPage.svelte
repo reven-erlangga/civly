@@ -4,9 +4,9 @@
 import { Search } from "@lucide/svelte";
     import { Button, DynamicIcon } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
-    import type { ProjectFile } from "$lib/stores/projects.svelte";
+    import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import { contextMenuState } from "../../../core/context-menu/stores/context-menu.stores.svelte";
-    import { highlightStore } from "$lib/stores/highlightStore.svelte";
+    import { highlightState } from "$lib/stores/highlight/highlight.svelte";
     import { documentActionStore } from "../stores/document-action.stores.svelte";
     import { getColumnLabel, generateDefaultWorkbook } from "../shared/utils/doc-viewer.util";
 
@@ -53,8 +53,8 @@ import { Search } from "@lucide/svelte";
         currentSelectionRange = { paraId: cellId, startOffset: 0, endOffset: 0, text: `Sel ${getColumnLabel(colIndex)}${rowIndex + 1}: ${cellValue || '(Kosong)'}` };
         contextMenuState.show(e, null, [
             { label: 'Salin Nilai Sel', icon: 'm-copy', action: () => navigator.clipboard.writeText(cellValue || "") },
-            { label: 'Highlight Kuning', icon: '<span style="color:#fbc02d;">&#128156;</span>', action: () => { if (currentSelectionRange) highlightStore.addHighlight({ projectId, fileName: file.name, paraId: currentSelectionRange.paraId, startOffset: 0, endOffset: 0, text: currentSelectionRange.text, color: 'yellow' }); clearSelection(); } },
-            { label: 'Highlight Hijau', icon: '<span style="color:#388e3c;">&#128154;</span>', action: () => { if (currentSelectionRange) highlightStore.addHighlight({ projectId, fileName: file.name, paraId: currentSelectionRange.paraId, startOffset: 0, endOffset: 0, text: currentSelectionRange.text, color: 'green' }); clearSelection(); } },
+            { label: 'Highlight Kuning', icon: '<span style="color:#fbc02d;">&#128156;</span>', action: () => { if (currentSelectionRange) highlightState.addHighlight({ projectId, fileName: file.name, paraId: currentSelectionRange.paraId, startOffset: 0, endOffset: 0, text: currentSelectionRange.text, color: 'yellow' }); clearSelection(); } },
+            { label: 'Highlight Hijau', icon: '<span style="color:#388e3c;">&#128154;</span>', action: () => { if (currentSelectionRange) highlightState.addHighlight({ projectId, fileName: file.name, paraId: currentSelectionRange.paraId, startOffset: 0, endOffset: 0, text: currentSelectionRange.text, color: 'green' }); clearSelection(); } },
         ]);
     }
 

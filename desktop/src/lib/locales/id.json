@@ -346,6 +346,7 @@
   "common.confirm": "Konfirmasi",
   "common.search": "Cari",
   "common.noData": "Tidak ada data.",
+  "common.dataNotFound": "Data tidak ditemukan",
   "common.saving": "Menyimpan...",
   "common.deleting": "Menghapus...",
   "common.pending": "Tertunda",

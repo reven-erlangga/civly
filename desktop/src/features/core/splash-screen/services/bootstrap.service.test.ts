@@ -5,10 +5,10 @@ const companiesLoad = vi.fn().mockResolvedValue(undefined);
 const procurementLoadAll = vi.fn().mockResolvedValue(undefined);
 const projectsLoad = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
     uiState: { serverUrl: "", isBackendConnected: false, setBackendConnected: vi.fn() },
 }));
-vi.mock("$lib/stores/companies.svelte", () => ({
+vi.mock("$lib/stores/companies/companies.svelte", () => ({
     companiesState: { load: companiesLoad },
 }));
 vi.mock("../../../management/procurement/read/stores/procurement-fetch.stores", () => ({
@@ -36,7 +36,7 @@ describe("bootstrap.service runBootstrap", () => {
 
     it("runs local tasks and completes with 100%", async () => {
         const progress: number[] = [];
-        const { uiState } = await import("$lib/stores/ui.svelte");
+        const { uiState } = await import("$lib/stores/ui/ui.svelte");
         (uiState as any).serverUrl = ""; // offline, no backend tasks
 
         let completed = false;
@@ -56,7 +56,7 @@ describe("bootstrap.service runBootstrap", () => {
     });
 
     it("runs local tasks when online with a configured backend", async () => {
-        const { uiState } = await import("$lib/stores/ui.svelte");
+        const { uiState } = await import("$lib/stores/ui/ui.svelte");
         (uiState as any).serverUrl = "http://localhost:8080/graphql";
         vi.stubGlobal("navigator", { onLine: true });
 

@@ -1,12 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { mockTabsState, mockUiState } = vi.hoisted(() => ({
     mockTabsState: { openTab: vi.fn() },
     mockUiState: { openQuickActions: vi.fn() },
 }));
 
-vi.mock("$lib/stores/tabs.svelte", () => ({ tabsState: mockTabsState }));
-vi.mock("$lib/stores/ui.svelte", () => ({ uiState: mockUiState }));
+vi.mock("$lib/stores/tabs/tabs.svelte", () => ({ tabsState: mockTabsState }));
+vi.mock("$lib/stores/ui/ui.svelte", () => ({ uiState: mockUiState }));
 vi.mock("$lib/utils/i18n", () => ({
     t: (key: string) => `t:${key}`,
 }));
@@ -14,6 +14,10 @@ vi.mock("$lib/utils/i18n", () => ({
 import { navigationState } from "./navigation.stores";
 
 describe("navigation.stores", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
     it("builds default navigation and action items", () => {
         const items = navigationState.defaultItems;
         const ids = items.map((i) => i.id);
@@ -34,7 +38,25 @@ describe("navigation.stores", () => {
     it("dashboard action opens the dashboard tab", () => {
         navigationState.defaultItems.find((i) => i.id === "dash")!.action();
 
-        expect(mockTabsState.openTab).toHaveBeenCalledWith("dashboard", "Dashboard", "/", "m-grid");
+        expect(mockTabsState.openTab).toHaveBeenCalledWith(
+            "dashboard",
+            "t:sidebar.dashboard",
+            "/",
+            "m-grid",
+            undefined,
+        );
+    });
+
+    it("companies action opens the companies tab", () => {
+        navigationState.defaultItems.find((i) => i.id === "companies")!.action();
+
+        expect(mockTabsState.openTab).toHaveBeenCalledWith(
+            "companies",
+            "t:sidebar.company",
+            "/companies",
+            "building",
+            undefined,
+        );
     });
 
     it("add action opens quick actions", () => {

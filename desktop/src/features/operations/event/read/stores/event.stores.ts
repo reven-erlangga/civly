@@ -5,7 +5,7 @@ import {
   createEvent as createEventService,
   updateEvent as updateEventService,
 } from "../../shared/services/event-repository.service";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { normalizeMonthYear, createInitialDate } from "../../shared/utils/event-format.util";
 import { openConfirmDelete } from "../../remove/stores/remove-event.stores";

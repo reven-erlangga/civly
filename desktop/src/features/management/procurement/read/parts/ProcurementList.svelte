@@ -2,10 +2,9 @@
     import { fly } from "svelte/transition";
     import { Button, DynamicIcon, FilterTab } from "$lib/components/atoms";
     import { colors } from "$lib/guidelines";
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { openPage } from "$lib/navigation/open-page";
     import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
-    import MainLayout from "$lib/layouts/MainLayout.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import CreateProcurement from "../../create/Index.svelte";
     import EditProcurement from "../../edit/Index.svelte";
     import ProcurementCard from "./ProcurementCard.svelte";
@@ -51,13 +50,12 @@
     }
 
     function openProject(project: Procurement) {
-        tabsState.openTab(
-            `project-${project.id}`,
-            project.name,
-            `/procurement?id=${project.id}`,
-            "m-project",
-            { parentId: "procurement" },
-        );
+        openPage("procurement", {
+            tabId: `project-${project.id}`,
+            title: project.name,
+            path: `/procurement?id=${project.id}`,
+            parentId: "procurement",
+        });
     }
 
     function handleContextMenu(e: MouseEvent, project: Procurement) {
@@ -106,7 +104,7 @@
     }
 
     function openAuditLog(project: Procurement) {
-        tabsState.openTab("logs", "Log Aktivitas", "/logs", "m-list");
+        openPage("logs");
     }
 
     function handleDelete(project: Procurement) {
@@ -137,8 +135,7 @@
     );
 </script>
 
-<MainLayout>
-    <div class="flex flex-col gap-5 w-full">
+<div class="flex flex-col gap-5 w-full">
         <div class="flex items-end justify-between gap-4">
         <div class="flex flex-col gap-1.5">
             <h2
@@ -214,7 +211,6 @@
         </div>
     {/if}
     </div>
-</MainLayout>
 
 <CreateProcurement
     bind:show={showCreateModal}

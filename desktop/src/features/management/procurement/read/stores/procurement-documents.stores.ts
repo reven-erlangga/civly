@@ -1,4 +1,4 @@
-import { projectsState } from "$lib/stores/projects.svelte";
+import { projectsState } from "$lib/stores/projects/projects.svelte";
 import { getLocalProject, saveLocalExtras } from "./procurement-detail.stores";
 
 /** Local (offline-first) document mutations for one procurement. */

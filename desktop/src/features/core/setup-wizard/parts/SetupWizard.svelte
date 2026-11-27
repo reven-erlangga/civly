@@ -3,7 +3,7 @@
     import { Building, Check, ChevronLeft, ChevronRight, Monitor, Palette, Server, Sparkles } from "@lucide/svelte";
     import { t, setLanguage } from "$lib/utils/i18n";
     import { themeState } from "../../theme/stores/theme.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { setupWizardStore } from "../stores/setup-wizard.stores";
 
     const { step, language, layout, fontSize, serverUrl, isFinishing, next, prev, finish } = setupWizardStore;

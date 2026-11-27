@@ -1,13 +1,23 @@
 <script lang="ts">
-    import { tabsState } from "$lib/stores/tabs.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade } from "svelte/transition";
     import { DynamicIcon } from "$lib/components/atoms";
     import { ExternalLink, Pencil, Layers } from "@lucide/svelte";
     import ComputerSpecButton from "../../../features/analytics/computer-spec/Index.svelte";
     import { t } from "$lib/utils/i18n";
+    import {
+        GROUP_TITLE_KEYS,
+        pagesInGroup,
+        type PageGroup,
+        type PageId,
+    } from "$lib/navigation/pages.meta";
+    import { openPage } from "$lib/navigation/open-page";
 
-    type NavItem = { id: string; name: string; icon: string; path: string };
+    type NavItem = { id: PageId; name: string; icon: string; path: string };
+
+    // `utility` pages live in the navbar/search only, not in the sidebar.
+    const SIDEBAR_GROUPS: PageGroup[] = ["general", "analytics", "administration"];
 
     let { collapsed = false } = $props<{ collapsed?: boolean }>();
 
@@ -23,71 +33,19 @@
         item: null,
     });
 
-    let sections: { title: string; items: NavItem[] }[] = $derived([
-        {
-            title: t('sidebar.general'),
-            items: [
-                {
-                    id: "dashboard",
-                    name: t('sidebar.dashboard'),
-                    icon: "m-grid",
-                    path: "/",
-                },
-                {
-                    id: "companies",
-                    name: t('sidebar.company'),
-                    icon: "building",
-                    path: "/companies",
-                },
-                {
-                    id: "files",
-                    name: t('sidebar.documents'),
-                    icon: "folder",
-                    path: "/files",
-                },
-                {
-                    id: "procurement",
-                    name: t('sidebar.procurement'),
-                    icon: "tag",
-                    path: "/procurement",
-                },
-            ],
-        },
-        {
-            title: t('sidebar.analytics'),
-            items: [
-                {
-                    id: "reports",
-                    name: t('sidebar.systemStats'),
-                    icon: "m-chart",
-                    path: "/reports",
-                },
-                {
-                    id: "logs",
-                    name: t('sidebar.activityLogs'),
-                    icon: "m-list",
-                    path: "/logs",
-                },
-            ],
-        },
-        {
-            title: t('sidebar.administration'),
-            items: [
-                {
-                    id: "backup",
-                    name: t('sidebar.backupRestore'),
-                    icon: "m-cloud",
-                    path: "/backup",
-                },
-                {
-                    id: "settings",
-                    name: t('sidebar.preferences'),
-                    icon: "m-gear",
-                    path: "/settings",
-                },
-            ],
-        },
-    ]);
+    let sections = $derived(
+        SIDEBAR_GROUPS.map((group) => ({
+            title: t(GROUP_TITLE_KEYS[group]!),
+            items: pagesInGroup(group).map(
+                (page): NavItem => ({
+                    id: page.id,
+                    name: t(page.titleKey),
+                    icon: page.icon,
+                    path: page.path,
+                }),
+            ),
+        })),
+    );
 
     function showContextMenu(e: MouseEvent, item: NavItem) {
         e.preventDefault();
@@ -141,13 +99,7 @@
                             <button
                                 class="nav-item"
                                 class:active={isNavActive(item)}
-                                onclick={() =>
-                                    tabsState.openTab(
-                                        item.id,
-                                        item.name,
-                                        item.path,
-                                        item.icon,
-                                    )}
+                                onclick={() => openPage(item.id)}
                                 oncontextmenu={(e) => showContextMenu(e, item)}
                             >
                                 <div class="icon-wrap">
@@ -179,7 +131,7 @@
     >
         <button
             onclick={() => {
-                tabsState.openTab(item.id, item.name, item.path, item.icon);
+                openPage(item.id);
                 closeContextMenu();
             }}
         >

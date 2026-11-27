@@ -1,4 +1,4 @@
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 
 class KeyboardSearchState {
     activeIndex = $state(-1);

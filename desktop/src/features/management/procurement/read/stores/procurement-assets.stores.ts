@@ -1,4 +1,4 @@
-import { projectsState } from "$lib/stores/projects.svelte";
+import { projectsState } from "$lib/stores/projects/projects.svelte";
 import type { ProcurementAsset } from "../../shared/types/procurement.type";
 import { saveAssets, saveLocalExtras } from "./procurement-detail.stores";
 

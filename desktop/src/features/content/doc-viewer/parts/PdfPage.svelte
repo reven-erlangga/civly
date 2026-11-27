@@ -10,7 +10,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
     import { scrollControlStore } from "../stores/scroll-control.stores.svelte";
     import { documentActionStore } from "../stores/document-action.stores.svelte";
     import { escapeHtml, renderHighlights, formatTimeDisplay } from "../shared/utils/doc-viewer.util";
-    import type { ProjectFile } from "$lib/stores/projects.svelte";
+    import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import type {
         PdfPage as PdfPageType,
     } from "../types/doc-viewer.type";

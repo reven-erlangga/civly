@@ -3,7 +3,7 @@
     import { onMount } from "svelte";
 
     // Stores
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { themeState } from "../features/core/theme/stores/theme.svelte";
     import { contextMenuState } from "../features/core/context-menu/stores/context-menu.stores.svelte";
 
@@ -21,6 +21,8 @@
     import { PermissionGateModal } from "$lib/components/organisms";
     import { ServerConfigModal } from "$lib/components/organisms";
     import { DragOverlay, ConfirmDialog } from "$lib/components/molecules";
+    import { Toast } from "$lib/components/atoms";
+    import { toastState } from "$lib/stores/toast/toast.svelte";
     import SetupWizardFeature from "../features/core/setup-wizard/Index.svelte";
     import {
         setupWizardStore,
@@ -32,8 +34,8 @@
     import { useOnlineStatus } from "$lib/hooks/useOnlineStatus.svelte";
     import { updaterStore } from "../features/core/updater/stores/updater.stores";
 
-    // Props (SvelteKit children snippet)
-    let { children } = $props();
+    // Routes are thin adapters: the tab workspace owns page rendering, so this
+    // layout intentionally does not render (or destructure) `children`.
 
     // Sidebar + window width state
     let isSidebarCollapsed = $state(false);
@@ -174,6 +176,13 @@
     <DragOverlay />
     <GlobalContextMenu />
     <ConfirmDialog />
+    <Toast
+        message={toastState.message}
+        type={toastState.type}
+        position="bottom-center"
+        visible={toastState.visible}
+        onclose={() => toastState.hide()}
+    />
     <!-- Re-openable later from Preferences; not part of the boot sequence. -->
     <SetupWizardFeature />
 
@@ -187,13 +196,6 @@
         <StatusBar {isOnline} {isSyncing} {lastSynced} />
     </div>
 </div>
-
-    <!-- Route pages render hidden; the tab system decides what is visible. -->
-    {#if children}
-        <div style="display: none;">
-            {@render children()}
-        </div>
-    {/if}
 {/if}
 
 <style>

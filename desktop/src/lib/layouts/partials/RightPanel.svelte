@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Expanded } from "$lib/components/atoms";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { Activity, RotateCw } from "@lucide/svelte";
     import { activityState } from "../../../features/core/activity-indicator/stores/activity-indicator.stores.svelte";
     import SyncHistoryModal from "../../../features/core/activity-indicator/parts/SyncHistoryModal.svelte";

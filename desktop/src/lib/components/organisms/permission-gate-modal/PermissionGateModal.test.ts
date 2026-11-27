@@ -17,7 +17,7 @@ const m = vi.hoisted(() => ({
   openTab: vi.fn(),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: {
     get showPermissionGate() { return m.showPermissionGate; },
     get notificationPermissionDecision() { return m.notificationPermissionDecision; },
@@ -28,7 +28,7 @@ vi.mock("$lib/stores/ui.svelte", () => ({
   },
 }));
 
-vi.mock("$lib/stores/tabs.svelte", () => ({
+vi.mock("$lib/stores/tabs/tabs.svelte", () => ({
   tabsState: { openTab: m.openTab },
 }));
 

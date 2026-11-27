@@ -16,7 +16,7 @@ vi.mock("../../shared/services/sticky-note-repository.service", () => ({
   updateStickyNote: (...args: any[]) => mockUpdateStickyNote(...args),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
 

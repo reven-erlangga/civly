@@ -5,7 +5,7 @@
     import { fade, slide } from "svelte/transition";
     import { createCompanyStore } from "../stores/company.stores";
     import { loadCompanyLocal, syncCompanyRemote, saveCompanyLogo } from "../stores/company-detail.stores";
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { openPage } from "$lib/navigation/open-page";
     import type { Company } from "../../shared/types/company.type";
     import { createProcurementFetchStore } from "../../../procurement/read/stores/procurement-fetch.stores";
 
@@ -339,7 +339,7 @@
                     {#each linkedProcurements as proc (proc.id)}
                         <button
                             class="procurement-item"
-                            onclick={() => tabsState.openTab(`procurement-${proc.id}`, proc.name, `/procurement?id=${proc.id}`, "tag")}
+                            onclick={() => openPage("procurement", { tabId: `procurement-${proc.id}`, path: `/procurement?id=${proc.id}`, title: proc.name })}
                         >
                             <div class="proc-info">
                                 <span class="proc-name">{proc.name}</span>

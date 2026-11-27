@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { t } from "$lib/utils/i18n";
 
     let { isOnline, isSyncing, lastSynced } = $props<{

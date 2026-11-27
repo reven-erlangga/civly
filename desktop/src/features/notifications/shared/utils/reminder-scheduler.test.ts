@@ -13,7 +13,7 @@ vi.mock("@shared/utils/sync.util", () => ({
     saveLocalOnly: (...args: unknown[]) => mocks.saveLocalOnly(...args),
 }));
 
-vi.mock("$lib/stores/projects.svelte", () => ({
+vi.mock("$lib/stores/projects/projects.svelte", () => ({
     projectsState: mocks.projectsState,
 }));
 

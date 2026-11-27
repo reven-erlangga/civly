@@ -2,7 +2,7 @@ import { writable, derived } from "svelte/store";
 import type { TrashItem, TrashState } from "../types/trash.type";
 import { fetchTrashItems, restoreItem, permanentDelete } from "../services/trash.service";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
-import { askConfirm } from "$lib/stores/confirm.stores.svelte";
+import { askConfirm } from "$lib/stores/confirm/confirm.svelte";
 import { t } from "$lib/utils/i18n";
 
 const initialState: TrashState = {

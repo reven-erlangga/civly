@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import BannerDetailModalPage from "./BannerDetailModalPage.svelte";
     import BannerStack from "./BannerStack.svelte";
     import { createBannerStore } from "../stores/banner.stores";

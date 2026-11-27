@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Building, ChevronRight } from "@lucide/svelte";
-    import { companiesState } from "$lib/stores/companies.svelte";
-    import { tabsState } from "$lib/stores/tabs.svelte";
-    import MainLayout from "$lib/layouts/MainLayout.svelte";
+    import { companiesState } from "$lib/stores/companies/companies.svelte";
+    import { openPage } from "$lib/navigation/open-page";
+    import type { PageId } from "$lib/navigation/pages.meta";
     import { StatCard } from "$lib/components/molecules";
     import { t } from "$lib/utils/i18n";
     import { createProcurementFetchStore } from "../features/management/procurement/read/stores/procurement-fetch.stores";
@@ -25,8 +25,8 @@
         companies.slice(0, 5),
     );
 
-    function navigateToTab(id: string, name: string, path: string, icon: string) {
-        tabsState.openTab(id, name, path, icon);
+    function navigateToTab(id: PageId) {
+        openPage(id);
     }
 
     const companyStatusClass = (s: string | undefined): string => {
@@ -36,8 +36,7 @@
     };
 </script>
 
-<MainLayout>
-    <div class="dashboard-view animate-up">
+<div class="dashboard-view animate-up">
         <!-- Header -->
         <div class="header-section">
             <h1>{t('dashboard.overview')}</h1>
@@ -70,7 +69,7 @@
                     <h3>{t('dashboard.contractorPartners')}</h3>
                     <button
                         class="view-all-btn"
-                        onclick={() => navigateToTab("companies", "Company", "/companies", "m-box")}
+                        onclick={() => navigateToTab("companies")}
                     >{t('dashboard.viewAll')}</button>
                 </div>
 
@@ -79,7 +78,7 @@
                         {#each topCompanies as company (company.id)}
                             <button
                                 class="list-item"
-                                onclick={() => navigateToTab("companies", "Company", "/companies", "m-box")}
+                                onclick={() => navigateToTab("companies")}
                             >
                                 <div class="item-avatar">
                                     {#if company.logo}
@@ -108,7 +107,6 @@
             </div>
         </div>
     </div>
-</MainLayout>
 
 <style>
     .dashboard-view {

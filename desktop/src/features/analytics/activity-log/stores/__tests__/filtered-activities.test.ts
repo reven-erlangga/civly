@@ -12,7 +12,7 @@ vi.mock("@shared/utils/sync.util", () => ({
   getDeviceHeaders: () => Promise.resolve({ "X-Device": "test" }),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
 

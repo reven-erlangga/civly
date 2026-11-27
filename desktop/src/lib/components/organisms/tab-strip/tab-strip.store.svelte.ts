@@ -1,4 +1,4 @@
-import { tabsState } from "$lib/stores/tabs.svelte";
+import { tabsState } from "$lib/stores/tabs/tabs.svelte";
 import type { DragState } from "./tab-strip.type";
 
 /**

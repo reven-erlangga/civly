@@ -6,9 +6,8 @@
     import EditCompany from "../edit/Index.svelte";
     import CompanyDetail from "./parts/CompanyDetail.svelte";
     import RemoveCompany from "../remove/Index.svelte";
-    import MainLayout from "$lib/layouts/MainLayout.svelte";
     import { createCompanyStore } from "./stores/company.stores";
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { openPage } from "$lib/navigation/open-page";
     import { t } from "$lib/utils/i18n";
     import { text, forms, cards } from "$lib/guidelines";
 
@@ -37,20 +36,18 @@
     }
 
     function openCompanyTab(company: { id: string; name: string }) {
-        tabsState.openTab(
-            `company-${company.id}`,
-            company.name,
-            `/companies?id=${company.id}`,
-            "m-box",
-            { parentId: "companies" },
-        );
+        openPage("companies", {
+            tabId: `company-${company.id}`,
+            title: company.name,
+            path: `/companies?id=${company.id}`,
+            parentId: "companies",
+        });
     }
 </script>
 
 {#if hasId}
     <CompanyDetail {tab} />
 {:else}
-    <MainLayout>
         <!-- Header Section -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[var(--glass-border)] shrink-0">
             <div class="flex items-center gap-3">
@@ -253,7 +250,6 @@
         </div>
 
         <!-- Company Modal Form & Delete Confirmation -->
-    </MainLayout>
 {/if}
 
 <!-- Modals rendered outside tab conditional so they're always available -->

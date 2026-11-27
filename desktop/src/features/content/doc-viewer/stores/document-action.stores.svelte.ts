@@ -1,5 +1,5 @@
 import type { BaseResponse } from "@shared/type/response.type";
-import type { ProjectFile } from "$lib/stores/projects.svelte";
+import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 import { invoke } from "@tauri-apps/api/core";
 
 export interface DocumentActionRequest {

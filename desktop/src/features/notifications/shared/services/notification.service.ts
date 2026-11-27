@@ -1,4 +1,4 @@
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { notificationsState } from "../stores/notifications.store.svelte";
 import { notificationPreferencesState } from "../stores/notification-preferences.store.svelte";
 import type { NotificationChannel, NotificationItem, NotificationType } from "../types/notification.type";

@@ -1,4 +1,4 @@
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 
 /**
  * Resolve the backend GraphQL URL from the configured server URL.

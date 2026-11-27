@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade, scale } from "svelte/transition";
     import { t } from "$lib/utils/i18n";
     import { panels, buttons } from "$lib/guidelines";

@@ -12,7 +12,7 @@ vi.mock("../services/activity-repository.service", () => ({
   fetchActivities: (...args: any[]) => mockFetchActivities(...args),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
 

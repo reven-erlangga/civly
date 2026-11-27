@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { activityState } from "../stores/activity-indicator.stores.svelte";
     import { RefreshCw, AlertCircle, RotateCw } from "@lucide/svelte";
 

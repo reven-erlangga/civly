@@ -10,7 +10,7 @@ vi.mock("@shared/utils/sync.util", () => ({
 }));
 
 import { lockFile, unlockFile, isFileLocked } from "./file-lock.service";
-import type { ProjectFile } from "$lib/stores/projects.svelte";
+import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 
 const file = (overrides: Partial<ProjectFile> = {}): ProjectFile => ({
     name: "report.pdf",

@@ -4,8 +4,8 @@
     import { DynamicIcon, Button, Modal, Textarea } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
-    import type { ProjectFile } from "$lib/stores/projects.svelte";
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
+    import { openPage } from "$lib/navigation/open-page";
     import DocViewer from "../../features/content/doc-viewer/Index.svelte";
     import {
         folders,
@@ -170,7 +170,7 @@
                         <span>{t('files.addDocument')}</span>
                     </Button>
                     <button
-                        onclick={() => tabsState.openTab("procurement", "Procurement", "/procurement", "tag")}
+                        onclick={() => openPage("procurement")}
                         class="px-5 py-2.5 rounded-xl bg-(--bg-card) text-(--text-main) border border-(--glass-border) text-[calc(12px*var(--text-scale))] font-extrabold cursor-pointer hover:bg-white/10 transition-all"
                     >{t('files.goToProcurement')}</button>
                 </div>

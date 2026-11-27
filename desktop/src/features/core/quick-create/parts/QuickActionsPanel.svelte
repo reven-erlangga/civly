@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
+    import { openPage } from "$lib/navigation/open-page";
     import { fade, fly } from "svelte/transition";
     import { X, Plus, Upload, Shield } from "@lucide/svelte";
 
     function openCompanies() {
-        tabsState.openTab("companies", "Companies", "/companies", "m-box");
+        openPage("companies");
         uiState.closeQuickActions();
     }
 </script>

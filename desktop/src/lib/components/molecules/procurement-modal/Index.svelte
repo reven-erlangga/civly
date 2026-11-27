@@ -4,7 +4,7 @@
     import type { Procurement } from "../../../../features/management/procurement/shared/types/procurement.type";
     import type { Company } from "../../../../features/management/company/shared/types/company.type";
     import { fetchCompanies } from "../../../../features/management/company/shared/services/company-repository.service";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
     import { FormStatus } from "@shared/type/response.type";
     import { Modal, Alert, Select, Input, Textarea, DynamicIcon } from "$lib/components/atoms";

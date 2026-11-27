@@ -1,5 +1,5 @@
 import { writable, get } from "svelte/store";
-import type { ProjectFile } from "$lib/stores/projects.svelte";
+import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 import { lockFile, unlockFile, isFileLocked } from "$lib/services/file-lock.service";
 
 /**

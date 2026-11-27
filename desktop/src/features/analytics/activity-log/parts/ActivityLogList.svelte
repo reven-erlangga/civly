@@ -8,7 +8,6 @@
         loadFilteredActivities,
     } from "../stores/filtered-activities.stores";
     import { onMount } from "svelte";
-    import MainLayout from "$lib/layouts/MainLayout.svelte";
     import { t } from "$lib/utils/i18n";
 
     let searchQuery = $state("");
@@ -30,8 +29,7 @@
     }
 </script>
 
-<MainLayout>
-    <div class="flex flex-col gap-6 w-full">
+<div class="flex flex-col gap-6 w-full">
     <div class="flex justify-between items-end mb-2">
         <Heading
             title={t('activity.title')}
@@ -123,4 +121,3 @@
         {/if}
     </div>
     </div>
-</MainLayout>

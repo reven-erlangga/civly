@@ -1,5 +1,5 @@
-import { uiState } from "$lib/stores/ui.svelte";
-import { tabsState } from "$lib/stores/tabs.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
+import { openPage } from "$lib/navigation/open-page";
 
 /**
  * PermissionGate store — manages notification/microphone permission checks,
@@ -47,7 +47,7 @@ export class PermissionGateStore {
     }
 
     openPreferences() {
-        tabsState.openTab("settings", "Preferences", "/settings", "m-gear");
+        openPage("settings");
     }
 
     async allowNotifications() {

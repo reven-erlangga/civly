@@ -10,7 +10,7 @@ import {
   createProcurement,
   updateProcurement,
 } from "../../features/management/procurement/shared/services/procurement-repository.service";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 import { createProcurementFetchStore } from "../../features/management/procurement/read/stores/procurement-fetch.stores";

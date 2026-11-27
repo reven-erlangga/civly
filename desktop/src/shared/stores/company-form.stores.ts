@@ -10,7 +10,7 @@ import {
   updateCompany,
 } from "../../features/management/company/shared/services/company-repository.service";
 import { companyFormSchema } from "../../features/management/company/shared/schemas/company.schema";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 

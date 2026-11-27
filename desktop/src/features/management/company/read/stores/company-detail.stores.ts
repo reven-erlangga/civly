@@ -4,7 +4,7 @@ import {
     fetchCompanyById,
     uploadCompanyLogo,
 } from "../../shared/services/company-repository.service";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import type { Company } from "../../shared/types/company.type";
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { onMount } from "svelte";
     import { fade } from "svelte/transition";
     import { t, setLanguage } from "$lib/utils/i18n";

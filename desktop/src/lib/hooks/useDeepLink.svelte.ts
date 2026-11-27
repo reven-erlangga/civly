@@ -1,7 +1,9 @@
 import { onMount } from "svelte";
 import { onOpenUrl, getCurrent } from "@tauri-apps/plugin-deep-link";
-import { tabsState } from "$lib/stores/tabs.svelte";
-import { projectsState } from "$lib/stores/projects.svelte";
+import { resolvePage } from "$lib/navigation/pages.meta";
+import { openPage } from "$lib/navigation/open-page";
+import { toastState } from "$lib/stores/toast/toast.svelte";
+import { t } from "$lib/utils/i18n";
 
 /**
  * Composable hook that handles civly:// deep link routing.
@@ -13,18 +15,21 @@ export function useDeepLink() {
         if (!url.startsWith("civly://")) return;
         try {
             const urlObj = new URL(url.replace("civly://", "http://localhost/"));
-            const id = urlObj.searchParams.get("id");
-            if (id) {
-                const project = projectsState.projects.find((p) => p.id === id);
-                if (projectsState.projects.length > 0 && !project) return;
-                const title = project ? project.name : id;
-                tabsState.openTab(
-                    `project-${id}`,
-                    title,
-                    `/projects?id=${id}`,
-                    "project"
-                );
+            const page = resolvePage(urlObj.pathname);
+            if (!page) {
+                // The target page no longer exists (e.g. the removed `/projects`
+                // feature). Stay on the active tab and tell the user rather than
+                // opening a dead tab or silently falling back to the dashboard.
+                toastState.show(t("common.dataNotFound"), "error");
+                console.warn(`Deep link target not found: ${url}`);
+                return;
             }
+            const id = urlObj.searchParams.get("id");
+            openPage(page.id, {
+                tabId: id ? `${page.id}-${id}` : page.id,
+                title: id ?? t(page.titleKey),
+                path: id ? `${page.path}?id=${encodeURIComponent(id)}` : page.path,
+            });
         } catch (e) {
             console.error("Failed to parse deep link URL:", e);
         }

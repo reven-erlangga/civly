@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { onMount } from "svelte";
 import { onOpenUrl, getCurrent } from "@tauri-apps/plugin-deep-link";
+import { t } from "$lib/utils/i18n";
 
 // --- Mock classes (own properties + prototype methods) ---
 
@@ -19,16 +20,9 @@ class MockTabsState {
   }
 }
 
-class MockProjectsState {
-  projects: Array<{ id: string; name: string }> = [];
-  constructor(projects: Array<{ id: string; name: string }>) {
-    this.projects = projects;
-  }
-}
-
 // --- Refs to swap instances in beforeEach ---
 let currentTabs: MockTabsState = new MockTabsState();
-let currentProjects: MockProjectsState = new MockProjectsState([]);
+const toastShow = vi.fn();
 
 vi.mock("@tauri-apps/plugin-deep-link", () => ({
   onOpenUrl: vi.fn(),
@@ -45,15 +39,15 @@ vi.mock("svelte", () => ({
   }),
 }));
 
-vi.mock("$lib/stores/tabs.svelte", () => ({
+vi.mock("$lib/stores/tabs/tabs.svelte", () => ({
   get tabsState() {
     return currentTabs;
   },
 }));
 
-vi.mock("$lib/stores/projects.svelte", () => ({
-  get projectsState() {
-    return currentProjects;
+vi.mock("$lib/stores/toast/toast.svelte", () => ({
+  toastState: {
+    show: (...args: unknown[]) => toastShow(...args),
   },
 }));
 
@@ -66,32 +60,57 @@ describe("useDeepLink", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (onMount as any)._cleanup = undefined;
-
-    // Fresh store instances
     currentTabs = new MockTabsState();
-    currentProjects = new MockProjectsState([
-      { id: "PR-001", name: "First Project" },
-      { id: "PR-002", name: "Second Project" },
-    ]);
   });
 
   describe("handleDeepLinkUrl (via onMount getCurrent)", () => {
-    it("opens a tab for a valid civly:// url with an existing project id", async () => {
+    it("opens the registry page tab for a valid page path", async () => {
       vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://open?id=PR-001"]);
+      vi.mocked(getCurrent).mockResolvedValue(["civly://companies"]);
 
       const { useDeepLink } = await import("./useDeepLink.svelte");
       useDeepLink();
 
-      // getCurrent resolves async, the deep link is processed and tab opens
       await vi.waitFor(() => {
         expect(currentTabs.tabs).toHaveLength(2);
       });
 
-      expect(currentTabs.tabs[1].id).toBe("project-PR-001");
-      expect(currentTabs.tabs[1].title).toBe("First Project");
-      expect(currentTabs.tabs[1].path).toBe("/projects?id=PR-001");
-      expect(currentTabs.activeTabId).toBe("project-PR-001");
+      expect(currentTabs.tabs[1].id).toBe("companies");
+      expect(currentTabs.tabs[1].title).toBe(t("sidebar.company"));
+      expect(currentTabs.tabs[1].path).toBe("/companies");
+      expect(currentTabs.tabs[1].icon).toBe("building");
+      expect(currentTabs.activeTabId).toBe("companies");
+    });
+
+    it("opens an entity tab and keeps the id in the path", async () => {
+      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
+      vi.mocked(getCurrent).mockResolvedValue(["civly://companies?id=ABC-1"]);
+
+      const { useDeepLink } = await import("./useDeepLink.svelte");
+      useDeepLink();
+
+      await vi.waitFor(() => {
+        expect(currentTabs.tabs).toHaveLength(2);
+      });
+
+      expect(currentTabs.tabs[1].id).toBe("companies-ABC-1");
+      expect(currentTabs.tabs[1].title).toBe("ABC-1");
+      expect(currentTabs.tabs[1].path).toBe("/companies?id=ABC-1");
+      expect(currentTabs.activeTabId).toBe("companies-ABC-1");
+    });
+
+    it("encodes the id when building the tab path", async () => {
+      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
+      vi.mocked(getCurrent).mockResolvedValue(["civly://companies?id=a%20b"]);
+
+      const { useDeepLink } = await import("./useDeepLink.svelte");
+      useDeepLink();
+
+      await vi.waitFor(() => {
+        expect(currentTabs.tabs).toHaveLength(2);
+      });
+
+      expect(currentTabs.tabs[1].path).toBe("/companies?id=a%20b");
     });
 
     it("ignores non-civly urls", async () => {
@@ -107,91 +126,8 @@ describe("useDeepLink", () => {
       expect(currentTabs.activeTabId).toBe("dashboard");
     });
 
-    it("does nothing when id param is missing", async () => {
-      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://open"]);
-
-      const { useDeepLink } = await import("./useDeepLink.svelte");
-      useDeepLink();
-
-      await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(1);
-      });
-    });
-
-    it("does nothing when id param is empty", async () => {
-      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://open?id="]);
-
-      const { useDeepLink } = await import("./useDeepLink.svelte");
-      useDeepLink();
-
-      await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(1);
-      });
-    });
-
-    it("does nothing when project id does not exist", async () => {
-      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://open?id=PR-999"]);
-
-      const { useDeepLink } = await import("./useDeepLink.svelte");
-      useDeepLink();
-
-      await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(1);
-      });
-    });
-
-    it("handles malformed URL gracefully instead of crashing", async () => {
-      // Under Node.js the WHATWG URL parser is lenient and may not throw,
-      // but in Tauri's webview a malformed URL can throw. The code has a
-      // try-catch that prevents crashes regardless.
-      // Test that no crash or tab change occurs for any URL shape.
-      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://%%" as any]);
-
-      const { useDeepLink } = await import("./useDeepLink.svelte");
-      useDeepLink();
-
-      // Wait for URL processing then verify no tab was opened and no crash
-      await vi.waitFor(() => {
-        expect(vi.mocked(getCurrent)).toHaveBeenCalledOnce();
-      });
-      // Give the promise chain time to settle
-      await new Promise((r) => setTimeout(r, 50));
-      expect(currentTabs.tabs).toHaveLength(1);
-      expect(currentTabs.activeTabId).toBe("dashboard");
-    });
-
-    it("handles malformed civly URL with extra segments (no id param)", async () => {
-      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://project/PR-001"]);
-
-      const { useDeepLink } = await import("./useDeepLink.svelte");
-      useDeepLink();
-
-      await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(1);
-      });
-    });
-
-    it("handles multiple url params", async () => {
-      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
-      vi.mocked(getCurrent).mockResolvedValue(["civly://open?id=PR-002&source=test"]);
-
-      const { useDeepLink } = await import("./useDeepLink.svelte");
-      useDeepLink();
-
-      await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(2);
-      });
-      expect(currentTabs.tabs[1].title).toBe("Second Project");
-    });
-
-    it("handles empty projects list", async () => {
-      currentProjects = new MockProjectsState([]);
-
+    it("shows a toast and opens no tab for an unknown target", async () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
       vi.mocked(getCurrent).mockResolvedValue(["civly://open?id=PR-001"]);
 
@@ -199,8 +135,73 @@ describe("useDeepLink", () => {
       useDeepLink();
 
       await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(1);
+        expect(toastShow).toHaveBeenCalledOnce();
       });
+
+      expect(toastShow).toHaveBeenCalledWith(t("common.dataNotFound"), "error");
+      expect(currentTabs.tabs).toHaveLength(1);
+      expect(currentTabs.activeTabId).toBe("dashboard");
+      expect(warnSpy).toHaveBeenCalled();
+      warnSpy.mockRestore();
+    });
+
+    it("does not resurrect the removed project feature", async () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
+      vi.mocked(getCurrent).mockResolvedValue(["civly://projects?id=PR-001"]);
+
+      const { useDeepLink } = await import("./useDeepLink.svelte");
+      useDeepLink();
+
+      await vi.waitFor(() => {
+        expect(toastShow).toHaveBeenCalledOnce();
+      });
+
+      expect(currentTabs.tabs).toHaveLength(1);
+      warnSpy.mockRestore();
+    });
+
+    it("handles malformed URL gracefully instead of crashing", async () => {
+      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
+      vi.mocked(getCurrent).mockResolvedValue(["civly://%%" as any]);
+
+      const { useDeepLink } = await import("./useDeepLink.svelte");
+      useDeepLink();
+
+      await vi.waitFor(() => {
+        expect(vi.mocked(getCurrent)).toHaveBeenCalledOnce();
+      });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(currentTabs.tabs).toHaveLength(1);
+      expect(currentTabs.activeTabId).toBe("dashboard");
+    });
+
+    it("resolves a bare civly:// url to the dashboard without duplicating it", async () => {
+      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
+      vi.mocked(getCurrent).mockResolvedValue(["civly://"]);
+
+      const { useDeepLink } = await import("./useDeepLink.svelte");
+      useDeepLink();
+
+      await vi.waitFor(() => {
+        expect(vi.mocked(getCurrent)).toHaveBeenCalledOnce();
+      });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(currentTabs.tabs).toHaveLength(1);
+      expect(currentTabs.activeTabId).toBe("dashboard");
+    });
+
+    it("handles multiple url params", async () => {
+      vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
+      vi.mocked(getCurrent).mockResolvedValue(["civly://companies?id=ABC-2&source=test"]);
+
+      const { useDeepLink } = await import("./useDeepLink.svelte");
+      useDeepLink();
+
+      await vi.waitFor(() => {
+        expect(currentTabs.tabs).toHaveLength(2);
+      });
+      expect(currentTabs.tabs[1].path).toBe("/companies?id=ABC-2");
     });
   });
 
@@ -248,45 +249,43 @@ describe("useDeepLink", () => {
       const { useDeepLink } = await import("./useDeepLink.svelte");
       useDeepLink();
 
-      // Simulate a deep link arriving while the app is running
-      listenerCb!(["civly://open?id=PR-001"]);
+      listenerCb!(["civly://companies?id=ABC-1"]);
 
       await vi.waitFor(() => {
         expect(currentTabs.tabs).toHaveLength(2);
       });
-      expect(currentTabs.tabs[1].title).toBe("First Project");
+      expect(currentTabs.tabs[1].id).toBe("companies-ABC-1");
     });
 
     it("processes multiple deep link URLs from getCurrent in sequence", async () => {
       vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
       vi.mocked(getCurrent).mockResolvedValue([
-        "civly://open?id=PR-001",
-        "civly://open?id=PR-002",
+        "civly://companies?id=ABC-1",
+        "civly://companies?id=ABC-2",
       ]);
 
       const { useDeepLink } = await import("./useDeepLink.svelte");
       useDeepLink();
 
       await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(3); // dashboard + PR-001 + PR-002
+        expect(currentTabs.tabs).toHaveLength(3);
       });
 
-      // Last processed URL sets activeTabId
-      expect(currentTabs.activeTabId).toBe("project-PR-002");
+      expect(currentTabs.activeTabId).toBe("companies-ABC-2");
     });
 
     it("does not open duplicate tabs for the same id", async () => {
       vi.mocked(onOpenUrl).mockResolvedValue(vi.fn());
       vi.mocked(getCurrent).mockResolvedValue([
-        "civly://open?id=PR-001",
-        "civly://open?id=PR-001",
+        "civly://companies?id=ABC-1",
+        "civly://companies?id=ABC-1",
       ]);
 
       const { useDeepLink } = await import("./useDeepLink.svelte");
       useDeepLink();
 
       await vi.waitFor(() => {
-        expect(currentTabs.tabs).toHaveLength(2); // dashboard + PR-001 (no duplicate)
+        expect(currentTabs.tabs).toHaveLength(2);
       });
     });
 
@@ -306,7 +305,6 @@ describe("useDeepLink", () => {
         );
       });
 
-      // App should still function — onOpenUrl listener is still registered
       expect(vi.mocked(onOpenUrl)).toHaveBeenCalledOnce();
 
       errorSpy.mockRestore();

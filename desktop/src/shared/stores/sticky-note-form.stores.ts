@@ -2,7 +2,7 @@ import { writable, get, derived } from "svelte/store";
 import type { StickyNote, StickyNoteFormState, CreateStickyNoteInput } from "../../features/content/sticky-note/shared/types/sticky-note.type";
 import { createStickyNote, updateStickyNote } from "../../features/content/sticky-note/shared/services/sticky-note-repository.service";
 import { stickyNoteFormSchema } from "../../features/content/sticky-note/shared/schemas/sticky-note.schema";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 

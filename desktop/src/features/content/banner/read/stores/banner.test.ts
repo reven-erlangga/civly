@@ -6,7 +6,7 @@ const mockFetchBannerById = vi.fn((...args: any[]) => undefined);
 const mockSubscribeBannersStream = vi.fn((...args: any[]) => () => {});
 const mockFormatGraphqlUrl = vi.fn((url: string) => `${url}/graphql`);
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
 vi.mock("@shared/utils/sync.util", () => ({

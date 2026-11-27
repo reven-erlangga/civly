@@ -5,7 +5,7 @@ import {
   fetchCompanies,
   deleteCompanyRemote,
 } from "../../shared/services/company-repository.service";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import {
   isTauriRuntime,
   listCompanies,

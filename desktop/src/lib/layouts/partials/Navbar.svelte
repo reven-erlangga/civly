@@ -1,9 +1,10 @@
 <script lang="ts">
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
+    import { openPage } from "$lib/navigation/open-page";
     import { Button, LanguageSelector } from "$lib/components/atoms";
     import { themeState } from "../../../features/core/theme/stores/theme.svelte";
     import ThemeTogglePage from "../../../features/core/theme/Index.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade, fly } from "svelte/transition";
     import {
         Bell,
@@ -45,9 +46,9 @@
 
     function buildMenuItems(): MenuItem[] {
         return [
-            { labelKey: 'navbar.stickyNotes', icon: FileText, action: () => tabsState.openTab("notes", "Sticky Notes", "/notes", "m-edit") },
-            { labelKey: 'navbar.recycleBin', icon: Trash2, action: () => tabsState.openTab("trash", "Recycle Bin", "/trash", "m-trash") },
-            { labelKey: 'navbar.events', icon: Calendar, action: () => tabsState.openTab("events", "Events", "/events", "m-calendar") },
+            { labelKey: 'navbar.stickyNotes', icon: FileText, action: () => openPage("notes") },
+            { labelKey: 'navbar.recycleBin', icon: Trash2, action: () => openPage("trash") },
+            { labelKey: 'navbar.events', icon: Calendar, action: () => openPage("events") },
         ];
     }
 

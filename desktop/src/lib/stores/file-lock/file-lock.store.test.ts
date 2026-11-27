@@ -11,12 +11,12 @@ import {
     getUnlockedFile,
     forgetUnlockedFile,
     fileLockState,
-} from "./file-lock.stores";
-import type { ProjectFile } from "$lib/stores/projects.svelte";
+} from "./file-lock.store";
+import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 
 const file = (name = "a.pdf"): ProjectFile => ({ name, content: "isi" } as ProjectFile);
 
-describe("file-lock.stores", () => {
+describe("file-lock.store", () => {
     it("lock/unlock coordinates the session plaintext cache", async () => {
         // Real service functions run (crypto round-trip) via importOriginal.
         const locked = await fileLockState.lockFileAction("p1", file(), "123456");

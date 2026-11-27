@@ -20,7 +20,7 @@ vi.mock("../../shared/services/event-repository.service", () => ({
   updateEvent: (...args: any[]) => mockUpdateEvent(...args),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
 

@@ -18,7 +18,7 @@ vi.mock("$lib/utils/i18n", () => {
 });
 
 // Mock tabsState (uses $state runes, not valid outside Svelte compilation)
-vi.mock("$lib/stores/tabs.svelte", () => {
+vi.mock("$lib/stores/tabs/tabs.svelte", () => {
   return {
     tabsState: {
       activeTabId: "dashboard",
@@ -28,7 +28,7 @@ vi.mock("$lib/stores/tabs.svelte", () => {
 });
 
 // Mock uiState (uses $state runes)
-vi.mock("$lib/stores/ui.svelte", () => {
+vi.mock("$lib/stores/ui/ui.svelte", () => {
   return {
     uiState: {
       blockingOverlayActive: false,

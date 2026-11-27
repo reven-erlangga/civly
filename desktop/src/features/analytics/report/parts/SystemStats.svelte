@@ -1,9 +1,8 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { Lock, AlertTriangle, HelpCircle, Wifi, WifiOff, Monitor } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
     import { onMount } from "svelte";
-    import MainLayout from "$lib/layouts/MainLayout.svelte";
     import { formatGraphqlUrl } from "@shared/utils/sync.util";
 
     let backend = $state<"tauri" | "web" | "unsupported">("unsupported");
@@ -118,8 +117,7 @@
     });
 </script>
 
-<MainLayout>
-    <div class="reports-view animate-up">
+<div class="reports-view animate-up">
         <!-- Header Section -->
         <div class="header-section">
             <h1>{t('systemStats.title')}</h1>
@@ -243,7 +241,6 @@
             </div>
         </div>
     </div>
-</MainLayout>
 
 <style>
     .reports-view {

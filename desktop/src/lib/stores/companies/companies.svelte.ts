@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { uiState } from "./ui.svelte";
+import { uiState } from "../ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 
 export interface Company {

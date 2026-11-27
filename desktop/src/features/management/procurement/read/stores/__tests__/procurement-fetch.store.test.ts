@@ -32,7 +32,7 @@ vi.mock("@shared/graphql/apollo-client.graphql", () => ({
   getApolloClient: () => ({ query: vi.fn(), mutate: vi.fn() }),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: {
     get serverUrl() { return mockServerUrl; },
     set serverUrl(v: string) { mockServerUrl = v; },

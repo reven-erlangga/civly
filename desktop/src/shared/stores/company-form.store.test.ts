@@ -8,7 +8,7 @@ vi.mock("../../features/management/company/shared/services/company-repository.se
 }));
 
 // Mock uiState
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://127.0.0.1:8080/graphql" },
 }));
 

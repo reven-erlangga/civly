@@ -13,7 +13,7 @@ const { mockUiState, mockNotificationsState, mockPrefsState } = vi.hoisted(() =>
     },
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({ uiState: mockUiState }));
+vi.mock("$lib/stores/ui/ui.svelte", () => ({ uiState: mockUiState }));
 vi.mock("../stores/notifications.store.svelte", () => ({
     notificationsState: mockNotificationsState,
 }));

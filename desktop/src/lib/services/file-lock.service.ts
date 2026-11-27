@@ -1,4 +1,4 @@
-import type { ProjectFile } from "$lib/stores/projects.svelte";
+import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 import { saveLocalOnly, getLocalPreference } from "@shared/utils/sync.util";
 import { encryptWithPin, decryptWithPin, hashPin } from "$lib/utils/crypto.util";
 

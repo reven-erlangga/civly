@@ -17,7 +17,7 @@ const m = vi.hoisted(() => ({
   setServerUrl: vi.fn(),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: {
     get serverUrl() { return m.serverUrl; },
   },

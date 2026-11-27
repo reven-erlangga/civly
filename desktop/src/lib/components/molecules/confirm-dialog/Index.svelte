@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { confirmState } from "$lib/stores/confirm.stores.svelte";
+    import { confirmState } from "$lib/stores/confirm/confirm.svelte";
     import { Button, Modal } from "$lib/components/atoms";
     import { buttons, layout } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";

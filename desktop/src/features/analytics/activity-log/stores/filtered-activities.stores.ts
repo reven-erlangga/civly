@@ -2,8 +2,8 @@ import { writable } from 'svelte/store';
 import { fetchActivitiesFiltered } from '../services/activity-repository.service';
 import type { Activity } from '../types/activity.type';
 import { parseDate } from '@utils/converter.util';
-import { uiState } from '$lib/stores/ui.svelte';
-import { projectsState } from '$lib/stores/projects.svelte';
+import { uiState } from '$lib/stores/ui/ui.svelte';
+import { projectsState } from '$lib/stores/projects/projects.svelte';
 
 export interface ExtendedActivity extends Activity {
   projectName: string;

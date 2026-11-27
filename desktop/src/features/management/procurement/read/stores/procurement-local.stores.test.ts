@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { projectsState, type Project } from "$lib/stores/projects.svelte";
+import { projectsState, type Project } from "$lib/stores/projects/projects.svelte";
 import { toggleTaskLocal, deleteTaskLocal, upsertMilestoneLocal } from "./procurement-tasks.stores";
 import { upsertAssetLocal, deleteAssetLocal } from "./procurement-assets.stores";
 import { submitEventLocal, deleteEventLocal } from "./procurement-events.stores";

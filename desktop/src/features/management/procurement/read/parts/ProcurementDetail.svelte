@@ -6,8 +6,9 @@ import { ArrowLeft } from "@lucide/svelte";
     import { TaskList, EventList, DateTimePicker } from "$lib/components/molecules";
     import { DynamicIcon, SocialButton, Modal, Input, Textarea, Button, Toast } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
-    import { tabsState } from "$lib/stores/tabs.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
+    import { openPage } from "$lib/navigation/open-page";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
     import type { Procurement, ProcurementMilestone, ProcurementAsset } from "../../shared/types/procurement.type";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
@@ -23,12 +24,12 @@ import { ArrowLeft } from "@lucide/svelte";
     import { tick, untrack } from "svelte";
     import { FileUploader } from "$lib/components/organisms";
     import { TimelineFeed } from "$lib/components/organisms";
-    import { projectsState } from "$lib/stores/projects.svelte";
+    import { projectsState } from "$lib/stores/projects/projects.svelte";
     import { scheduleTaskReminderCheck } from "../../../../notifications/shared/utils/reminder-scheduler";
     import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
-    import { askConfirm } from "$lib/stores/confirm.stores.svelte";
+    import { askConfirm } from "$lib/stores/confirm/confirm.svelte";
     import { saveLocalOnly } from "@shared/utils/sync.util";
-    import { lockFileAction, unlockFileAction, isFileLocked, forgetUnlockedFile, getUnlockedFile } from "$lib/stores/file-lock.stores";
+    import { lockFileAction, unlockFileAction, isFileLocked, forgetUnlockedFile, getUnlockedFile } from "$lib/stores/file-lock/file-lock.store";
     import { isValidPin } from "$lib/utils/crypto.util";
     import { documentActionStore } from "../../../../content/doc-viewer/stores/document-action.stores.svelte";
 import { loadLocalExtras, fetchRemoteExtras, saveLocalExtras, saveAssets } from "../stores/procurement-detail.stores";
@@ -95,7 +96,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
 
     function onUpdated() { showEditModal = false; }
     function goBack() {
-        tabsState.openTab("procurement", "Procurement", "/procurement", "m-box");
+        openPage("procurement");
         tabsState.closeTab(tab.id);
     }
 
@@ -125,7 +126,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             {
                 label: t('procurement.auditLog'),
                 icon: "m-list",
-                action: () => tabsState.openTab("logs", "Log Aktivitas", "/logs", "m-list"),
+                action: () => openPage("logs"),
             },
             { label: "divider" },
             {
@@ -489,12 +490,11 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
         }
 
         if (projectId) {
-            tabsState.openTab(
-                `preview-${projectId}-${fileItem.name}`,
-                fileItem.name,
-                `/procurement?id=${projectId}&previewFile=${encodeURIComponent(fileItem.name)}`,
-                "m-folder",
-            );
+            openPage("procurement", {
+                tabId: `preview-${projectId}-${fileItem.name}`,
+                path: `/procurement?id=${projectId}&previewFile=${encodeURIComponent(fileItem.name)}`,
+                title: fileItem.name,
+            });
             return;
         }
 

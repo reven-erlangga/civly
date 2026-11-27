@@ -1,5 +1,5 @@
-import { uiState } from "$lib/stores/ui.svelte";
-import { companiesState } from "$lib/stores/companies.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
+import { companiesState } from "$lib/stores/companies/companies.svelte";
 import { createProcurementFetchStore } from "../../../management/procurement/read/stores/procurement-fetch.stores";
 
 interface BootstrapTask {

@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("$lib/stores/tabs.svelte", () => ({
+vi.mock("$lib/stores/tabs/tabs.svelte", () => ({
   tabsState: {
     get tabs() { return mocks.tabs; },
     get activeTabId() { return mocks.getActiveTabId(); },
@@ -27,7 +27,7 @@ vi.mock("$lib/stores/tabs.svelte", () => ({
   },
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { blockingOverlayActive: false, isBackendConnected: true },
 }));
 

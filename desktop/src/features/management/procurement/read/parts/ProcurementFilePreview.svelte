@@ -2,12 +2,13 @@
     import { fade } from "svelte/transition";
 import { Delete } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
-    import { projectsState, type ProjectFile } from "$lib/stores/projects.svelte";
-    import { tabsState } from "$lib/stores/tabs.svelte";
-    import { highlightStore } from "$lib/stores/highlightStore.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { projectsState, type ProjectFile } from "$lib/stores/projects/projects.svelte";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
+    import { openPage } from "$lib/navigation/open-page";
+    import { highlightState } from "$lib/stores/highlight/highlight.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
-    import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock.stores";
+    import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock/file-lock.store";
     import { isValidPin } from "$lib/utils/crypto.util";
     import { Modal } from "$lib/components/atoms";
     import DocViewer from "../../../../content/doc-viewer/Index.svelte";
@@ -51,13 +52,13 @@ import { Delete } from "@lucide/svelte";
     const displayFile = $derived<ProjectFile | null>(unlockedCopy ?? file ?? null);
 
     function goBack() {
-        if (projectId) tabsState.openTab(`procurement-${projectId}`, "Procurement", `/procurement?id=${projectId}`, "m-box");
-        else tabsState.openTab("procurement", "Procurement", "/procurement", "m-box");
+        if (projectId) openPage("procurement", { tabId: `procurement-${projectId}`, path: `/procurement?id=${projectId}` });
+        else openPage("procurement");
         tabsState.closeTab(tab.id);
     }
 
     let activeFileHighlights = $derived(
-        project && file ? highlightStore.highlights.filter(h => h.projectId === project.id && h.fileName === file.name) : []
+        project && file ? highlightState.highlights.filter(h => h.projectId === project.id && h.fileName === file.name) : []
     );
 
     // ---- PIN Check for encrypted file ---- //

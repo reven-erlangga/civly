@@ -14,7 +14,7 @@ const { mockUiState } = vi.hoisted(() => ({
     },
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({ uiState: mockUiState }));
+vi.mock("$lib/stores/ui/ui.svelte", () => ({ uiState: mockUiState }));
 
 import { setupWizardStore, isSetupWizardDone } from "./setup-wizard.stores";
 

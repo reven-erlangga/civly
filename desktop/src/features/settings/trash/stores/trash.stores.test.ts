@@ -14,7 +14,7 @@ vi.mock("../services/trash.service", () => mockService);
 vi.mock("@shared/utils/server-url.util", () => ({
     resolveServerUrl: () => "http://srv:8000",
 }));
-vi.mock("$lib/stores/confirm.stores.svelte", () => ({
+vi.mock("$lib/stores/confirm/confirm.svelte", () => ({
     askConfirm: (...args: unknown[]) => mockAskConfirm(...args),
 }));
 vi.mock("$lib/utils/i18n", () => ({ t: (key: string) => key }));

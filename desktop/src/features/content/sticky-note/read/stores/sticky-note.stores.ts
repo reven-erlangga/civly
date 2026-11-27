@@ -5,7 +5,7 @@ import {
     createStickyNote,
     updateStickyNote
 } from "../../shared/services/sticky-note-repository.service";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 

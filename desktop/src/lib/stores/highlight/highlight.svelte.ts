@@ -14,7 +14,7 @@ export interface Highlight {
     createdAt: string;
 }
 
-class HighlightStore {
+class HighlightState {
     highlights = $state<Highlight[]>([]);
 
     constructor() {
@@ -65,4 +65,4 @@ class HighlightStore {
     }
 }
 
-export const highlightStore = new HighlightStore();
+export const highlightState = new HighlightState();

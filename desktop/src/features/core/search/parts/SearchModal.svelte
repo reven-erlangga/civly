@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
+    import { openPage } from "$lib/navigation/open-page";
+    import { resolvePage } from "$lib/navigation/pages.meta";
     import { t } from "$lib/utils/i18n";
     import { fade, scale } from "svelte/transition";
     import { Input } from "$lib/components/atoms";
-    import { companiesState } from "$lib/stores/companies.svelte";
+    import { companiesState } from "$lib/stores/companies/companies.svelte";
     import { createProcurementFetchStore } from "../../../management/procurement/read/stores/procurement-fetch.stores";
     import {
         fetchSmartSearch,
@@ -100,12 +101,7 @@
                         category: t("search.navigation"),
                         icon: "box",
                         action: () => {
-                            tabsState.openTab(
-                                "companies",
-                                "Company",
-                                "/companies",
-                                "m-box",
-                            );
+                            openPage("companies");
                         },
                     });
                 }
@@ -127,12 +123,11 @@
                         category: t("search.procurement") || "Pengadaan",
                         icon: "tag",
                         action: () => {
-                            tabsState.openTab(
-                                `procurement-${proc.id}`,
-                                proc.name,
-                                `/procurement?id=${proc.id}`,
-                                "tag",
-                            );
+                            openPage("procurement", {
+                                tabId: `procurement-${proc.id}`,
+                                path: `/procurement?id=${proc.id}`,
+                                title: proc.name,
+                            });
                         },
                     });
                 }
@@ -161,8 +156,15 @@
                             ? `${r.category} — ${r.subtitle}`
                             : r.category,
                         icon: r.icon || "file",
-                        action: () =>
-                            tabsState.openTab(r.id, r.title, r.path, r.icon),
+                        action: () => {
+                            const page = resolvePage(r.path);
+                            if (!page) return;
+                            openPage(page.id, {
+                                tabId: r.id,
+                                path: r.path,
+                                title: r.title,
+                            });
+                        },
                     }));
                 })
                 .catch(() => {

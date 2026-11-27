@@ -1,7 +1,7 @@
 <script lang="ts">
     import { DynamicIcon } from "$lib/components/atoms";
     import { animations, forms } from "$lib/guidelines";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
     import { uploadCompanyLogo } from "../services/company-repository.service";
 

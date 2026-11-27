@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade, fly, scale } from "svelte/transition";
     import { elasticOut } from "svelte/easing";
     import { Upload } from "@lucide/svelte";

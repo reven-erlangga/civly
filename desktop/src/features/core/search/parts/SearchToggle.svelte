@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { Search } from "@lucide/svelte";
 
     let { class: className = "" } = $props<{ class?: string }>();

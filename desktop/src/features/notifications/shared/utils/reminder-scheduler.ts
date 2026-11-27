@@ -1,5 +1,5 @@
 import { saveLocalOnly } from "@shared/utils/sync.util";
-import { projectsState, type Task } from "$lib/stores/projects.svelte";
+import { projectsState, type Task } from "$lib/stores/projects/projects.svelte";
 import { notificationPreferencesState } from "../stores/notification-preferences.store.svelte";
 import { sendNotification } from "../services/notification.service";
 

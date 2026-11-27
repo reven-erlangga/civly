@@ -21,7 +21,7 @@ vi.mock("../../shared/services/company-repository.service", () => ({
   deleteCompanyRemote: (...args: any[]) => mockDeleteCompanyRemote(...args),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
   uiState: { serverUrl: "http://test:8000" },
 }));
 

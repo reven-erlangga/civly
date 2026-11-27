@@ -1,5 +1,5 @@
 import { writable, get } from "svelte/store";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 
 export type WizardStep = 0 | 1 | 2;
 

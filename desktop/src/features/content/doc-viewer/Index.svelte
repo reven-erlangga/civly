@@ -3,7 +3,7 @@
     import ExcelPage from "./parts/ExcelPage.svelte";
     import ImagePage from "./parts/ImagePage.svelte";
     import TxtPage from "./parts/TxtPage.svelte";
-    import type { ProjectFile } from "$lib/stores/projects.svelte";
+    import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import { t } from "$lib/utils/i18n";
 
     let {

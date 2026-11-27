@@ -2,7 +2,7 @@
     import { Toolbar } from "$lib/components/molecules";
     import { Button, DynamicIcon } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
-    import type { ProjectFile } from "$lib/stores/projects.svelte";
+    import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 
     import { documentActionStore } from "../stores/document-action.stores.svelte";
 

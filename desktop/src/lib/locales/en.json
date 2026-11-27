@@ -342,6 +342,7 @@
   "common.confirm": "Confirm",
   "common.search": "Search",
   "common.noData": "No data available.",
+  "common.dataNotFound": "Data not found",
   "common.saving": "Saving...",
   "common.deleting": "Deleting...",
   "common.pending": "Pending",

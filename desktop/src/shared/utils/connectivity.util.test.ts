@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Mock uiState before importing the module under test
 const setBackendConnected = vi.fn();
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
     uiState: {
         serverUrl: "",
         isBackendConnected: false,
@@ -59,7 +59,7 @@ describe("connectivity.util", () => {
 
     describe("refreshBackendConnection", () => {
         it("sets isBackendConnected = false when no server URL is configured", async () => {
-            const { uiState } = await import("$lib/stores/ui.svelte");
+            const { uiState } = await import("$lib/stores/ui/ui.svelte");
             (uiState as any).serverUrl = "";
             const result = await refreshBackendConnection();
             expect(result).toBe(false);
@@ -67,7 +67,7 @@ describe("connectivity.util", () => {
         });
 
         it("sets isBackendConnected = false when offline", async () => {
-            const { uiState } = await import("$lib/stores/ui.svelte");
+            const { uiState } = await import("$lib/stores/ui/ui.svelte");
             (uiState as any).serverUrl = "http://localhost:8080/graphql";
             vi.stubGlobal("navigator", { onLine: false });
             const result = await refreshBackendConnection();
@@ -76,7 +76,7 @@ describe("connectivity.util", () => {
         });
 
         it("pings and sets isBackendConnected = true when online + backend ok", async () => {
-            const { uiState } = await import("$lib/stores/ui.svelte");
+            const { uiState } = await import("$lib/stores/ui/ui.svelte");
             (uiState as any).serverUrl = "http://localhost:8080/graphql";
             vi.stubGlobal("navigator", { onLine: true });
             vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));

@@ -1,12 +1,27 @@
 <script lang="ts">
-    import { tabsState } from "$lib/stores/tabs.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade } from "svelte/transition";
     import { TabStrip } from "$lib/components/organisms";
     import RightPanel from "$lib/layouts/partials/RightPanel.svelte";
     import QuickActions from "../../features/core/quick-create/parts/QuickActionsPanel.svelte";
     import ContentLayout from "$lib/layouts/ContentLayout.svelte";
-    import { getComponent } from "$lib/utils/routeMap";
+    import { resolvePage, getPageComponent } from "$lib/navigation";
+
+    /**
+     * Unknown tab paths fall back to the dashboard. The registry owns the
+     * fallback component so it stays in sync with the canonical page list.
+     */
+    function resolveTabComponent(pathWithQuery: string) {
+        const page = resolvePage(pathWithQuery);
+        if (page) return getPageComponent(page.id);
+        if (import.meta.env.DEV) {
+            console.warn(
+                `[WorkspaceArea] Unknown tab path "${pathWithQuery}" — falling back to dashboard.`
+            );
+        }
+        return getPageComponent("dashboard");
+    }
 
     let isRightPanelExpanded = $derived(
         uiState.showProperties ||
@@ -32,7 +47,7 @@
                 {#each tabsState.tabs as tab (tab.id)}
                     {@const isActive = tabsState.activeTabId === tab.id}
                     {#if isActive}
-                        {@const CurrentPage = getComponent(tab.path)}
+                        {@const CurrentPage = resolveTabComponent(tab.path)}
                         {@const isFullBleed =
                             tab.path.includes("previewFile") ||
                             tab.path.startsWith("/notes")}

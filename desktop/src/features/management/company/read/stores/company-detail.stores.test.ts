@@ -14,7 +14,7 @@ vi.mock("../../shared/services/company-repository.service", () => ({
     uploadCompanyLogo: (...args: any[]) => mockUploadCompanyLogo(...args),
 }));
 
-vi.mock("$lib/stores/ui.svelte", () => ({
+vi.mock("$lib/stores/ui/ui.svelte", () => ({
     uiState: { serverUrl: "http://test:8000", isBackendConnected: false },
 }));
 
@@ -24,7 +24,7 @@ import {
     saveCompanyLogo,
 } from "./company-detail.stores";
 import { createCompanyStore, _resetTestInstance } from "./company.stores";
-import { uiState } from "$lib/stores/ui.svelte";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 import type { Company } from "../../shared/types/company.type";
 
 function makeCompanyFull(overrides: any = {}) {

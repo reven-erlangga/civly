@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { tabsState } from "$lib/stores/tabs.svelte";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import { contextMenuState } from "../../../../features/core/context-menu/stores/context-menu.stores.svelte";
-    import { uiState } from "$lib/stores/ui.svelte";
+    import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade } from "svelte/transition";
     import { flip } from "svelte/animate";
     import { tick } from "svelte";

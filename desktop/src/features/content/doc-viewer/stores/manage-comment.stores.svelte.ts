@@ -1,5 +1,5 @@
 import type { BaseResponse } from "@shared/type/response.type";
-import { highlightStore } from "$lib/stores/highlightStore.svelte";
+import { highlightState } from "$lib/stores/highlight/highlight.svelte";
 import { audioListenerStore } from "./audio-listener.stores.svelte";
 import { scrollControlStore } from "./scroll-control.stores.svelte";
 
@@ -140,7 +140,7 @@ export class ManageCommentStore {
 
     applyHighlight = (color: string, projectId: string, fileName: string) => {
         if (!this.response.data || !this.response.data.currentSelectionRange || !projectId || !fileName) return;
-        highlightStore.addHighlight({
+        highlightState.addHighlight({
             projectId,
             fileName,
             paraId: this.response.data.currentSelectionRange.paraId,
@@ -164,7 +164,7 @@ export class ManageCommentStore {
         const hasText = this.response.data.commentInputText.trim().length > 0;
         const hasAudio = audioListenerStore.recordedAudioUrl !== null;
         if (!hasText && !hasAudio) return;
-        highlightStore.addHighlight({
+        highlightState.addHighlight({
             projectId,
             fileName,
             paraId: this.response.data.currentSelectionRange.paraId,
@@ -202,7 +202,7 @@ export class ManageCommentStore {
             this.response.data.commentInputTextSidebar = "";
             return;
         }
-        highlightStore.updateComment(id, this.response.data.commentInputTextSidebar);
+        highlightState.updateComment(id, this.response.data.commentInputTextSidebar);
         this.response.data.editingCommentId = null;
         this.response.data.commentInputTextSidebar = "";
     };
@@ -212,7 +212,7 @@ export class ManageCommentStore {
     };
 
     removeHighlight = (id: string) => {
-        highlightStore.removeHighlight(id);
+        highlightState.removeHighlight(id);
     };
 }
 
