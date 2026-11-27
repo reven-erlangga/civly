@@ -42,7 +42,7 @@ sequenceDiagram
 
     Client->>GQL: mutation { triggerBackup }
     GQL->>SVC: run_backup(pool)
-    SVC->>DB: SELECT to_jsonb FROM contacts, companies, tickets, ...
+    SVC->>DB: SELECT to_jsonb FROM contacts, companies, procurements, ...
     DB-->>SVC: Semua baris tabel sebagai JSON
     SVC->>SVC: Serialize struct DbDump
     SVC->>FS: Tulis ./backups/backup_YYYYMMDD_HHMMSS.json

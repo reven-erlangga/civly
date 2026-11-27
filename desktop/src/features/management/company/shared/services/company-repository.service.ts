@@ -244,6 +244,24 @@ export async function markCompanyStored(id: string): Promise<void> {
 
 // ======================== BACKEND SYNC (GraphQL) ========================
 
+/** Fetch companies from the backend only (no local read/write). */
+export async function fetchCompaniesRemote(
+  serverUrl: string,
+): Promise<Company[]> {
+  if (!serverUrl) return [];
+  const endpoint = formatGraphqlUrl(serverUrl);
+  const headers = await getDeviceHeaders();
+  const client = getApolloClient(endpoint, headers);
+
+  const result = await client.query<ListCompaniesQueryData>({
+    query: LIST_COMPANIES_QUERY,
+    fetchPolicy: "network-only",
+    context: { headers },
+  });
+
+  return result.data?.companies ?? [];
+}
+
 /** Load from local DB first, then try backend in background */
 export async function fetchCompanies(serverUrl: string): Promise<Company[]> {
   // 1. Load from local DB immediately
@@ -251,18 +269,8 @@ export async function fetchCompanies(serverUrl: string): Promise<Company[]> {
   if (!serverUrl) return localData;
 
   // 2. Try backend in background
-  const endpoint = formatGraphqlUrl(serverUrl);
-  const headers = await getDeviceHeaders();
-  const client = getApolloClient(endpoint, headers);
-
   try {
-    const result = await client.query<ListCompaniesQueryData>({
-      query: LIST_COMPANIES_QUERY,
-      fetchPolicy: "network-only",
-      context: { headers },
-    });
-
-    const remoteData: Company[] = result.data?.companies ?? [];
+    const remoteData = await fetchCompaniesRemote(serverUrl);
 
     // Save to SQLite and merge
     for (const c of remoteData) {

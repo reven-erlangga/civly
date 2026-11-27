@@ -7,6 +7,7 @@
     import CompanyDetail from "./parts/CompanyDetail.svelte";
     import RemoveCompany from "../remove/Index.svelte";
     import { createCompanyStore } from "./stores/company.stores";
+    import { createCompanyListStore } from "./stores/company-list.stores";
     import { openPage } from "$lib/navigation/open-page";
     import { t } from "$lib/utils/i18n";
     import { text, forms, cards } from "$lib/guidelines";
@@ -22,17 +23,28 @@
     const hasId = $derived(!!companyId);
 
     const store = createCompanyStore();
-    const { filteredCompanies, isLoading, searchQuery } = store;
+    const listStore = createCompanyListStore();
+    const {
+        items: companies,
+        total,
+        loading: isLoading,
+        query: searchQuery,
+        error: listError,
+        hasMore,
+    } = listStore;
 
     onMount(() => {
         if (!hasId) {
-            store.loadCompanies();
+            listStore.load(true);
+            // Refresh from the backend in the background; the list reloads
+            // itself through the `civly:company-changed` event.
+            store.syncFromRemote();
         }
     });
 
     function handleSearchInput(e: Event) {
         const val = (e.target as HTMLInputElement).value;
-        store.setSearchQuery(val);
+        listStore.setQuery(val);
     }
 
     function openCompanyTab(company: { id: string; name: string }) {
@@ -94,7 +106,7 @@
                     </div>
                     <span class="{text.caption} font-semibold">{t('common.loading')}</span>
                 </div>
-            {:else if $filteredCompanies.length === 0}
+            {:else if $companies.length === 0}
                 <div class="{cards.emptyState}" in:fade>
                     <div class="p-3.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent)] mb-1">
                         <DynamicIcon name="m-box" size={28} />
@@ -127,7 +139,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-[var(--glass-border)] {text.caption}">
-                                {#each $filteredCompanies as company (company.id)}
+                                {#each $companies as company (company.id)}
                                     <tr
                                         class="hover:bg-[var(--accent-dim)]/20 transition-colors group cursor-pointer"
                                         onclick={() => openCompanyTab(company)}
@@ -245,6 +257,23 @@
                             </tbody>
                         </table>
                     </div>
+                    {#if $listError}
+                        <p class="text-center py-2 text-[calc(12px*var(--text-scale))] text-(--color-danger)">
+                            {$listError}
+                        </p>
+                    {/if}
+                    {#if $hasMore}
+                        <div class="flex justify-center py-3">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onclick={() => listStore.loadMore()}
+                                disabled={$isLoading}
+                            >
+                                {t('common.loadMore')} ({$companies.length}/{$total})
+                            </Button>
+                        </div>
+                    {/if}
                 </div>
             {/if}
         </div>

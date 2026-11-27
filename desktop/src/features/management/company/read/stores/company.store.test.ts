@@ -457,7 +457,7 @@ describe("CompanyStore", () => {
 
       mockInvoke
         .mockResolvedValueOnce([localFull])   // first list_companies
-        .mockResolvedValueOnce(undefined)      // save_company_sync
+        .mockResolvedValueOnce(undefined)      // save_companies_sync (batched)
         .mockResolvedValueOnce([updatedFull]); // second list_companies
 
       const remoteData = [makeCompany({ id: "1", name: "Remote Corp", code: "RC" })];
@@ -475,7 +475,9 @@ describe("CompanyStore", () => {
       expect(get(store.companies)[0].name).toBe("Remote Corp");
 
       expect(mockFetchCompanies).toHaveBeenCalledWith("http://test:8000");
-      expect(mockInvoke).toHaveBeenCalledWith("save_company_sync", expect.any(Object));
+      expect(mockInvoke).toHaveBeenCalledWith("save_companies_sync", {
+        companies: expect.any(Array),
+      });
     });
 
     it("syncs from backend when navigator.onLine is true", async () => {

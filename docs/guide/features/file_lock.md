@@ -1,14 +1,14 @@
 # File Lock & Encryption (Procurement Documents)
 
-The **File Lock** feature lets you encrypt individual procurement document files with a **6-digit PIN**. It is **offline-first** and works **without a serial number / activation** because all encryption happens **client-side** (in the browser via Web Crypto).
+The **File Lock** feature lets you encrypt individual procurement document files with a **6-digit PIN**. It is **offline-first** and needs **no server or activation** because all encryption happens **client-side** (via Web Crypto).
 
 ## Why client-side?
 
-Civly supports local-only mode (no internet) and unregistered (no serial number) devices. Because the file must remain encrypable/unlockable offline and without activation, the backend **cannot** be the source of truth for the encryption key. So:
+Civly supports local-only mode (no internet). Because the file must stay encryptable/unlockable offline, the backend **cannot** be the source of the encryption key. So:
 
 - Encryption uses **AES-GCM (256-bit)**, key derived from your PIN via **PBKDF2** (SHA-256, 100k iterations).
 - The plaintext never leaves your device, and never touches the backend.
-- When licensed & online, the backend stores only the **ciphertext** — it cannot read the file.
+- The backend never receives the PIN or the plaintext; the ciphertext blob is stored in the local offline store.
 - Default is **unencrypted**: locking is optional per file, so existing files are unaffected.
 
 ## How it works
@@ -25,7 +25,7 @@ flowchart TD
 ```
 
 ### Locking a file
-1. In a procurement/project detail, click the **lock** icon next to a file.
+1. In a procurement detail (or the document viewer), click the **lock** icon next to a file.
 2. Enter a **6-digit PIN**.
 3. The file content (and OCR text, if any) is encrypted and the plaintext is removed from memory. The ciphertext is saved to the local offline store.
 

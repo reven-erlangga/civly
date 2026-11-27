@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
+import { visualizer } from "rollup-plugin-visualizer";
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -20,8 +21,21 @@ if (origTransform) {
 }
 
 // https://vite.dev/config/
-export default defineConfig(async () => ({
-  plugins: [tailwindPlugin, sveltekit()],
+export default defineConfig(async ({ mode }) => ({
+  plugins: [
+    tailwindPlugin,
+    sveltekit(),
+    ...(mode === "analyze"
+      ? [
+          visualizer({
+            filename: "stats.html",
+            template: "treemap",
+            gzipSize: true,
+            brotliSize: true,
+          }),
+        ]
+      : []),
+  ],
 
   // https://vitest.dev/config/
   test: {
@@ -65,6 +79,27 @@ export default defineConfig(async () => ({
 
   resolve: {
     conditions: ["browser"],
+  },
+
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep the GraphQL stack in one cacheable vendor chunk instead of
+        // duplicating it across every lazy feature chunk.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (
+            id.includes("@apollo") ||
+            id.includes("@wry") ||
+            id.includes("/graphql/") ||
+            id.includes("optimism") ||
+            id.includes("zen-observable")
+          ) {
+            return "vendor-graphql";
+          }
+        },
+      },
+    },
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

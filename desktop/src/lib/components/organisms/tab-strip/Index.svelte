@@ -5,7 +5,7 @@
     import { fade } from "svelte/transition";
     import { flip } from "svelte/animate";
     import { tick } from "svelte";
-    import { DynamicIcon } from "$lib/components/atoms";
+    import { DynamicIcon } from "$lib/components/atoms/dynamic-icon";
     import { X, Pin } from "@lucide/svelte";
     import { TabStripStore } from "./tab-strip.store.svelte";
 

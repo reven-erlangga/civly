@@ -8,27 +8,17 @@ Security is implemented in layers:
 2. **Authentication:** JWT + Device Fingerprint (TokenGuard)
 3. **Authorization:** AdminUser roles, client-scoped tenant isolation
 4. **Input Validation:** File type whitelist, magic bytes, XSS sanitization
-5. **Premium Gating:** Tier checks for premium features (Backup, AI, Upload)
+5. **Tier gating (client-side):** only online sync is gated; the backend has no license/activation concept.
 
 ## Authentication Flow
 
-```
-┌────────────────────────────────────────────────────┐
-│                  Auth Chain                         │
-├────────────────────────────────────────────────────┤
-│                                                     │
-│  ┌──────────┐    ┌──────────────┐    ┌───────────┐ │
-│  │ License   │───▶│ Activate     │───▶│ JWT       │ │
-│  │ Key (16   │    │ License      │    │ Access    │ │
-│  │ char code)│    │ + Fingerprint│    │ Token     │ │
-│  └──────────┘    └──────────────┘    └─────┬─────┘ │
-│                                            │       │
-│  ┌──────────┐    ┌──────────────┐          │       │
-│  │ Refresh  │◀───│ TokenGuard   │◀─────────┘       │
-│  │ Token    │    │ (JWT + FP)   │                  │
-│  └──────────┘    └──────────────┘                  │
-└────────────────────────────────────────────────────┘
-```
+- **Access token:** JWT signed by the backend, sent as `Authorization: Bearer <JWT>`.
+- **Refresh token:** stored SHA-256 hashed; each use consumes the old token and issues a new pair (rotation).
+- **Device fingerprint:** sent per request via `X-Machine-UUID`, `X-Motherboard-UUID`, `X-CPU-ID`,
+  `X-System-UUID`, `X-Disk-Serial`, `X-MAC-Address`. Used to scope per-device features
+  (sticky notes, banner views), not for licensing.
+- **No license key / activation step exists in the backend.** Tier gating lives in the
+  desktop client and only gates online sync.
 
 ### TokenGuard (`features/auth/guard.rs`)
 
@@ -50,8 +40,8 @@ impl CompanyMutation { ... }
 
 | Claim | Type | Description |
 |-------|------|-------------|
-| `sub` | UUID | License key ID |
-| `fp` | String | Device fingerprint bound at activation |
+| `sub` | UUID | Subject identifier |
+| `fp` | String | Device fingerprint claim (when present) |
 | `exp` | UNIX timestamp | 24 hours from issuance |
 | `iat` | UNIX timestamp | Issued at |
 
@@ -65,10 +55,6 @@ Refresh tokens are SHA-256 hashed before storage. Each use consumes the old toke
 
 | Endpoint | Reason |
 |----------|--------|
-| `activate_license` | First-time activation |
-| `heartbeat_license` | License keepalive |
-| `token_license` | JWT acquisition |
-| `refresh_license_token` | Token refresh |
 | `active_banners` | Client banner display |
 | `mark_banner_viewed` | View tracking |
 | `banners_stream` | Banner subscription |
@@ -77,11 +63,10 @@ Refresh tokens are SHA-256 hashed before storage. Each use consumes the old toke
 | `metrics` | System monitoring |
 | `upload_auth` | ImageKit auth (no-op) |
 | `compress_pdf` | Utility |
-| `shared_project_document` | Public document sharing |
 
 ### Protected (TokenGuard Required)
 
-All mutation operations (create, update, delete) across ALL features plus sensitive read queries (companies, licenses, procurements, tickets, etc.)
+All mutation operations (create, update, delete) across ALL features plus sensitive read queries (companies, procurements, documents, etc.)
 
 ## Tenant Isolation
 
@@ -174,20 +159,9 @@ REST endpoint: 50 MB (`rocket::data::ByteUnit::Megabyte(50)`)
 
 ## REST API Security
 
-### Activation Management API
-
-Requires `X-Api-Key` header (configured via `CLIENT_MANAGEMENT_API_KEY` env var):
-
-```bash
-curl -X POST /api/activation/license \
-  -H "X-Api-Key: your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{"pc_name":"PC-1","licensee_name":"User"}'
-```
-
 ### Upload API
 
-`POST /api/upload` accepts multipart form-data with file type validation. Requires valid JWT + procurement access.
+`POST /api/upload` accepts multipart form-data with file type validation. The endpoint has **no auth guard** — the signed upload token is the access control mechanism.
 
 ## CORS
 

@@ -46,6 +46,24 @@ pub struct Procurement {
     pub updated_at: Option<String>,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcurementSummary {
+    pub id: String,
+    pub name: String,
+    pub code: String,
+    pub status: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcurementPage {
+    pub items: Vec<Procurement>,
+    pub total: i64,
+    pub active_count: i64,
+    pub completed_count: i64,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateProcurementPayload {

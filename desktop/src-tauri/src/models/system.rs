@@ -15,6 +15,15 @@ pub struct WindowsSystemInfo {
 }
 
 #[derive(Serialize, Clone)]
+pub struct ComputerSummary {
+    pub computer_name: String,
+    pub username: String,
+    pub os: String,
+    pub arch: String,
+    pub cores: usize,
+}
+
+#[derive(Serialize, Clone)]
 pub struct ComputerDetails {
     pub computer_name: String,
     pub username: String,

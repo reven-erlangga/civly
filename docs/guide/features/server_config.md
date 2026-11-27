@@ -1,6 +1,6 @@
 # Server Configuration
 
-Civly can run **offline** (data stored locally on the device) or **connected** to a Civly backend for cross-device sync and licensed features.
+Civly can run **offline** (data stored locally on the device) or **connected** to a Civly backend for cross-device sync.
 
 ## Saving the Server URL
 
@@ -14,9 +14,9 @@ You can also set the URL during the first-run **Setup Wizard** (step 4).
 
 Leave the server URL empty for offline mode:
 
-- All data (companies, procurements, projects, events, tickets, notes) is stored in **local SQLite**.
+- All data (companies, procurements, events, documents, notes) is stored in **local SQLite**.
 - The sync queue waits until the app is online again.
-- Licensed features (AI, backup, online sync) are locked.
+- Online sync stays unavailable until a server is set; every local feature (including backup) still works.
 
 ## Resetting the Server
 

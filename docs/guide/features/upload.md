@@ -4,7 +4,7 @@ The Upload feature handles file attachments:
 
 - Generates secure **ImageKit direct upload tokens** (REST `POST /api/upload`).
 - Compresses large **PDF files** using base64 stream processing.
-- Provides the pattern for attaching uploaded files to entities such as procurement documents and tickets.
+- Provides the pattern for attaching uploaded files to entities such as procurement documents and document records.
 
 ## Desktop Workflow
 

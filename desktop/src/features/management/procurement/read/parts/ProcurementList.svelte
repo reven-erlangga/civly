@@ -11,35 +11,30 @@
     import { StatCard } from "$lib/components/molecules";
     import type { Procurement } from "../../shared/types/procurement.type";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
+    import { createProcurementListStore } from "../stores/procurement-list.stores";
     import RemoveProcurement from "../../remove/Index.svelte";
     import { openConfirmDelete } from "../../remove/stores/remove-procurement.stores";
     import { t } from "$lib/utils/i18n";
 
     let { tab } = $props<{ tab: { path: string } }>();
     const fetchStore = createProcurementFetchStore();
+    const listStore = createProcurementListStore();
+    const {
+        items: projects,
+        total,
+        activeCount: totalActive,
+        completedCount: totalCompleted,
+        loading,
+        hasMore,
+        error: listError,
+    } = listStore;
+
     let showCreateModal = $state(false);
     let showEditModal = $state(false);
     let editingProcurement = $state<Procurement | null>(null);
-    let projects = $state<Procurement[]>([]);
-    let loading = $state(false);
-
-    // Subscribe to store
-    $effect(() => {
-        const unsub = fetchStore.getData().subscribe((val) => {
-            projects = val || [];
-        });
-        return () => unsub();
-    });
 
     $effect(() => {
-        const unsub = fetchStore.isLoading.subscribe((val) => {
-            loading = val;
-        });
-        return () => unsub();
-    });
-
-    $effect(() => {
-        fetchStore.loadAll();
+        listStore.load(true);
     });
 
     function onCreated(project: Procurement) {
@@ -114,25 +109,15 @@
     let searchFilter = $state("");
     let statusFilter = $state("All");
 
-    const filteredProjects = $derived(
-        projects.filter((p) => {
-            const q = searchFilter.toLowerCase();
-            const matchesSearch =
-                !q ||
-                p.name.toLowerCase().includes(q) ||
-                (p.description || "").toLowerCase().includes(q);
-            const matchesStatus =
-                statusFilter === "All" || p.status === statusFilter;
-            return matchesSearch && matchesStatus;
-        }),
-    );
+    function handleSearchInput(value: string) {
+        searchFilter = value;
+        listStore.setQuery(value);
+    }
 
-    const totalActive = $derived(
-        projects.filter((p) => p.status === "Active").length,
-    );
-    const totalCompleted = $derived(
-        projects.filter((p) => p.status === "Completed").length,
-    );
+    function handleStatusFilter(value: string) {
+        statusFilter = value;
+        listStore.setStatus(value);
+    }
 </script>
 
 <div class="flex flex-col gap-5 w-full">
@@ -158,7 +143,7 @@
         </Button>
     </div>
 
-    {#if loading}
+    {#if $loading}
         <div class="text-center py-12 text-(--text-dim) font-bold text-[calc(13px*var(--text-scale))]">
             {t('procurement.loading')}
         </div>
@@ -169,6 +154,7 @@
                     type="text"
                     placeholder={t('procurement.searchPlaceholder')}
                     bind:value={searchFilter}
+                    oninput={(e) => handleSearchInput(e.currentTarget.value)}
                     class="w-full h-[38px] pl-9 pr-3.5 rounded-xl border-1.5 border-(--glass-border) bg-(--bg-card) text-(--text-main) text-[calc(13px*var(--text-scale))] font-semibold outline-none focus:border-(--accent) placeholder:text-(--text-dim)"
                 />
                 <div class="absolute left-3 top-1/2 -translate-y-1/2 text-(--text-dim) pointer-events-none">
@@ -180,21 +166,21 @@
                     <FilterTab
                         label={opt === "All" ? t('procurement.allStatus') : opt}
                         active={statusFilter === opt}
-                        onselect={() => (statusFilter = opt)}
+                        onselect={() => handleStatusFilter(opt)}
                     />
                 {/each}
             </div>
         </div>
 
         <div class="grid grid-cols-3 gap-[14px]">
-            <StatCard label={t('procurement.totalProjects')} value={String(projects.length)} color="var(--accent)" />
-            <StatCard label="Active" value={String(totalActive)} color="var(--color-success)" />
-            <StatCard label="Completed" value={String(totalCompleted)} color={colors.accentBright} />
+            <StatCard label={t('procurement.totalProjects')} value={String($total)} color="var(--accent)" />
+            <StatCard label="Active" value={String($totalActive)} color="var(--color-success)" />
+            <StatCard label="Completed" value={String($totalCompleted)} color={colors.accentBright} />
         </div>
 
         <!-- Card Grid View -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-[14px]">
-            {#each filteredProjects as project (project.id)}
+            {#each $projects as project (project.id)}
                 <ProcurementCard
                     {project}
                     onOpen={openProject}
@@ -208,6 +194,23 @@
                     <p class="text-[calc(14px*var(--text-scale))] font-bold">{t('procurement.empty')}</p>
                 </div>
             {/each}
+            {#if $listError}
+                <p class="col-span-full text-center py-2 text-[calc(12px*var(--text-scale))] text-(--color-danger)">
+                    {$listError}
+                </p>
+            {/if}
+            {#if $hasMore}
+                <div class="col-span-full flex justify-center pt-1">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onclick={() => listStore.loadMore()}
+                        disabled={$loading}
+                    >
+                        {t('common.loadMore')} ({$projects.length}/{$total})
+                    </Button>
+                </div>
+            {/if}
         </div>
     {/if}
     </div>

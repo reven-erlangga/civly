@@ -4,7 +4,7 @@ Fitur Upload menangani lampiran berkas:
 
 - Menghasilkan **token upload langsung ImageKit** yang aman (REST `POST /api/upload`).
 - Mengompresi **PDF berukuran besar** menggunakan pemrosesan aliran byte base64.
-- Menyediakan pola untuk melampirkan berkas ke entitas seperti dokumen pengadaan dan tiket.
+- Menyediakan pola untuk melampirkan berkas ke entitas seperti dokumen pengadaan dan record dokumen.
 
 ## Alur di Desktop
 

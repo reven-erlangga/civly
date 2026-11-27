@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { Expanded } from "$lib/components/atoms";
+    import { Expanded } from "$lib/components/atoms/expanded";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { Activity, RotateCw } from "@lucide/svelte";
     import { activityState } from "../../../features/core/activity-indicator/stores/activity-indicator.stores.svelte";
     import SyncHistoryModal from "../../../features/core/activity-indicator/parts/SyncHistoryModal.svelte";
-    import { Properties } from "$lib/components/molecules";
+    import { Properties } from "$lib/components/molecules/properties";
     import NotificationList from "../../../features/notifications/read/NotificationList.svelte";
     import { t } from "$lib/utils/i18n";
 

@@ -1,14 +1,14 @@
 # Kunci Berkas & Enkripsi (Dokumen Procurement)
 
-Fitur **Kunci Berkas** memungkinkan Anda mengenkripsi berkas dokumen procurement per file dengan **PIN 6 digit**. Fitur ini **offline-first** dan bekerja **tanpa serial number / aktivasi** karena semua enkripsi terjadi **di sisi klien** (di browser melalui Web Crypto).
+Fitur **Kunci Berkas** memungkinkan Anda mengenkripsi berkas dokumen procurement per file dengan **PIN 6 digit**. Fitur ini **offline-first** dan bekerja **tanpa server atau aktivasi** karena semua enkripsi terjadi **di sisi klien** (melalui Web Crypto).
 
 ## Mengapa sisi klien?
 
-Civly mendukung mode lokal-only (tanpa internet) dan perangkat tanpa registrasi serial. Karena berkas harus tetap bisa dienkripsi/dibuka secara offline dan tanpa aktivasi, **backend tidak bisa** menjadi sumber kunci enkripsi. Karena itu:
+Civly mendukung mode lokal-only (tanpa internet). Karena berkas harus tetap bisa dienkripsi/dibuka secara offline, **backend tidak bisa** menjadi sumber kunci enkripsi. Karena itu:
 
 - Enkripsi menggunakan **AES-GCM (256-bit)**, kunci diturunkan dari PIN Anda via **PBKDF2** (SHA-256, 100 ribu iterasi).
 - Plaintext tidak pernah meninggalkan perangkat, dan tidak pernah menyentuh backend.
-- Saat berlisensi & online, backend hanya menyimpan **ciphertext** — tidak dapat membaca berkas.
+- Backend tidak pernah menerima PIN atau plaintext; blob ciphertext disimpan di store offline lokal.
 - Default adalah **tidak terenkripsi**: mengunci bersifat opsional per file, jadi berkas yang sudah ada tidak terpengaruh.
 
 ## Cara kerja
@@ -25,7 +25,7 @@ flowchart TD
 ```
 
 ### Mengunci berkas
-1. Di detail procurement/proyek, klik ikon **kunci** di samping berkas.
+1. Di detail procurement (atau penampil dokumen), klik ikon **kunci** di samping berkas.
 2. Masukkan **PIN 6 digit**.
 3. Konten berkas (dan teks OCR bila ada) dienkripsi dan plaintext dihapus dari memori. Ciphertext disimpan ke store offline lokal.
 

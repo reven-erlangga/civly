@@ -14,6 +14,15 @@ pub struct LocalDb {
 impl LocalDb {
     pub fn open(path: &str) -> Self {
         let conn = Connection::open(path).expect("Failed to open SQLite DB");
+        // WAL keeps readers from blocking writers; NORMAL is durable enough for
+        // a local cache and much faster than FULL; busy_timeout avoids spurious
+        // SQLITE_BUSY because commands share one connection behind a mutex.
+        let _: String = conn
+            .query_row("PRAGMA journal_mode=WAL;", [], |row| row.get(0))
+            .expect("Failed to enable SQLite WAL");
+        let _ = conn.execute_batch(
+            "PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;",
+        );
         let db = Self {
             conn: Mutex::new(conn),
         };
@@ -229,6 +238,21 @@ impl LocalDb {
                 col
             ));
         }
+        // Read paths used by the UI lists / sync queue. `IF NOT EXISTS` keeps
+        // this idempotent for existing databases.
+        let _ = conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_companies_name ON companies(name);
+             CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
+             CREATE INDEX IF NOT EXISTS idx_sync_history_created ON sync_history(created_at);
+             CREATE INDEX IF NOT EXISTS idx_sticky_notes_fingerprint ON sticky_notes(pc_fingerprint);
+             CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);",
+        );
+        // List filters and ordering used by the company/procurement pages.
+        let _ = conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_companies_status ON companies(status);
+             CREATE INDEX IF NOT EXISTS idx_procurements_status ON procurements(status);
+             CREATE INDEX IF NOT EXISTS idx_procurements_created_at ON procurements(created_at DESC);",
+        );
     }
 
     pub fn enqueue_sync(

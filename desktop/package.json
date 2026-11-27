@@ -28,7 +28,9 @@
     "test:agent": "e2e run",
     "test:agent:video": "VIDEO=on e2e run",
     "test:all": "vitest run && playwright test && e2e run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "analyze": "vite build --mode analyze",
+    "check:bundle": "node scripts/check-bundle-budget.mjs"
   },
   "license": "MIT",
   "dependencies": {
@@ -62,6 +64,7 @@
     "e2e": "^0.19.0",
     "jsdom": "^29.1.1",
     "knip": "^6.32.0",
+    "rollup-plugin-visualizer": "^7.3.0",
     "svelte": "^5.0.0",
     "svelte-check": "^4.0.0",
     "tailwindcss": "^4.3.1",

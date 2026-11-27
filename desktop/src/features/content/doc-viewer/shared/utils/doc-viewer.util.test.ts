@@ -15,8 +15,8 @@ describe("doc-viewer.util", () => {
         expect(getColumnLabel(27)).toBe("AB");
     });
 
-    it("generateDefaultWorkbook builds the fallback RAB sheets", () => {
-        const wb = generateDefaultWorkbook();
+    it("generateDefaultWorkbook builds the fallback RAB sheets", async () => {
+        const wb = await generateDefaultWorkbook();
         expect(wb.SheetNames).toEqual(["RAB Utama", "Harga Satuan"]);
     });
 

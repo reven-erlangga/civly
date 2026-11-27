@@ -34,7 +34,7 @@
 </script>
 
 <div
-    class="cursor-pointer"
+    class="cursor-pointer perf-lazy-item"
     role="button"
     tabindex="0"
     onclick={() => onOpen(project)}

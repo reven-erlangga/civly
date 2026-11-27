@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import type * as XLSXType from "xlsx";
 
 /** Pure helpers for the document viewer pages (no state). */
 
@@ -10,7 +10,9 @@ export function getColumnLabel(index: number): string {
 }
 
 /** Fallback RAB workbook shown when a file has no readable content. */
-export function generateDefaultWorkbook(): XLSX.WorkBook {
+export async function generateDefaultWorkbook(): Promise<XLSXType.WorkBook> {
+    // Loaded on demand so `xlsx` (~860 KB) stays out of the startup bundle.
+    const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
     const rabData = [["No","Uraian Pekerjaan","Satuan","Volume","Harga Satuan (Rp)","Jumlah Total (Rp)"],[1,"Pekerjaan Persiapan & Mobilisasi","Ls",1,150000000,150000000],[2,"Galian Tanah Keras","M3",1240,45000,55800000],[3,"Beton Mutu Tinggi K-350","M3",850,1450000,1232500000],[4,"Baja Tulangan U-40","Kg",45000,14800,666000000],["","Sub Total","","","",2104300000]];
     const ws1 = XLSX.utils.aoa_to_sheet(rabData); XLSX.utils.book_append_sheet(wb, ws1, "RAB Utama");

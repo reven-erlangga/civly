@@ -147,6 +147,13 @@ button {
     box-shadow: none !important;
 }
 
+/* Long lists: skip layout/paint for off-screen cards. The intrinsic size
+   keeps the scrollbar stable before an item is rendered. */
+.perf-lazy-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+}
+
 /* View Transitions for Dark Mode Ripple */
 ::view-transition-image-pair(root) {
     isolation: auto;

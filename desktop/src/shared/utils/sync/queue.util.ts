@@ -1,9 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getApolloClient } from "../../graphql/apollo-client.graphql";
 import { getDeviceHeaders } from "./fingerprint.util";
 import { formatGraphqlUrl } from "./format.util";
 import { lookupSyncMutation } from "./registry.util";
 import type { DocumentNode } from "graphql";
+
+/**
+ * Apollo (≈190 KB minified with graphql) is only needed once a mutation is
+ * actually sent online. Importing it statically here put it on the startup
+ * path of every user, including Basic tier and offline sessions.
+ */
+async function loadApollo() {
+    return (await import("../../graphql/apollo-client.graphql")).getApolloClient;
+}
 
 export interface SyncGate {
     /** Subscription tier may sync online; Basic/unlicensed stays local-only. */
@@ -81,6 +89,7 @@ export async function syncMutation<TData = Record<string, any>>(
         headers["Idempotency-Key"] = idempotencyKey;
 
         let graphqlUrl = formatGraphqlUrl(serverUrl);
+        const getApolloClient = await loadApollo();
         let client = getApolloClient(graphqlUrl, headers);
 
         try {
@@ -133,6 +142,7 @@ export async function processSyncQueue(serverUrl: string, gate: SyncGate = defau
 
     const headers = await getDeviceHeaders();
     const graphqlUrl = formatGraphqlUrl(serverUrl);
+    const getApolloClient = await loadApollo();
     const client = getApolloClient(graphqlUrl, headers);
 
     while (true) {

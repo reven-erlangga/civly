@@ -1,26 +1,59 @@
 <script lang="ts">
+    import type { Component } from "svelte";
     import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade } from "svelte/transition";
-    import { TabStrip } from "$lib/components/organisms";
+    import { TabStrip } from "$lib/components/organisms/tab-strip";
     import RightPanel from "$lib/layouts/partials/RightPanel.svelte";
     import QuickActions from "../../features/core/quick-create/parts/QuickActionsPanel.svelte";
     import ContentLayout from "$lib/layouts/ContentLayout.svelte";
-    import { resolvePage, getPageComponent } from "$lib/navigation";
+    import { t } from "$lib/utils/i18n";
+    import {
+        resolvePage,
+        getCachedPageComponent,
+        loadPageComponent,
+    } from "$lib/navigation";
 
-    /**
-     * Unknown tab paths fall back to the dashboard. The registry owns the
-     * fallback component so it stays in sync with the canonical page list.
-     */
-    function resolveTabComponent(pathWithQuery: string) {
-        const page = resolvePage(pathWithQuery);
-        if (page) return getPageComponent(page.id);
-        if (import.meta.env.DEV) {
-            console.warn(
-                `[WorkspaceArea] Unknown tab path "${pathWithQuery}" — falling back to dashboard.`
-            );
+    let activeComponent = $state<Component<any> | null>(null);
+    let loadError = $state("");
+    let retryTick = $state(0);
+    let requestId = 0;
+
+    const activePath = $derived(tabsState.activeTab?.path ?? "/");
+    const activePageId = $derived(resolvePage(activePath)?.id ?? "dashboard");
+    const isFullBleed = $derived(
+        activePath.includes("previewFile") || activePath.startsWith("/notes")
+    );
+
+    // Lazy-load only the active page. Cached pages render synchronously; an
+    // older request is ignored when the user switches tabs before it resolves.
+    $effect(() => {
+        const pageId = activePageId;
+        void retryTick;
+        const request = ++requestId;
+        loadError = "";
+
+        const cached = getCachedPageComponent(pageId);
+        if (cached) {
+            activeComponent = cached;
+            return;
         }
-        return getPageComponent("dashboard");
+
+        activeComponent = null;
+        loadPageComponent(pageId)
+            .then((component) => {
+                if (request !== requestId) return;
+                activeComponent = component;
+            })
+            .catch((error) => {
+                if (request !== requestId) return;
+                loadError =
+                    error instanceof Error ? error.message : String(error);
+            });
+    });
+
+    function retryLoad() {
+        retryTick += 1;
     }
 
     let isRightPanelExpanded = $derived(
@@ -44,23 +77,34 @@
             class:overlay-top={uiState.blockingOverlayActive}
         >
             <main class="flex-1 relative overflow-hidden">
-                {#each tabsState.tabs as tab (tab.id)}
-                    {@const isActive = tabsState.activeTabId === tab.id}
-                    {#if isActive}
-                        {@const CurrentPage = resolveTabComponent(tab.path)}
-                        {@const isFullBleed =
-                            tab.path.includes("previewFile") ||
-                            tab.path.startsWith("/notes")}
+                {#if tabsState.activeTab}
+                    {@const activeTab = tabsState.activeTab}
+                    {#if activeComponent}
+                        {@const CurrentPage = activeComponent}
                         <div
                             class="tab-instance"
                             class:full-bleed={isFullBleed}
                         >
                             <ContentLayout fullBleed={isFullBleed}>
-                                <CurrentPage {tab} />
+                                <CurrentPage tab={activeTab} />
                             </ContentLayout>
                         </div>
+                    {:else if loadError}
+                        <div class="page-load-error">
+                            <p class="error-title">{t('common.pageLoadFailed')}</p>
+                            <p class="error-detail">{loadError}</p>
+                            <button class="retry-btn" onclick={retryLoad}>
+                                {t('common.retry')}
+                            </button>
+                        </div>
+                    {:else}
+                        <div class="page-skeleton" aria-busy="true">
+                            <div class="skeleton-block short"></div>
+                            <div class="skeleton-block"></div>
+                            <div class="skeleton-block tall"></div>
+                        </div>
                     {/if}
-                {/each}
+                {/if}
             </main>
         </div>
     </div>
@@ -105,6 +149,82 @@
         overflow-y: hidden !important;
         display: flex !important;
         flex-direction: column !important;
+    }
+
+    /* Lazy page loading states */
+    .page-skeleton {
+        position: absolute;
+        inset: 0;
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow: hidden;
+    }
+
+    .skeleton-block {
+        height: 18px;
+        border-radius: 8px;
+        background: linear-gradient(
+            90deg,
+            var(--bg-card) 25%,
+            var(--glass-border) 50%,
+            var(--bg-card) 75%
+        );
+        background-size: 200% 100%;
+        animation: skeleton-shimmer 1.2s ease-in-out infinite;
+    }
+
+    .skeleton-block.short {
+        width: 30%;
+        height: 26px;
+    }
+
+    .skeleton-block.tall {
+        height: 45%;
+    }
+
+    @keyframes skeleton-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    .page-load-error {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 40px;
+        text-align: center;
+    }
+
+    .error-title {
+        margin: 0;
+        font-size: calc(15px * var(--text-scale));
+        font-weight: 800;
+        color: var(--text-main);
+    }
+
+    .error-detail {
+        margin: 0;
+        max-width: 420px;
+        font-size: calc(12px * var(--text-scale));
+        color: var(--text-dim);
+        overflow-wrap: anywhere;
+    }
+
+    .retry-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        font-size: calc(12px * var(--text-scale));
+        font-weight: 800;
+        cursor: pointer;
     }
 
     @media (max-width: 1200px) {

@@ -4,6 +4,7 @@ import {
   formatCpu,
   computerSpec,
   fetchComputerDetails,
+  fetchComputerSummary,
 } from "./computer-spec.stores";
 import { get } from "svelte/store";
 
@@ -182,5 +183,45 @@ describe("fetchComputerDetails", () => {
 
     const spec = get(computerSpec);
     expect(spec.wallpaper).toBe("data:image/jpeg;base64,/9j/test");
+  });
+});
+
+describe("fetchComputerSummary", () => {
+  beforeEach(() => {
+    computerSpec.set({
+      deviceType: "desktop",
+      computerName: "My Computer",
+      cpuModel: "Unknown Processor",
+      cores: 1,
+      ramGb: 0,
+      serialNumber: "Unknown",
+      osDetail: "Unknown OS",
+      arch: "x86_64",
+      os: "",
+      username: "",
+      wallpaper: null,
+    });
+  });
+
+  it("uses the cheap summary command and leaves expensive fields untouched", async () => {
+    const mockInvoke = vi.fn().mockResolvedValue({
+      computer_name: "WORK-PC",
+      username: "budi",
+      os: "Windows",
+      arch: "x86_64",
+      cores: 12,
+    });
+    vi.doMock("@tauri-apps/api/core", () => ({ invoke: mockInvoke }));
+
+    await fetchComputerSummary();
+
+    expect(mockInvoke).toHaveBeenCalledWith("get_computer_summary");
+    const spec = get(computerSpec);
+    expect(spec.computerName).toBe("WORK-PC");
+    expect(spec.username).toBe("budi");
+    expect(spec.os).toBe("Windows");
+    expect(spec.cores).toBe(12);
+    expect(spec.cpuModel).toBe("Unknown Processor");
+    expect(spec.ramGb).toBe(0);
   });
 });

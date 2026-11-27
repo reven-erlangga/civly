@@ -6,6 +6,10 @@ export {
     pagesInGroup,
 } from "./pages.meta";
 export type { PageGroup, PageId, PageMeta } from "./pages.meta";
-export { getPageComponent } from "./pages.components";
+export {
+    getCachedPageComponent,
+    loadPageComponent,
+    prefetchPageComponent,
+} from "./pages.components";
 export { openPage } from "./open-page";
 export type { OpenPageOptions } from "./open-page";

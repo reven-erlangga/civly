@@ -17,13 +17,16 @@
     // Overlays & global features
     import SplashScreen from "../features/core/splash-screen/Index.svelte";
     import SearchFeature from "../features/core/search/Index.svelte";
-    import { DropZone } from "$lib/components/organisms";
-    import { PermissionGateModal } from "$lib/components/organisms";
-    import { ServerConfigModal } from "$lib/components/organisms";
-    import { DragOverlay, ConfirmDialog } from "$lib/components/molecules";
-    import { Toast } from "$lib/components/atoms";
+    // Direct component imports (not the barrels) so unused molecules stay in
+    // their lazy page chunks instead of the preloaded startup bundle.
+    import { DropZone } from "$lib/components/organisms/drop-zone";
+    import { PermissionGateModal } from "$lib/components/organisms/permission-gate-modal";
+    import { ServerConfigModal } from "$lib/components/organisms/server-config-modal";
+    import { DragOverlay } from "$lib/components/molecules/drag-overlay";
+    import { ConfirmDialog } from "$lib/components/molecules/confirm-dialog";
+    import { Toast } from "$lib/components/atoms/toast";
     import { toastState } from "$lib/stores/toast/toast.svelte";
-    import SetupWizardFeature from "../features/core/setup-wizard/Index.svelte";
+    import SetupWizardFeature from "../features/core/setup-wizard/Lazy.svelte";
     import {
         setupWizardStore,
         isSetupWizardDone,

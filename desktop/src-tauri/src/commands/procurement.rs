@@ -2,7 +2,8 @@ use tauri::State;
 
 use crate::error::CommandError;
 use crate::models::procurement::{
-    CreateProcurementPayload, Procurement, UpdateProcurementPayload,
+    CreateProcurementPayload, Procurement, ProcurementPage, ProcurementSummary,
+    UpdateProcurementPayload,
 };
 use crate::state::app_state::AppState;
 
@@ -19,6 +20,33 @@ pub fn list_procurements(
     state: State<'_, AppState>,
 ) -> Result<Vec<Procurement>, CommandError> {
     state.procurement_service.list()
+}
+
+#[tauri::command]
+pub fn list_procurements_page(
+    state: State<'_, AppState>,
+    limit: Option<u32>,
+    offset: Option<u32>,
+    search: Option<String>,
+    status: Option<String>,
+) -> Result<ProcurementPage, CommandError> {
+    state.procurement_service.list_page(
+        limit.unwrap_or(48).min(200),
+        offset.unwrap_or(0),
+        search,
+        status,
+    )
+}
+
+#[tauri::command]
+pub fn list_procurements_by_client(
+    state: State<'_, AppState>,
+    company_id: String,
+    limit: Option<u32>,
+) -> Result<Vec<ProcurementSummary>, CommandError> {
+    state
+        .db
+        .list_procurements_by_client(&company_id, limit.unwrap_or(20).min(100) as i64)
 }
 
 #[tauri::command]
@@ -60,4 +88,13 @@ pub fn save_procurement_sync(
     procurement: Procurement,
 ) -> Result<(), CommandError> {
     state.procurement_service.save_sync(procurement)
+}
+
+/// Batch variant: one IPC call and one transaction for a whole remote page.
+#[tauri::command]
+pub fn save_procurements_sync(
+    state: State<'_, AppState>,
+    procurements: Vec<Procurement>,
+) -> Result<(), CommandError> {
+    state.db.save_procurements_sync(&procurements)
 }

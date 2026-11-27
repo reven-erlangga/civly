@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::error::CommandError;
 use crate::models::sync::SyncItem;
-use crate::models::system::ComputerDetails;
+use crate::models::system::{ComputerDetails, ComputerSummary};
 use crate::state::app_state::AppState;
 
 #[tauri::command]
@@ -20,10 +20,26 @@ pub fn get_computer_details(
 }
 
 #[tauri::command]
+pub fn get_computer_summary(
+    state: State<'_, AppState>,
+) -> Result<ComputerSummary, CommandError> {
+    Ok(state.system_info.get_computer_summary())
+}
+
+#[tauri::command]
 pub fn get_device_fingerprint(
     state: State<'_, AppState>,
 ) -> Result<String, CommandError> {
-    Ok(state.system_info.get_device_fingerprint().to_string())
+    // Fingerprints are stable per device: persist once and skip the expensive
+    // platform probe (PowerShell on Windows) on every startup.
+    if let Some(cached) = state.db.get_preference("device_fingerprint")? {
+        if !cached.is_empty() {
+            return Ok(cached);
+        }
+    }
+    let fingerprint = state.system_info.get_device_fingerprint().to_string();
+    let _ = state.db.set_preference("device_fingerprint", &fingerprint);
+    Ok(fingerprint)
 }
 
 #[tauri::command]

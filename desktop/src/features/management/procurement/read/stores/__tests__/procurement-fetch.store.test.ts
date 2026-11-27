@@ -121,16 +121,16 @@ describe("ProcurementFetchStore", () => {
       ];
       mockInvoke.mockResolvedValueOnce(local); // list_procurements
       mockFetchProcurements.mockResolvedValue(remote);
-      mockInvoke.mockResolvedValueOnce(undefined); // save_procurement_sync
-      mockInvoke.mockResolvedValueOnce(undefined); // save_procurement_sync
+      mockInvoke.mockResolvedValueOnce(undefined); // save_procurements_sync (batched)
       mockInvoke.mockResolvedValueOnce(remote); // list_procurements (refreshed)
 
       Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
       await store.loadAll();
 
       expect(mockFetchProcurements).toHaveBeenCalledWith(mockServerUrl);
-      expect(mockInvoke).toHaveBeenCalledWith("save_procurement_sync", { procurement: remote[0] });
-      expect(mockInvoke).toHaveBeenCalledWith("save_procurement_sync", { procurement: remote[1] });
+      expect(mockInvoke).toHaveBeenCalledWith("save_procurements_sync", {
+        procurements: remote,
+      });
       expect(get(store.data)).toEqual(remote);
     });
 

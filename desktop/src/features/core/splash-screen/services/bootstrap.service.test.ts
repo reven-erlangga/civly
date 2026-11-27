@@ -1,21 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// Mock store dependencies + uiState
-const companiesLoad = vi.fn().mockResolvedValue(undefined);
-const procurementLoadAll = vi.fn().mockResolvedValue(undefined);
-const projectsLoad = vi.fn().mockResolvedValue(undefined);
+const summaryLoad = vi.fn().mockResolvedValue({
+  companyCount: 0,
+  topCompanies: [],
+  procurementTotal: 0,
+  procurementActive: 0,
+  procurementCompleted: 0,
+});
 
 vi.mock("$lib/stores/ui/ui.svelte", () => ({
     uiState: { serverUrl: "", isBackendConnected: false, setBackendConnected: vi.fn() },
 }));
-vi.mock("$lib/stores/companies/companies.svelte", () => ({
-    companiesState: { load: companiesLoad },
-}));
-vi.mock("../../../management/procurement/read/stores/procurement-fetch.stores", () => ({
-    createProcurementFetchStore: () => ({ loadAll: procurementLoadAll }),
-}));
-vi.mock("../../../management/project/read/stores/project-list.stores", () => ({
-    projectListStore: { loadProjects: projectsLoad },
+vi.mock("@shared/services/dashboard-summary.service", () => ({
+    loadDashboardSummary: summaryLoad,
 }));
 
 const { runBootstrap } = await import("./bootstrap.service");
@@ -34,48 +31,48 @@ describe("bootstrap.service runBootstrap", () => {
         vi.unstubAllGlobals();
     });
 
-    it("runs local tasks and completes with 100%", async () => {
+    it("loads the dashboard summary once and completes with 100%", async () => {
         const progress: number[] = [];
-        const { uiState } = await import("$lib/stores/ui/ui.svelte");
-        (uiState as any).serverUrl = ""; // offline, no backend tasks
-
         let completed = false;
+
         runBootstrap(
             ({ percent }) => progress.push(percent),
-            () => { completed = true; },
+            () => {
+                completed = true;
+            },
         );
 
         await flushPromises();
-        // Give the min-display floor + allSettled time to resolve
         await new Promise((r) => setTimeout(r, 1100));
 
-        expect(companiesLoad).toHaveBeenCalled();
-        expect(procurementLoadAll).toHaveBeenCalled();
+        expect(summaryLoad).toHaveBeenCalledTimes(1);
         expect(completed).toBe(true);
         expect(progress[progress.length - 1]).toBe(100);
     });
 
-    it("runs local tasks when online with a configured backend", async () => {
+    it("runs the local summary task while online", async () => {
         const { uiState } = await import("$lib/stores/ui/ui.svelte");
         (uiState as any).serverUrl = "http://localhost:8080/graphql";
         vi.stubGlobal("navigator", { onLine: true });
 
         let completed = false;
-        runBootstrap(() => {}, () => { completed = true; });
+        runBootstrap(() => {}, () => {
+            completed = true;
+        });
 
         await new Promise((r) => setTimeout(r, 1100));
 
-        expect(companiesLoad).toHaveBeenCalled();
-        expect(procurementLoadAll).toHaveBeenCalled();
+        expect(summaryLoad).toHaveBeenCalled();
         expect(completed).toBe(true);
     });
 
-    it("never hangs even if a task rejects", async () => {
-        companiesLoad.mockRejectedValueOnce(new Error("boom"));
-        procurementLoadAll.mockRejectedValueOnce(new Error("boom2"));
+    it("never hangs even if the summary task rejects", async () => {
+        summaryLoad.mockRejectedValueOnce(new Error("boom"));
 
         let completed = false;
-        runBootstrap(() => {}, () => { completed = true; });
+        runBootstrap(() => {}, () => {
+            completed = true;
+        });
         await new Promise((r) => setTimeout(r, 1100));
 
         expect(completed).toBe(true);

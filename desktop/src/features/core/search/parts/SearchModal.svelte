@@ -2,11 +2,12 @@
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { openPage } from "$lib/navigation/open-page";
     import { resolvePage } from "$lib/navigation/pages.meta";
+    import { invoke } from "@tauri-apps/api/core";
     import { t } from "$lib/utils/i18n";
     import { fade, scale } from "svelte/transition";
     import { Input } from "$lib/components/atoms";
-    import { companiesState } from "$lib/stores/companies/companies.svelte";
-    import { createProcurementFetchStore } from "../../../management/procurement/read/stores/procurement-fetch.stores";
+    import type { CompanySummary } from "@shared/services/dashboard-summary.service";
+    import type { ProcurementSummary } from "../../../management/procurement/shared/types/procurement.type";
     import {
         fetchSmartSearch,
         type SearchResult as BackendResult,
@@ -14,15 +15,10 @@
     import { navigationState } from "../stores/navigation.stores";
     import { keyboardState } from "../stores/keyboard.stores.svelte";
 
-    const procurementFetchStore = createProcurementFetchStore();
-    const procurementData = procurementFetchStore.data;
-
-    // Refresh real data whenever the search dialog opens
-    $effect(() => {
-        if (uiState.showSearch) {
-            procurementFetchStore.loadAll().catch(() => {});
-        }
-    });
+    type LocalSearchResults = {
+        companies: CompanySummary[];
+        procurements: ProcurementSummary[];
+    };
 
     function portal(node: HTMLElement) {
         document.body.appendChild(node);
@@ -67,6 +63,37 @@
         };
     });
 
+    // Local SQLite search: only the matching rows cross the IPC boundary.
+    let localCompanies = $state<CompanySummary[]>([]);
+    let localProcurements = $state<ProcurementSummary[]>([]);
+    let localSearchSeq = 0;
+
+    $effect(() => {
+        const query = searchQuery.trim();
+        if (query.length < 2) {
+            localCompanies = [];
+            localProcurements = [];
+            return;
+        }
+
+        const seq = ++localSearchSeq;
+        const timer = setTimeout(() => {
+            invoke<LocalSearchResults>("local_search", { query, limit: 5 })
+                .then((results) => {
+                    if (seq !== localSearchSeq) return;
+                    localCompanies = results.companies ?? [];
+                    localProcurements = results.procurements ?? [];
+                })
+                .catch(() => {
+                    if (seq !== localSearchSeq) return;
+                    localCompanies = [];
+                    localProcurements = [];
+                });
+        }, 150);
+
+        return () => clearTimeout(timer);
+    });
+
     type SearchResultItem = {
         id: string;
         name: string;
@@ -87,53 +114,40 @@
             // Filter navigation items by query
             results.push(...navigationState.getFilteredItems(query));
 
-            // Search companies locally
-            for (const company of companiesState.companies) {
-                const nameMatch = company.name.toLowerCase().includes(query);
-                const emailMatch = (company.email || "")
-                    .toLowerCase()
-                    .includes(query);
-                const picMatch = company.pic?.toLowerCase().includes(query);
-                if (nameMatch || emailMatch || picMatch) {
-                    results.push({
-                        id: `company-${company.id}`,
-                        name: company.name,
-                        category: t("search.navigation"),
-                        icon: "box",
-                        action: () => {
-                            openPage("companies");
-                        },
-                    });
-                }
+            // Local companies (SQL LIKE, max 5)
+            for (const company of localCompanies) {
+                results.push({
+                    id: `company-${company.id}`,
+                    name: company.name,
+                    category: t("search.navigation"),
+                    icon: "box",
+                    action: () => {
+                        openPage("companies", {
+                            tabId: `company-${company.id}`,
+                            title: company.name,
+                            path: `/companies?id=${company.id}`,
+                            parentId: "companies",
+                        });
+                    },
+                });
             }
 
-            // Search procurements from the real store (local SQLite + backend)
-            const procurements = $procurementData ?? [];
-            for (const proc of procurements) {
-                const projMatch =
-                    proc.name.toLowerCase().includes(query) ||
-                    (proc.description || "").toLowerCase().includes(query) ||
-                    (proc.serviceProvider || "").toLowerCase().includes(query) ||
-                    (proc.officer?.name || "").toLowerCase().includes(query);
-
-                if (projMatch) {
-                    results.push({
-                        id: `procurement-${proc.id}`,
-                        name: proc.name,
-                        category: t("search.procurement") || "Pengadaan",
-                        icon: "tag",
-                        action: () => {
-                            openPage("procurement", {
-                                tabId: `procurement-${proc.id}`,
-                                path: `/procurement?id=${proc.id}`,
-                                title: proc.name,
-                            });
-                        },
-                    });
-                }
+            // Local procurements (SQL LIKE, max 5)
+            for (const proc of localProcurements) {
+                results.push({
+                    id: `procurement-${proc.id}`,
+                    name: proc.name,
+                    category: t("search.procurement") || "Pengadaan",
+                    icon: "tag",
+                    action: () => {
+                        openPage("procurement", {
+                            tabId: `procurement-${proc.id}`,
+                            path: `/procurement?id=${proc.id}`,
+                            title: proc.name,
+                        });
+                    },
+                });
             }
-
-
         }
 
         return results;

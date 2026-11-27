@@ -1,20 +1,57 @@
-import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client/core";
+import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from "@apollo/client/core";
+import {
+    persistApolloCache,
+    restoreApolloCache,
+} from "./apollo-cache-persist.util";
 
-const apolloClients = new Map<string, ApolloClient>();
+type ClientEntry = {
+    client: ApolloClient;
+    cache: InMemoryCache;
+    url: string;
+    setHeaders: (headers: Record<string, string>) => void;
+};
+
+const apolloClients = new Map<string, ClientEntry>();
+
+let persistListenersBound = false;
+
+function bindPersistListeners(): void {
+    if (persistListenersBound || typeof window === "undefined") return;
+    persistListenersBound = true;
+
+    const persistAll = () => {
+        apolloClients.forEach((entry) => {
+            persistApolloCache(entry.cache, entry.url);
+        });
+    };
+
+    window.addEventListener("beforeunload", persistAll);
+    window.addEventListener("pagehide", persistAll);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") persistAll();
+    });
+}
 
 export function getApolloClient(graphqlUrl: string, headers?: Record<string, string>): ApolloClient {
-    const existingClient = apolloClients.get(graphqlUrl);
+    let entry = apolloClients.get(graphqlUrl);
 
-    if (existingClient) {
-        return existingClient;
-    }
+    if (!entry) {
+        // Headers are resolved per request so a refreshed token or device
+        // fingerprint is never frozen into a cached client.
+        let currentHeaders: Record<string, string> = headers ?? {};
 
-    const client = new ApolloClient({
-        link: new HttpLink({
-            uri: graphqlUrl,
-            headers: headers || {}
-        }),
-        cache: new InMemoryCache({
+        const headerLink = new ApolloLink((operation, forward) => {
+            const context = operation.getContext();
+            operation.setContext({
+                headers: {
+                    ...currentHeaders,
+                    ...(context.headers ?? {}),
+                },
+            });
+            return forward(operation);
+        });
+
+        const cache = new InMemoryCache({
             typePolicies: {
                 Query: {
                     fields: {
@@ -28,20 +65,37 @@ export function getApolloClient(graphqlUrl: string, headers?: Record<string, str
                     keyFields: ["id"]
                 }
             }
-        }),
-        defaultOptions: {
-            watchQuery: {
-                fetchPolicy: "cache-and-network",
-                nextFetchPolicy: "cache-first",
-                returnPartialData: true
+        });
+        restoreApolloCache(cache, graphqlUrl);
+
+        const client = new ApolloClient({
+            link: headerLink.concat(new HttpLink({ uri: graphqlUrl })),
+            cache,
+            defaultOptions: {
+                watchQuery: {
+                    fetchPolicy: "cache-and-network",
+                    nextFetchPolicy: "cache-first",
+                    returnPartialData: true
+                },
+                query: {
+                    fetchPolicy: "cache-first"
+                }
+            } as any
+        });
+
+        entry = {
+            client,
+            cache,
+            url: graphqlUrl,
+            setHeaders: (next) => {
+                currentHeaders = next;
             },
-            query: {
-                fetchPolicy: "cache-first"
-            }
-        } as any
-    });
+        };
+        apolloClients.set(graphqlUrl, entry);
+        bindPersistListeners();
+    }
 
-    apolloClients.set(graphqlUrl, client);
+    if (headers) entry.setHeaders(headers);
 
-    return client;
+    return entry.client;
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { fetchComputerDetails, computerSpec } from "../stores/computer-spec.stores";
+    import { fetchComputerDetails, fetchComputerSummary, computerSpec } from "../stores/computer-spec.stores";
     import ComputerSpec from "./ComputerSpec.svelte";
     import DeviceGraphic from "./DeviceGraphic.svelte";
     import { Modal } from "$lib/components/atoms";
@@ -10,10 +10,26 @@
 
     let computerDetails = $derived($computerSpec);
     let isModalOpen = $state(false);
+    let detailsLoaded = $state(false);
+    let detailsLoading = $state(false);
 
     onMount(() => {
-        fetchComputerDetails();
+        // Cheap fields only. The full probe (PowerShell on Windows, ~1-2 s)
+        // runs when the user actually opens the panel.
+        fetchComputerSummary();
     });
+
+    async function openDetails() {
+        isModalOpen = true;
+        if (detailsLoaded || detailsLoading) return;
+        detailsLoading = true;
+        try {
+            await fetchComputerDetails();
+            detailsLoaded = true;
+        } finally {
+            detailsLoading = false;
+        }
+    }
 
     let deviceLabel = $derived(
         computerDetails.deviceType === "laptop" ? t('computer.laptop') : t('computer.desktopPC')
@@ -27,7 +43,7 @@
 <button
     class="my-computer-btn"
     class:collapsed
-    onclick={() => (isModalOpen = true)}
+    onclick={() => openDetails()}
     aria-label={t('computer.viewDetails')}
 >
     <div class="mc-icon">

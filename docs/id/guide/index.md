@@ -1,26 +1,35 @@
-# Ringkasan Civly GraphQL API
+# Panduan Civly
 
-Selamat datang di dokumentasi Civly GraphQL API. Backend Civly telah dimigrasikan ke GraphQL untuk menyediakan antarmuka yang terpadu dan type-safe untuk mengelola todo, perusahaan, proyek pengadaan, tiket, dokumen, serta log/metrik sistem.
+Civly adalah **aplikasi desktop offline-first** untuk mengelola perusahaan, pengadaan, dokumen, dan backup. Semua fitur berjalan lokal; server hanya menambahkan sinkronisasi online.
 
-## Endpoint GraphQL
+> Referensi API backend ada di [Referensi](/id/reference/). Aplikasi desktop tidak memerlukan backend yang berjalan agar bisa dipakai.
 
-* **URL:** `http://localhost:8080/graphql`
-* **Playground:** `http://localhost:8080/graphql` (GET)
-* **Metode HTTP:** `POST` untuk query dan mutasi.
+## Yang bisa Anda lakukan
 
-### Format Permintaan HTTP POST
+- **Dashboard** — ringkasan pengadaan dan perusahaan dengan tautan cepat.
+- **Perusahaan** — data perusahaan dengan lokasi, kontak, dan identifier.
+- **Dokumen** — area dokumen berbasis folder dengan pratinjau PDF, gambar, Excel, dan teks, komentar, serta highlight.
+- **Pengadaan** — siklus pengadaan dengan dokumen, milestone, aset, dan officer.
+- **Acara** — kalender untuk acara dan pengingat.
+- **Catatan Tempel** — kanvas lokal untuk catatan cepat.
+- **Notifikasi** — notifikasi in-app dan desktop.
+- **Pencarian & Quick Create** — pencarian global dan aksi cepat dari mana saja.
+- **Trash** — pulihkan atau hapus permanen item yang dibuang.
+- **Backup & Restore** — snapshot lokal yang dikelola dari Preferensi.
+- **Log Aktivitas & Statistik Sistem** — jejak audit dan metrik sistem lokal.
 
-```json
-{
-  "query": "query { todos { id title completed } }",
-  "variables": {}
-}
-```
+## Lokal-first & langganan
 
-## Menjalankan dengan Docker
+| Kemampuan | Basic | Langganan |
+|---|---|---|
+| Semua fitur lokal (CRUD, dokumen, kalender, backup) | ✅ | ✅ |
+| Sinkronisasi online | 🔒 | ✅ |
 
-```bash
-docker compose up --build -d
-```
-* **URL Aplikasi:** `http://localhost:8080`
-* **URL Dokumentasi:** `http://localhost:8001`
+URL server bersifat opsional. Aplikasi tidak pernah terblokir karenanya.
+
+## Selanjutnya
+
+- [Memulai](/id/guide/getting-started)
+- [Panduan fitur](/id/guide/features/dashboard)
+- [Preferensi](/id/guide/features/preferences)
+- [Referensi](/id/reference/)

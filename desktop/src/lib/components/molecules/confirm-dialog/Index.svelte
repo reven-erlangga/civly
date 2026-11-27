@@ -1,6 +1,7 @@
 <script lang="ts">
     import { confirmState } from "$lib/stores/confirm/confirm.svelte";
-    import { Button, Modal } from "$lib/components/atoms";
+    import { Button } from "$lib/components/atoms/button";
+    import { Modal } from "$lib/components/atoms/modal";
     import { buttons, layout } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
 </script>

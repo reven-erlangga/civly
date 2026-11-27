@@ -26,17 +26,30 @@ interface CompanyFull {
 class CompaniesState {
     companies = $state<Company[]>([]);
     loaded = $state(false);
+    private loadPromise: Promise<void> | null = null;
 
     constructor() {
-        // Load companies from Tauri SQLite on init
-        this.load().catch(() => {});
+        // No eager load: dashboard/search now use lightweight summaries and
+        // SQL search. Call `load()` explicitly if full rows are ever needed.
     }
 
     /**
      * Load companies from Tauri local SQLite.
+     *
+     * The constructor and the splash bootstrap both call this; sharing the
+     * in-flight promise avoids two `list_companies` queries at startup.
      */
     async load() {
         if (this.loaded) return;
+        if (this.loadPromise) return this.loadPromise;
+
+        this.loadPromise = this.loadFromSqlite().finally(() => {
+            this.loadPromise = null;
+        });
+        return this.loadPromise;
+    }
+
+    private async loadFromSqlite() {
         try {
             const items = await invoke<CompanyFull[]>("list_companies");
             this.companies = (items || []).map((cf) => ({

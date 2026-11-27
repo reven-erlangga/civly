@@ -43,7 +43,7 @@ sequenceDiagram
 
     Client->>GQL: mutation { triggerBackup }
     GQL->>SVC: run_backup(state)
-    SVC->>DB: SELECT to_jsonb FROM contacts, companies, tickets, ...
+    SVC->>DB: SELECT to_jsonb FROM contacts, companies, procurements, ...
     DB-->>SVC: All table rows as JSON
     SVC->>SVC: Serialize DbDump struct
     SVC->>FS: Write backups/backup_{uuid}_{timestamp}.json
@@ -104,8 +104,6 @@ sequenceDiagram
 | `documents` | Document records |
 | `activities` | Activity logs |
 | `procurements` | Procurement records |
-| `tickets` | Support tickets |
-| `license_keys` | License/activation keys |
 | `banners` | Banner announcements |
 | `banner_views` | Banner view tracking |
 

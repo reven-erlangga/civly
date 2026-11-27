@@ -43,6 +43,25 @@ export async function fetchComputerDetails() {
   }
 }
 
+/** Cheap startup summary: env vars + core count, no OS shell probe. */
+export async function fetchComputerSummary() {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const summary: Record<string, unknown> = await invoke("get_computer_summary");
+    computerSpec.update((prev) => ({
+      ...prev,
+      computerName:
+        (summary.computer_name as string) || prev.computerName,
+      username: (summary.username as string) || prev.username,
+      os: (summary.os as string) || prev.os,
+      arch: (summary.arch as string) || prev.arch,
+      cores: (summary.cores as number) || prev.cores,
+    }));
+  } catch (err) {
+    console.error("Failed to load computer summary:", err);
+  }
+}
+
 function parseGb(val: string | undefined): number | null {
   if (!val) return null;
   const match = val.match(/([\d.]+)/);

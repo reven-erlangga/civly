@@ -22,7 +22,7 @@ flowchart LR
 
 | Entity | Source | Restore | Permanent delete |
 |--------|--------|---------|------------------|
-| Procurement (incl. projects) | `procurements` table | ✅ | ✅ |
+| Procurement | `procurements` table | ✅ | ✅ |
 | Banner | `banners` table | ✅ | ✅ |
 
 > Only entities that support soft-deletion (`deleted_at`) appear in Trash. Other entity types are hard-deleted at the source and do not appear here.

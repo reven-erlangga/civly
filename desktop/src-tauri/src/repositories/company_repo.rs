@@ -1,9 +1,47 @@
+use std::collections::HashMap;
+
 use crate::error::CommandError;
 use crate::models::company::{
     Company, CompanyLocation, Contact, CreateCompanyPayload, CreateContactInput,
     CreateLocationInput, UpdateCompanyPayload,
 };
 use crate::repositories::local_db::LocalDb;
+
+const COMPANY_COLUMNS: &str = "id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at";
+
+fn company_from_row(row: &rusqlite::Row) -> rusqlite::Result<Company> {
+    Ok(Company {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        description: row.get(2)?,
+        pic: row.get(3)?,
+        status: row.get(4)?,
+        logo: row.get(5)?,
+        code: row.get(6)?,
+        full_address: row.get(7)?,
+        website: row.get(8)?,
+        industry: row.get(9)?,
+        city: row.get(10)?,
+        country: row.get(11)?,
+        tax_id: row.get(12)?,
+        province: row.get(13)?,
+        postal_code: row.get(14)?,
+        legal_entity: row.get(15)?,
+        founded_year: row.get(16)?,
+        employees_count: row.get(17)?,
+        is_store: row.get::<_, i32>(18)? != 0,
+        created_at: row.get(19)?,
+        updated_at: row.get(20)?,
+    })
+}
+
+fn like_pattern(search: &str) -> String {
+    format!("%{}%", search.trim())
+}
+
+fn placeholders(len: usize) -> String {
+    vec!["?"; len].join(",")
+}
 
 impl LocalDb {
     pub fn create_company(
@@ -62,34 +100,11 @@ impl LocalDb {
 
     pub fn list_companies(&self) -> Result<Vec<Company>, CommandError> {
         let conn = self.conn.lock()?;
-        let mut stmt = conn.prepare(
-            "SELECT id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at FROM companies ORDER BY name"
-        )?;
-        let rows = stmt.query_map([], |row| {
-            Ok(Company {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                description: row.get(2)?,
-                pic: row.get(3)?,
-                status: row.get(4)?,
-                logo: row.get(5)?,
-                code: row.get(6)?,
-                full_address: row.get(7)?,
-                website: row.get(8)?,
-                industry: row.get(9)?,
-                city: row.get(10)?,
-                country: row.get(11)?,
-                tax_id: row.get(12)?,
-                province: row.get(13)?,
-                postal_code: row.get(14)?,
-                legal_entity: row.get(15)?,
-                founded_year: row.get(16)?,
-                employees_count: row.get(17)?,
-                is_store: row.get::<_, i32>(18)? != 0,
-                created_at: row.get(19)?,
-                updated_at: row.get(20)?,
-            })
-        })?;
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {} FROM companies ORDER BY name",
+            COMPANY_COLUMNS
+        ))?;
+        let rows = stmt.query_map([], company_from_row)?;
         let mut companies = Vec::new();
         for row in rows {
             companies.push(row?);
@@ -97,36 +112,106 @@ impl LocalDb {
         Ok(companies)
     }
 
-    pub fn get_company(&self, id: &str) -> Result<Option<Company>, CommandError> {
+    /// One page of companies, ordered by name, with an optional case-insensitive
+    /// search over the fields shown in the list.
+    pub fn list_companies_page(
+        &self,
+        limit: i64,
+        offset: i64,
+        search: &str,
+    ) -> Result<Vec<Company>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {} FROM companies
+             WHERE (?1 = '' OR name LIKE ?2 OR code LIKE ?2 OR full_address LIKE ?2 OR city LIKE ?2)
+             ORDER BY name LIMIT ?3 OFFSET ?4",
+            COMPANY_COLUMNS
+        ))?;
+        let rows = stmt.query_map(
+            rusqlite::params![search.trim(), like_pattern(search), limit, offset],
+            company_from_row,
+        )?;
+        let mut companies = Vec::new();
+        for row in rows {
+            companies.push(row?);
+        }
+        Ok(companies)
+    }
+
+    pub fn list_company_summaries(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<crate::models::company::CompanySummary>, CommandError> {
         let conn = self.conn.lock()?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at FROM companies WHERE id = ?1"
+            "SELECT id, name, code, status, logo FROM companies ORDER BY name LIMIT ?1",
         )?;
-        let mut rows = stmt.query_map(rusqlite::params![id], |row| {
-            Ok(Company {
+        let rows = stmt.query_map(rusqlite::params![limit], |row| {
+            Ok(crate::models::company::CompanySummary {
                 id: row.get(0)?,
                 name: row.get(1)?,
-                description: row.get(2)?,
-                pic: row.get(3)?,
-                status: row.get(4)?,
-                logo: row.get(5)?,
-                code: row.get(6)?,
-                full_address: row.get(7)?,
-                website: row.get(8)?,
-                industry: row.get(9)?,
-                city: row.get(10)?,
-                country: row.get(11)?,
-                tax_id: row.get(12)?,
-                province: row.get(13)?,
-                postal_code: row.get(14)?,
-                legal_entity: row.get(15)?,
-                founded_year: row.get(16)?,
-                employees_count: row.get(17)?,
-                is_store: row.get::<_, i32>(18)? != 0,
-                created_at: row.get(19)?,
-                updated_at: row.get(20)?,
+                code: row.get(2)?,
+                status: row.get(3)?,
+                logo: row.get(4)?,
             })
         })?;
+        let mut list = Vec::new();
+        for row in rows {
+            list.push(row?);
+        }
+        Ok(list)
+    }
+
+    pub fn search_companies(
+        &self,
+        query: &str,
+        limit: i64,
+    ) -> Result<Vec<crate::models::company::CompanySummary>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT c.id, c.name, c.code, c.status, c.logo FROM companies c
+             WHERE c.name LIKE ?1 OR c.code LIKE ?1 OR c.pic LIKE ?1 OR c.city LIKE ?1
+                OR EXISTS (
+                    SELECT 1 FROM company_contacts cc
+                    JOIN contacts ct ON ct.id = cc.contact_id
+                    WHERE cc.company_id = c.id AND ct.value LIKE ?1
+                )
+             ORDER BY c.name LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(rusqlite::params![like_pattern(query), limit], |row| {
+            Ok(crate::models::company::CompanySummary {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                code: row.get(2)?,
+                status: row.get(3)?,
+                logo: row.get(4)?,
+            })
+        })?;
+        let mut list = Vec::new();
+        for row in rows {
+            list.push(row?);
+        }
+        Ok(list)
+    }
+
+    pub fn count_companies(&self, search: &str) -> Result<i64, CommandError> {
+        let conn = self.conn.lock()?;
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM companies
+             WHERE (?1 = '' OR name LIKE ?2 OR code LIKE ?2 OR full_address LIKE ?2 OR city LIKE ?2)",
+            rusqlite::params![search.trim(), like_pattern(search)],
+            |row| row.get(0),
+        )?;
+        Ok(count)
+    }
+
+    pub fn get_company(&self, id: &str) -> Result<Option<Company>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {} FROM companies WHERE id = ?1",
+            COMPANY_COLUMNS
+        ))?;
+        let mut rows = stmt.query_map(rusqlite::params![id], company_from_row)?;
         Ok(rows.next().transpose()?)
     }
 
@@ -309,9 +394,119 @@ impl LocalDb {
         Ok(result)
     }
 
+    /// Batch variant of [`Self::get_locations`] — one query for a whole page.
+    pub fn get_locations_for(
+        &self,
+        company_ids: &[String],
+    ) -> Result<HashMap<String, Vec<CompanyLocation>>, CommandError> {
+        let mut grouped: HashMap<String, Vec<CompanyLocation>> = HashMap::new();
+        if company_ids.is_empty() {
+            return Ok(grouped);
+        }
+        let conn = self.conn.lock()?;
+        let sql = format!(
+            "SELECT id, company_id, country_code, state_province, city, postal_code, address_line1, address_line2
+             FROM company_locations WHERE company_id IN ({})",
+            placeholders(company_ids.len())
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map(
+            rusqlite::params_from_iter(company_ids.iter().map(|id| id.as_str())),
+            |row| {
+                Ok(CompanyLocation {
+                    id: row.get(0)?,
+                    company_id: row.get(1)?,
+                    country_code: row.get(2)?,
+                    state_province: row.get(3)?,
+                    city: row.get(4)?,
+                    postal_code: row.get(5)?,
+                    address_line1: row.get(6)?,
+                    address_line2: row.get(7)?,
+                })
+            },
+        )?;
+        for row in rows {
+            let location = row?;
+            grouped
+                .entry(location.company_id.clone())
+                .or_default()
+                .push(location);
+        }
+        Ok(grouped)
+    }
+
+    /// Batch variant of [`Self::get_contacts`] — one query for a whole page.
+    pub fn get_contacts_for(
+        &self,
+        company_ids: &[String],
+    ) -> Result<HashMap<String, Vec<Contact>>, CommandError> {
+        let mut grouped: HashMap<String, Vec<Contact>> = HashMap::new();
+        if company_ids.is_empty() {
+            return Ok(grouped);
+        }
+        let conn = self.conn.lock()?;
+        let sql = format!(
+            "SELECT cc.company_id, c.id, c.type, c.value, c.encrypt, c.censored, c.created_at
+             FROM contacts c
+             JOIN company_contacts cc ON cc.contact_id = c.id
+             WHERE cc.company_id IN ({})",
+            placeholders(company_ids.len())
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map(
+            rusqlite::params_from_iter(company_ids.iter().map(|id| id.as_str())),
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    Contact {
+                        id: row.get(1)?,
+                        contact_type: row.get(2)?,
+                        value: row.get(3)?,
+                        encrypt: row.get::<_, i32>(4)? != 0,
+                        censored: row.get::<_, i32>(5)? != 0,
+                        created_at: row.get(6)?,
+                    },
+                ))
+            },
+        )?;
+        for row in rows {
+            let (company_id, contact) = row?;
+            grouped.entry(company_id).or_default().push(contact);
+        }
+        Ok(grouped)
+    }
+
     pub fn save_company_sync(&self, c: &crate::models::company::CompanyFull) -> Result<(), CommandError> {
         let conn = self.conn.lock()?;
-        conn.execute(
+        upsert_company_sync(&conn, c)
+    }
+
+    /// Upsert many companies in ONE transaction. Remote sync uses this so a
+    /// first sync costs 1 commit instead of one per company (previously N IPC
+    /// calls x N implicit transactions).
+    pub fn save_companies_sync(
+        &self,
+        companies: &[crate::models::company::CompanyFull],
+    ) -> Result<(), CommandError> {
+        if companies.is_empty() {
+            return Ok(());
+        }
+        let conn = self.conn.lock()?;
+        let tx = conn.unchecked_transaction()?;
+        for company in companies {
+            upsert_company_sync(&tx, company)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+}
+
+/// Insert/replace one company plus its locations and contacts.
+fn upsert_company_sync(
+    conn: &rusqlite::Connection,
+    c: &crate::models::company::CompanyFull,
+) -> Result<(), CommandError> {
+    conn.execute(
             "INSERT OR REPLACE INTO companies (id, name, description, pic, status, logo, code, full_address, website, industry, city, country, tax_id, province, postal_code, legal_entity, founded_year, employees_count, is_store, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 1, ?19, ?20)",
             rusqlite::params![
@@ -391,6 +586,5 @@ impl LocalDb {
             )?;
         }
 
-        Ok(())
-    }
+    Ok(())
 }

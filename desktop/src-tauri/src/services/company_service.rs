@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::error::CommandError;
 use crate::models::company::{
-    CompanyFull, CreateCompanyPayload, UpdateCompanyPayload,
+    Company, CompanyFull, CompanyPage, CreateCompanyPayload, UpdateCompanyPayload,
 };
 use crate::repositories::local_db::LocalDb;
 
@@ -36,17 +36,40 @@ impl CompanyService {
 
     pub fn list(&self) -> Result<Vec<CompanyFull>, CommandError> {
         let companies = self.db.list_companies()?;
-        let mut result = Vec::new();
-        for company in companies {
-            let locations = self.db.get_locations(&company.id)?;
-            let contacts = self.db.get_contacts(&company.id)?;
-            result.push(CompanyFull {
+        self.hydrate(companies)
+    }
+
+    pub fn list_page(
+        &self,
+        limit: u32,
+        offset: u32,
+        search: Option<String>,
+    ) -> Result<CompanyPage, CommandError> {
+        let search = search.unwrap_or_default();
+        let total = self.db.count_companies(&search)?;
+        let companies = self
+            .db
+            .list_companies_page(limit as i64, offset as i64, &search)?;
+        Ok(CompanyPage {
+            items: self.hydrate(companies)?,
+            total,
+        })
+    }
+
+    /// Attach locations and contacts with three queries total instead of the
+    /// previous N+1 pattern (one query per company per relation).
+    fn hydrate(&self, companies: Vec<Company>) -> Result<Vec<CompanyFull>, CommandError> {
+        let ids: Vec<String> = companies.iter().map(|company| company.id.clone()).collect();
+        let mut locations = self.db.get_locations_for(&ids)?;
+        let mut contacts = self.db.get_contacts_for(&ids)?;
+        Ok(companies
+            .into_iter()
+            .map(|company| CompanyFull {
+                locations: locations.remove(&company.id).unwrap_or_default(),
+                contacts: contacts.remove(&company.id).unwrap_or_default(),
                 company,
-                locations,
-                contacts,
-            });
-        }
-        Ok(result)
+            })
+            .collect())
     }
 
     pub fn get(&self, id: &str) -> Result<Option<CompanyFull>, CommandError> {

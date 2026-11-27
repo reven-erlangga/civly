@@ -13,9 +13,21 @@ import {
   mapStoredToCompany,
   type StoredCompanyFull,
 } from "../../shared/services/local-company-store.util";
+import { mapCompanyFullToCompany } from "../../shared/utils/company-mapper.util";
+import { fetchCompaniesRemote } from "../../shared/services/company-repository.service";
+
+/** Notify list pages that a mutation happened (they reload their own page). */
+function notifyCompanyChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("civly:company-changed"));
+  }
+}
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { loadCompanyLocal, syncCompanyRemote } from "./company-detail.stores";
 import { FormStatus } from "@shared/type/response.type";
+
+/** Rows per `save_companies_sync` IPC call (one SQLite transaction each). */
+const SYNC_BATCH_SIZE = 100;
 
 const initialState: CompanyState = {
   companies: [],
@@ -84,41 +96,6 @@ function createCompanyStoreInternal() {
   }
 
   // Helper mapping functions
-  function mapCompanyFullToCompany(cf: any): Company {
-    const emailCon = cf.contacts?.find((c: any) => (c.type || c.contact_type || "").toLowerCase() === "email");
-    const phoneCon = cf.contacts?.find((c: any) => (c.type || c.contact_type || "").toLowerCase() === "phone");
-    const faxCon = cf.contacts?.find((c: any) => (c.type || c.contact_type || "").toLowerCase() === "fax");
-    
-    const loc = cf.locations?.[0];
-    const fullAddress = loc ? [loc.address_line1 || loc.addressLine1, loc.city].filter(Boolean).join(", ") : "";
-    const c = cf.company || {};
-
-    return {
-      id: c.id,
-      name: c.name,
-      code: c.code || undefined,
-      fullAddress: fullAddress || undefined,
-      email: emailCon ? { id: String(emailCon.id), censored: emailCon.value, type: "Email" } : null,
-      phone: phoneCon ? { id: String(phoneCon.id), censored: phoneCon.value, type: "Phone" } : null,
-      fax: faxCon ? { id: String(faxCon.id), censored: faxCon.value, type: "Fax" } : null,
-      website: c.website || undefined,
-      industry: c.industry || undefined,
-      city: c.city || undefined,
-      province: c.province || undefined,
-      country: c.country || undefined,
-      postalCode: c.postal_code || c.postalCode || undefined,
-      legalEntity: c.legal_entity || c.legalEntity || undefined,
-      foundedYear: c.founded_year ?? c.foundedYear ?? undefined,
-      employeesCount: c.employees_count ?? c.employeesCount ?? undefined,
-      status: c.status || undefined,
-      description: c.description || undefined,
-      logo: c.logo || undefined,
-      taxId: c.tax_id || c.taxId || undefined,
-      createdAt: c.created_at || undefined,
-      updatedAt: c.updated_at || undefined,
-    };
-  }
-
   function mapCompanyToCompanyFull(c: Company): any {
     const contacts = [];
     if (c.email) {
@@ -247,6 +224,7 @@ function createCompanyStoreInternal() {
           selectedCompany: null,
         }));
       }
+      if (deleted) notifyCompanyChanged();
       return deleted;
     } catch (error: any) {
       state.update((curr) => ({
@@ -286,11 +264,18 @@ function createCompanyStoreInternal() {
         const serverUrl = resolveServerUrl();
         const remoteData = await fetchCompanies(serverUrl);
 
-        // Save to SQLite
-        for (const c of remoteData) {
-          const compFull = mapCompanyToCompanyFull(c);
-          if (isTauriRuntime()) await invoke("save_company_sync", { company: compFull });
-          else upsertCompany(compFull as StoredCompanyFull);
+        // Save to SQLite in one transaction per batch
+        if (isTauriRuntime()) {
+          for (let i = 0; i < remoteData.length; i += SYNC_BATCH_SIZE) {
+            const batch = remoteData
+              .slice(i, i + SYNC_BATCH_SIZE)
+              .map(mapCompanyToCompanyFull);
+            await invoke("save_companies_sync", { companies: batch });
+          }
+        } else {
+          for (const c of remoteData) {
+            upsertCompany(mapCompanyToCompanyFull(c) as StoredCompanyFull);
+          }
         }
 
         // Reload from SQLite
@@ -320,6 +305,7 @@ function createCompanyStoreInternal() {
       ...curr,
       companies: [company, ...curr.companies],
     }));
+    notifyCompanyChanged();
   }
 
   function updateCompanyInState(company: Company) {
@@ -327,6 +313,36 @@ function createCompanyStoreInternal() {
       ...curr,
       companies: curr.companies.map((c) => (c.id === company.id ? company : c)),
     }));
+    notifyCompanyChanged();
+  }
+
+  /**
+   * Pull remote companies into SQLite without loading the whole table into
+   * memory. List pages reload their active page when the event fires.
+   */
+  async function syncFromRemote(): Promise<void> {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    const serverUrl = resolveServerUrl();
+    if (!serverUrl) return;
+    try {
+      const remoteData = await fetchCompaniesRemote(serverUrl);
+      if (isTauriRuntime()) {
+        // Batch: one IPC + one transaction per 100 rows.
+        for (let i = 0; i < remoteData.length; i += SYNC_BATCH_SIZE) {
+          const batch = remoteData
+            .slice(i, i + SYNC_BATCH_SIZE)
+            .map(mapCompanyToCompanyFull);
+          await invoke("save_companies_sync", { companies: batch });
+        }
+      } else {
+        for (const c of remoteData) {
+          upsertCompany(mapCompanyToCompanyFull(c) as StoredCompanyFull);
+        }
+      }
+      notifyCompanyChanged();
+    } catch {
+      // Offline-first: remote refresh is best-effort.
+    }
   }
 
   return {
@@ -350,6 +366,7 @@ function createCompanyStoreInternal() {
     closeConfirmDelete,
     deleteCompany,
     loadCompanies,
+    syncFromRemote,
     addCompany,
     updateCompanyInState,
     mapCompanyFullToCompany,

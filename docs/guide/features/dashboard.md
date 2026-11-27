@@ -1,30 +1,23 @@
 # Dashboard
 
-The Dashboard is the first page shown when the app opens. It displays **real data** from all features (no sample data), so the numbers always match what is stored.
+The Dashboard is the first screen after the app opens. It shows **real local data** (never sample data), so the numbers always match what is stored.
 
-## Stat Cards
+## Stat cards
 
-- **Total Projects** — projects + procurements combined.
-- **Active Projects** — items with status `Active`.
-- **Contractor Partners** — number of registered companies.
-- **Support Tickets** — maintenance ticket count.
+- **Pengadaan (Procurement)** — total procurement items.
+- **Mitra Kontraktor (Companies)** — number of registered companies.
 
-## Project Status Distribution
+## Contractor partners panel
 
-Shows the status breakdown (Active, Planning, Completed, Cancelled) of projects and procurements as progress bars.
+Lists the five most recently registered companies with their status. Select a row, or **View all**, to open the Company tab.
 
-## Quick Actions
+## Navigation
 
-Shortcuts to open the **Projects**, **Companies**, and **Tickets** pages.
-
-## Recent Projects & Active Tickets
-
-- **Recent Projects** — the 4 most recently updated items (projects + procurements); click to open details.
-- **Active Tickets** — latest tickets; click "Manage Tickets" to open the ticket page.
-
-> [!NOTE]
-> When there is no data yet, the cards show `0` and an empty message — that is expected, not an error.
+The Dashboard itself has no modal or wizard; every shortcut opens a normal tab in the workspace (Company, Procurement, Preferences, etc.), so tabs stay the single source of navigation.
 
 ## Layout
 
-The Dashboard follows the **Page Layout** preference (left/center/right/full) and its grids adapt to the content width automatically (responsive).
+The page follows the **Page Layout** preference (left / center / right / full) and its grid adapts to the available width.
+
+> [!NOTE]
+> With no data yet the cards show `0` and the panel shows an empty message. That is expected, not an error.

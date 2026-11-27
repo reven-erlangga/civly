@@ -1,7 +1,7 @@
 <script lang="ts">
     import { contextMenuState } from "../stores/context-menu.stores.svelte";
     import { fade } from "svelte/transition";
-    import { DynamicIcon } from "$lib/components/atoms";
+    import { DynamicIcon } from "$lib/components/atoms/dynamic-icon";
 </script>
 
 {#if contextMenuState.visible}

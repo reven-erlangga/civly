@@ -1,5 +1,4 @@
 <script lang="ts">
-    import * as XLSX from 'xlsx';
     import { Toolbar } from "$lib/components/molecules";
 import { Search } from "@lucide/svelte";
     import { Button, DynamicIcon } from "$lib/components/atoms";
@@ -29,13 +28,30 @@ import { Search } from "@lucide/svelte";
     let currentSelectionRange = $state<{ paraId: string; startOffset: number; endOffset: number; text: string } | null>(null);
 
     $effect(() => {
-        if (file.type === 'XLSX') {
-            excelActiveSheetIndex = 0; excelSearchQuery = "";
+        if (file.type !== 'XLSX') {
+            excelSheets = [];
+            return;
+        }
+
+        excelActiveSheetIndex = 0;
+        excelSearchQuery = "";
+        let cancelled = false;
+
+        void (async () => {
             try {
-                const workbook = file.content ? XLSX.read(file.content, { type: 'base64' }) : generateDefaultWorkbook();
+                // Lazy: the xlsx parser is only needed for spreadsheet previews.
+                const XLSX = await import('xlsx');
+                const workbook = file.content
+                    ? XLSX.read(file.content, { type: 'base64' })
+                    : await generateDefaultWorkbook();
+                if (cancelled) return;
                 excelSheets = workbook.SheetNames.map(name => ({ name, rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1 }) as any[][] }));
-            } catch { excelSheets = []; }
-        } else excelSheets = [];
+            } catch {
+                if (!cancelled) excelSheets = [];
+            }
+        })();
+
+        return () => { cancelled = true; };
     });
 
     const excelFilteredRows = $derived.by(() => {

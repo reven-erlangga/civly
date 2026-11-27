@@ -1,6 +1,5 @@
 import { uiState } from "$lib/stores/ui/ui.svelte";
-import { companiesState } from "$lib/stores/companies/companies.svelte";
-import { createProcurementFetchStore } from "../../../management/procurement/read/stores/procurement-fetch.stores";
+import { loadDashboardSummary } from "@shared/services/dashboard-summary.service";
 
 interface BootstrapTask {
     id: string;
@@ -25,7 +24,7 @@ const SAFETY_TIMEOUT_MS = 4000;
  * Minimal display floor so the splash never flashes by too fast when all the
  * real work resolves from cache/SQLite in a few milliseconds.
  */
-const MIN_DISPLAY_MS = 900;
+const MIN_DISPLAY_MS = 350;
 
 function canUseBackend(): boolean {
     if (typeof navigator === "undefined" || !navigator.onLine) return false;
@@ -44,16 +43,13 @@ function canUseBackend(): boolean {
 function buildBootstrapTasks(): BootstrapTask[] {
     const tasks: BootstrapTask[] = [
         {
-            id: "local-companies",
-            label: "Memuat data perusahaan lokal...",
-            weight: 30,
-            run: () => companiesState.load(),
-        },
-        {
-            id: "local-procurement",
-            label: "Memuat data pengadaan lokal...",
-            weight: 40,
-            run: () => createProcurementFetchStore().loadAll(),
+            id: "dashboard-summary",
+            label: "Memuat ringkasan data lokal...",
+            weight: 70,
+            // Counts + top companies only; no full-table load at startup.
+            run: async () => {
+                await loadDashboardSummary();
+            },
         },
     ];
 

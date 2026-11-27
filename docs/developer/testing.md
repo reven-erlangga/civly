@@ -61,7 +61,6 @@ Located inline in source files under `#[cfg(test)] mod tests { ... }`.
 - `pagination.rs` — Pagination params & response tests (4 tests)
 - `contact/censor.rs` — Email/phone censoring tests (6 tests)
 - `identifier/service.rs` — Identifier censoring tests (2 tests)
-- `ticket/service.rs` — Priority computation tests (comprehensive)
 
 ### Integration Tests (Database Required)
 
@@ -71,17 +70,13 @@ Located in `tests.rs` files next to feature modules. Require running PostgreSQL,
 
 | Module | File | Tests | Coverage |
 |--------|------|-------|----------|
-| Activation | `activation/tests.rs` | License lifecycle, REST API | Full CRUD + error paths |
-| Auth/Token | `auth/tests.rs` | JWT flow, refresh, edge cases | Token generation, rotation, expiration |
 | Banner | `banner/tests.rs` | CRUD, meta, showOnce, schedule | All service methods |
 | Procurement | `procurement/tests.rs` | Multi-tenant, documents, milestones, assets, activities | Full feature coverage |
 | Company | `company/service.rs` (inline) | Create, search, update, delete | E2E flow |
-| Ticket | `ticket/service.rs` (inline) | Create, update, delete | E2E flow |
 | Event | `event/tests.rs` | CRUD, find_all, empty_ids | Basic + edge cases |
 | Document | `document/tests.rs` | Create, find, multiple, XSS sanitization | Created + query |
-| Project | `project/service.rs` (inline) | CRUD, documents, pin, share, share token | Full feature |
 | StickyNote | `sticky_note/tests.rs` | CRUD, ownership, delete_all, idempotency | Ownership + edge cases |
-| Search | `search/service.rs` (inline) | Empty query, company search, ticket search | Search edge cases |
+| Search | `search/service.rs` (inline) | Empty query, company search, procurement search | Search edge cases |
 | Upload | `upload/tests.rs` | Asset CRUD, not found, compress_pdf | Basic asset operations |
 | Backup | `backup/tests.rs` | Create/restore/list, status enum | Backup lifecycle |
 | Contact/Censor | `contact/censor.rs` (inline) | All censoring patterns | Unit tests |
@@ -107,7 +102,7 @@ cargo test features::procurement::tests -- --nocapture
 ### Single Test Case
 
 ```bash
-cargo test test_license_lifecycle -- --nocapture
+cargo test features::procurement::tests -- --nocapture
 ```
 
 ### SQL Output

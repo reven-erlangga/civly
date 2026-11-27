@@ -30,6 +30,9 @@ import type {
   UpdateProcurementVariables,
 } from "../types/procurement.type";
 
+/** Rows per `save_procurements_sync` IPC call (one SQLite transaction each). */
+const SYNC_BATCH_SIZE = 100;
+
 function normalizeError(error: unknown, endpoint: string): Error {
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
@@ -195,9 +198,10 @@ export async function fetchProcurements(
     const surviving = remoteData.filter((p) => !deletedIds.has(p.id));
     pruneDeletedIds(remoteData.map((p) => p.id));
 
-    // Save to SQLite
-    for (const p of surviving) {
-      await invoke("save_procurement_sync", { procurement: p }).catch(() => {});
+    // Save to SQLite in one transaction per batch instead of one IPC/commit per row.
+    for (let i = 0; i < surviving.length; i += SYNC_BATCH_SIZE) {
+      const batch = surviving.slice(i, i + SYNC_BATCH_SIZE);
+      await invoke("save_procurements_sync", { procurements: batch }).catch(() => {});
     }
 
     // Reload merged from SQLite

@@ -1,26 +1,35 @@
-# Civly GraphQL API Overview
+# Civly Guide
 
-Welcome to the Civly GraphQL API documentation. The backend of Civly has been migrated to GraphQL to offer a unified, type-safe interface for managing todos, companies, procurement projects, tickets, documents, and system logging/metrics.
+Civly is an **offline-first desktop application** for managing companies, procurement, documents, and backups. Everything works locally; a server only adds online sync.
 
-## GraphQL Endpoint
+> The backend API reference lives under [Reference](/reference/). The desktop app does not require a running backend to be usable.
 
-* **URL:** `http://localhost:8080/graphql`
-* **Playground:** `http://localhost:8080/graphql` (GET)
-* **HTTP Method:** `POST` for queries and mutations.
+## What you can do
 
-### HTTP POST Request Format
+- **Dashboard** — procurement and company overview with quick links.
+- **Company** — company records with locations, contacts, and identifiers.
+- **Documents** — folder-based document area with PDF, image, Excel, and text preview, comments, and highlights.
+- **Procurement** — procurement lifecycle with documents, milestones, assets, and officers.
+- **Events** — calendar for events and reminders.
+- **Sticky Notes** — a local canvas for quick notes.
+- **Notifications** — in-app and native desktop notifications.
+- **Search & Quick Create** — global search and fast actions from anywhere.
+- **Trash** — restore or permanently delete removed items.
+- **Backup & Restore** — local snapshots managed from Preferences.
+- **Activity Logs & System Stats** — audit trail and local system metrics.
 
-```json
-{
-  "query": "query { todos { id title completed } }",
-  "variables": {}
-}
-```
+## Local-first & subscription
 
-## Running with Docker
+| Capability | Basic | Subscription |
+|---|---|---|
+| Every local feature (CRUD, documents, calendar, backup) | ✅ | ✅ |
+| Online sync | 🔒 | ✅ |
 
-```bash
-docker compose up --build -d
-```
-* **App URL:** `http://localhost:8080`
-* **Documentation URL:** `http://localhost:8001`
+The server URL is optional. The app never blocks on it.
+
+## Next steps
+
+- [Getting Started](/guide/getting-started)
+- [Feature guides](/guide/features/dashboard)
+- [Preferensi](/guide/features/preferences)
+- [Reference](/reference/)

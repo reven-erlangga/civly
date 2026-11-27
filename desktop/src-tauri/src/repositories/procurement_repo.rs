@@ -88,64 +88,138 @@ impl LocalDb {
                     client_name, officer_name, officer_title, officer_phone, officer_email,
                     is_store, created_at, updated_at FROM procurements ORDER BY created_at DESC"
         )?;
-        
-        let rows = stmt.query_map([], |row| {
-            let client_name: String = row.get(18)?;
-            let client = if !client_name.is_empty() {
-                Some(ClientInfo {
-                    id: "".to_string(),
-                    name: client_name,
-                })
-            } else {
-                None
-            };
-
-            let o_name: String = row.get(19)?;
-            let o_title: Option<String> = row.get(20)?;
-            let o_phone: Option<String> = row.get(21)?;
-            let o_email: Option<String> = row.get(22)?;
-            let officer = if !o_name.is_empty() {
-                Some(OfficerInfo {
-                    name: o_name,
-                    title: o_title,
-                    phone: o_phone.map(|val| ContactInfo { censored: val }),
-                    email: o_email.map(|val| ContactInfo { censored: val }),
-                })
-            } else {
-                None
-            };
-
-            Ok(Procurement {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                code: row.get(2)?,
-                description: row.get(3)?,
-                budget: row.get(4)?,
-                deadline: row.get(5)?,
-                notes: row.get(6)?,
-                status: row.get(7)?,
-                priority: row.get(8)?,
-                start_date: row.get(9)?,
-                category: row.get(10)?,
-                currency: row.get(11)?,
-                location: row.get(12)?,
-                progress: row.get(13)?,
-                service_provider: row.get(14)?,
-                client_id: row.get(15)?,
-                procurement_type_id: row.get(16)?,
-                procurement_form_id: row.get(17)?,
-                officer,
-                client,
-                created_at: row.get(24)?,
-                updated_at: row.get(25)?,
-            })
-        })?;
-
+        let rows = stmt.query_map([], procurement_from_row)?;
         let mut list = Vec::new();
         for row in rows {
             list.push(row?);
         }
         Ok(list)
+    }
+
+    pub fn list_procurements_page(
+        &self,
+        limit: i64,
+        offset: i64,
+        search: &str,
+        status: &str,
+    ) -> Result<Vec<Procurement>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, name, code, description, budget, deadline, notes, status, priority,
+                    start_date, category, currency, location, progress,
+                    service_provider, client_id, procurement_type_id, procurement_form_id,
+                    client_name, officer_name, officer_title, officer_phone, officer_email,
+                    is_store, created_at, updated_at FROM procurements
+             WHERE (?1 = '' OR name LIKE ?2 OR description LIKE ?2)
+               AND (?3 = '' OR status = ?3)
+             ORDER BY created_at DESC LIMIT ?4 OFFSET ?5",
+        )?;
+        let rows = stmt.query_map(
+            rusqlite::params![
+                search.trim(),
+                format!("%{}%", search.trim()),
+                status.trim(),
+                limit,
+                offset
+            ],
+            procurement_from_row,
+        )?;
+        let mut list = Vec::new();
+        for row in rows {
+            list.push(row?);
+        }
+        Ok(list)
+    }
+
+    pub fn count_procurements(
+        &self,
+        search: &str,
+        status: &str,
+    ) -> Result<i64, CommandError> {
+        let conn = self.conn.lock()?;
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM procurements
+             WHERE (?1 = '' OR name LIKE ?2 OR description LIKE ?2)
+               AND (?3 = '' OR status = ?3)",
+            rusqlite::params![
+                search.trim(),
+                format!("%{}%", search.trim()),
+                status.trim()
+            ],
+            |row| row.get(0),
+        )?;
+        Ok(count)
+    }
+
+    pub fn search_procurements(
+        &self,
+        query: &str,
+        limit: i64,
+    ) -> Result<Vec<crate::models::procurement::ProcurementSummary>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, name, code, status FROM procurements
+             WHERE name LIKE ?1 OR description LIKE ?1 OR service_provider LIKE ?1
+                OR officer_name LIKE ?1 OR client_name LIKE ?1
+             ORDER BY created_at DESC LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(
+            rusqlite::params![format!("%{}%", query.trim()), limit],
+            |row| {
+                Ok(crate::models::procurement::ProcurementSummary {
+                    id: row.get(0)?,
+                    name: row.get(1)?,
+                    code: row.get(2)?,
+                    status: row.get(3)?,
+                })
+            },
+        )?;
+        let mut list = Vec::new();
+        for row in rows {
+            list.push(row?);
+        }
+        Ok(list)
+    }
+
+    pub fn list_procurements_by_client(
+        &self,
+        company_id: &str,
+        limit: i64,
+    ) -> Result<Vec<crate::models::procurement::ProcurementSummary>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, name, code, status FROM procurements
+             WHERE client_id = ?1
+                OR client_name = (SELECT name FROM companies WHERE id = ?1)
+             ORDER BY created_at DESC LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(rusqlite::params![company_id, limit], |row| {
+            Ok(crate::models::procurement::ProcurementSummary {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                code: row.get(2)?,
+                status: row.get(3)?,
+            })
+        })?;
+        let mut list = Vec::new();
+        for row in rows {
+            list.push(row?);
+        }
+        Ok(list)
+    }
+
+    /// Global totals for the stat cards (independent of list filters).
+    pub fn procurement_stats(&self) -> Result<(i64, i64, i64), CommandError> {
+        let conn = self.conn.lock()?;
+        let (total, active, completed) = conn.query_row(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(CASE WHEN status = 'Active' THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END), 0)
+             FROM procurements",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?;
+        Ok((total, active, completed))
     }
 
     pub fn get_procurement(&self, id: &str) -> Result<Option<Procurement>, CommandError> {
@@ -281,19 +355,41 @@ impl LocalDb {
 
     pub fn save_procurement_sync(&self, p: &Procurement) -> Result<(), CommandError> {
         let conn = self.conn.lock()?;
-        
-        let client_name = p.client.as_ref().map(|c| c.name.as_str()).unwrap_or("");
-        let client_id = p
-            .client_id
-            .as_deref()
-            .or_else(|| p.client.as_ref().map(|c| c.id.as_str()))
-            .unwrap_or("");
-        let o_name = p.officer.as_ref().map(|o| o.name.as_str()).unwrap_or("");
-        let o_title = p.officer.as_ref().and_then(|o| o.title.as_deref()).unwrap_or("");
-        let o_phone = p.officer.as_ref().and_then(|o| o.phone.as_ref()).map(|c| c.censored.as_str()).unwrap_or("");
-        let o_email = p.officer.as_ref().and_then(|o| o.email.as_ref()).map(|c| c.censored.as_str()).unwrap_or("");
+        upsert_procurement_sync(&conn, p)
+    }
 
-        conn.execute(
+    /// Upsert many procurements in ONE transaction (remote sync path).
+    pub fn save_procurements_sync(&self, procurements: &[Procurement]) -> Result<(), CommandError> {
+        if procurements.is_empty() {
+            return Ok(());
+        }
+        let conn = self.conn.lock()?;
+        let tx = conn.unchecked_transaction()?;
+        for procurement in procurements {
+            upsert_procurement_sync(&tx, procurement)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+}
+
+/// Insert/replace one procurement row.
+fn upsert_procurement_sync(
+    conn: &rusqlite::Connection,
+    p: &Procurement,
+) -> Result<(), CommandError> {
+    let client_name = p.client.as_ref().map(|c| c.name.as_str()).unwrap_or("");
+    let client_id = p
+        .client_id
+        .as_deref()
+        .or_else(|| p.client.as_ref().map(|c| c.id.as_str()))
+        .unwrap_or("");
+    let o_name = p.officer.as_ref().map(|o| o.name.as_str()).unwrap_or("");
+    let o_title = p.officer.as_ref().and_then(|o| o.title.as_deref()).unwrap_or("");
+    let o_phone = p.officer.as_ref().and_then(|o| o.phone.as_ref()).map(|c| c.censored.as_str()).unwrap_or("");
+    let o_email = p.officer.as_ref().and_then(|o| o.email.as_ref()).map(|c| c.censored.as_str()).unwrap_or("");
+
+    conn.execute(
             "INSERT OR REPLACE INTO procurements (
                 id, name, code, description, budget, deadline, notes, status, priority,
                 start_date, category, currency, location, progress,
@@ -329,6 +425,57 @@ impl LocalDb {
                 p.updated_at,
             ],
         )?;
-        Ok(())
-    }
+    Ok(())
+}
+
+fn procurement_from_row(row: &rusqlite::Row) -> rusqlite::Result<Procurement> {
+    let client_name: String = row.get(18)?;
+    let client = if !client_name.is_empty() {
+        Some(ClientInfo {
+            id: "".to_string(),
+            name: client_name,
+        })
+    } else {
+        None
+    };
+
+    let o_name: String = row.get(19)?;
+    let o_title: Option<String> = row.get(20)?;
+    let o_phone: Option<String> = row.get(21)?;
+    let o_email: Option<String> = row.get(22)?;
+    let officer = if !o_name.is_empty() {
+        Some(OfficerInfo {
+            name: o_name,
+            title: o_title,
+            phone: o_phone.map(|val| ContactInfo { censored: val }),
+            email: o_email.map(|val| ContactInfo { censored: val }),
+        })
+    } else {
+        None
+    };
+
+    Ok(Procurement {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        code: row.get(2)?,
+        description: row.get(3)?,
+        budget: row.get(4)?,
+        deadline: row.get(5)?,
+        notes: row.get(6)?,
+        status: row.get(7)?,
+        priority: row.get(8)?,
+        start_date: row.get(9)?,
+        category: row.get(10)?,
+        currency: row.get(11)?,
+        location: row.get(12)?,
+        progress: row.get(13)?,
+        service_provider: row.get(14)?,
+        client_id: row.get(15)?,
+        procurement_type_id: row.get(16)?,
+        procurement_form_id: row.get(17)?,
+        officer,
+        client,
+        created_at: row.get(24)?,
+        updated_at: row.get(25)?,
+    })
 }

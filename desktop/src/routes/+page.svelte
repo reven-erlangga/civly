@@ -1,35 +1,32 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Building, ChevronRight } from "@lucide/svelte";
-    import { companiesState } from "$lib/stores/companies/companies.svelte";
     import { openPage } from "$lib/navigation/open-page";
     import type { PageId } from "$lib/navigation/pages.meta";
-    import { StatCard } from "$lib/components/molecules";
+    import { StatCard } from "$lib/components/molecules/stat-card";
     import { t } from "$lib/utils/i18n";
-    import { createProcurementFetchStore } from "../features/management/procurement/read/stores/procurement-fetch.stores";
-    import type { Procurement } from "../features/management/procurement/shared/types/procurement.type";
+    import {
+        loadDashboardSummary,
+        type DashboardSummary,
+    } from "@shared/services/dashboard-summary.service";
 
-    const procurementFetchStore = createProcurementFetchStore();
-    const procurementData = procurementFetchStore.data;
-
-    const procurements = $derived<Procurement[]>($procurementData ?? []);
-    const companies = $derived(companiesState.companies);
+    let summary = $state<DashboardSummary | null>(null);
 
     onMount(() => {
-        procurementFetchStore.loadAll().catch(() => {});
+        loadDashboardSummary()
+            .then((value) => (summary = value))
+            .catch(() => {});
     });
 
-    const totalProcurements = $derived(procurements.length);
-
-    const topCompanies = $derived(
-        companies.slice(0, 5),
-    );
+    const totalProcurements = $derived(summary?.procurementTotal ?? 0);
+    const companyCount = $derived(summary?.companyCount ?? 0);
+    const topCompanies = $derived(summary?.topCompanies ?? []);
 
     function navigateToTab(id: PageId) {
         openPage(id);
     }
 
-    const companyStatusClass = (s: string | undefined): string => {
+    const companyStatusClass = (s: string | null | undefined): string => {
         const k = (s || "").toLowerCase();
         if (k === "active") return "status-active";
         return "status-cancelled";
@@ -54,7 +51,7 @@
             />
             <StatCard
                 label={t('dashboard.contractorPartners')}
-                value={String(companies.length)}
+                value={String(companyCount)}
                 desc={t('dashboard.companiesDesc')}
                 size="lg"
                 color="#5e5ce6"

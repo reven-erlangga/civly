@@ -125,3 +125,20 @@ pub struct CompanyFull {
     pub locations: Vec<CompanyLocation>,
     pub contacts: Vec<Contact>,
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanyPage {
+    pub items: Vec<CompanyFull>,
+    pub total: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanySummary {
+    pub id: String,
+    pub name: String,
+    pub code: Option<String>,
+    pub status: Option<String>,
+    pub logo: Option<String>,
+}

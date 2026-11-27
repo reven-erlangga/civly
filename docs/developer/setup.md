@@ -89,7 +89,6 @@ pnpm tauri dev
 | `MONGO_URI` | `mongodb://localhost:27017` | ❌ | MongoDB connection string |
 | `MONGO_DATABASE` | `civly` | ❌ | MongoDB database name |
 | `JWT_SECRET` | `dev-jwt-secret-...` | ❌ | JWT signing secret (change in prod!) |
-| `CLIENT_MANAGEMENT_API_KEY` | `secret_client_key` | ❌ | API key for REST license management |
 | `IMAGEKIT_PUBLIC_KEY` | — | ❌ | ImageKit public key |
 | `IMAGEKIT_PRIVATE_KEY` | — | ❌ | ImageKit private key |
 | `IMAGEKIT_URL_ENDPOINT` | — | ❌ | ImageKit URL endpoint |
@@ -111,10 +110,10 @@ cargo test
 
 ```bash
 # Single test
-cargo test test_license_lifecycle -- --nocapture
+cargo test test_banner_lifecycle -- --nocapture
 
 # All tests in a module
-cargo test features::activation::tests
+cargo test features::procurement::tests
 
 # Tests matching pattern
 cargo test banner -- --nocapture

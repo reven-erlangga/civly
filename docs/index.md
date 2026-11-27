@@ -5,7 +5,7 @@ layout: home
 hero:
   name: "Civly"
   text: "Asset Management Platform"
-  tagline: "Desktop application for managing company assets, procurement, and maintenance tickets"
+  tagline: "Offline-first desktop app for companies, procurement, documents, and backup"
   actions:
     - theme: brand
       text: Architecture Overview
@@ -15,16 +15,18 @@ hero:
       link: /guide/getting-started
 
 features:
-  - title: Asset & Procurement Management
-    details: Complete lifecycle management for company assets, procurements, contracts, and vendor relationships with multi-tenant isolation
-  - title: Ticket & Maintenance
-    details: Issue tracking with priority clustering, status workflow, and attachment management
-  - title: License Activation
-    details: Device-bound license system with JWT authentication, token rotation, and online sync as the subscription benefit
+  - title: Company & Asset Management
+    details: Company records with locations, contacts, and identifiers, stored locally first and synced when a server is configured.
+  - title: Procurement & Documents
+    details: Procurement lifecycle with documents, milestones, assets, and officers, plus drag-and-drop upload and document preview.
+  - title: Document Workspace
+    details: Folder-based document area with PDF, image, Excel, and text preview, comments, highlights, and per-file locking.
+  - title: Offline-First Sync
+    details: Every feature works locally. Online sync is the only subscription benefit; the app never blocks on a server.
   - title: Backup & Restore
-    details: Automated database backup and restore with downloadable dump files
-  - title: Offline-First Desktop
-    details: Built with Tauri + Svelte 5, designed for desktop use with local-first data sync
+    details: Local snapshots you can trigger and restore from Preferences, with no backend required.
+  - title: Desktop-Native
+    details: Built with Tauri 2 + Svelte 5 + TailwindCSS 4, with auto-update, native menus, and deep links.
 ---
 
 ## Tech Stack

@@ -101,13 +101,23 @@ pub fn run() {
                 let _ = std::fs::create_dir_all(app_dir.join("attachments"));
             }
 
-            // Pre-warm caches in background
-            let state = app.state::<AppState>();
-            let svc = state.system_info.clone();
-            std::thread::spawn(move || {
-                svc.get_computer_details();
-                svc.get_device_fingerprint();
-            });
+            // Pre-warm the fingerprint only (used by device headers on the
+            // first sync). Computer details are deferred until the user opens
+            // the "My Computer" panel: on Windows the probe shells out to
+            // PowerShell and costs ~1-2 s, which must not compete with startup.
+            // The fingerprint is persisted, so later launches do no probe.
+            {
+                let state = app.state::<AppState>();
+                let db = state.db.clone();
+                let svc = state.system_info.clone();
+                std::thread::spawn(move || {
+                    let cached = db.get_preference("device_fingerprint").ok().flatten();
+                    if cached.as_deref().unwrap_or("").is_empty() {
+                        let fp = svc.get_device_fingerprint().to_string();
+                        let _ = db.set_preference("device_fingerprint", &fp);
+                    }
+                });
+            }
 
             #[cfg(any(windows, target_os = "linux"))]
             {
@@ -128,6 +138,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::system::greet,
+            commands::system::get_computer_summary,
             commands::system::get_computer_details,
             commands::system::get_device_fingerprint,
             commands::system::queue_offline_data,
@@ -140,21 +151,28 @@ pub fn run() {
             commands::company::pop_sync_queue,
             commands::company::create_company,
             commands::company::list_companies,
+            commands::company::list_companies_page,
             commands::company::get_company,
             commands::company::update_company,
             commands::company::delete_company,
             commands::company::mark_company_stored,
             commands::company::save_company_sync,
+            commands::company::save_companies_sync,
             commands::preference::set_preference,
             commands::preference::get_preference,
             commands::preference::get_all_preferences,
             commands::procurement::create_procurement,
             commands::procurement::list_procurements,
+            commands::procurement::list_procurements_page,
+            commands::procurement::list_procurements_by_client,
+            commands::dashboard::dashboard_summary,
+            commands::local_search::local_search,
             commands::procurement::get_procurement,
             commands::procurement::update_procurement,
             commands::procurement::delete_procurement,
             commands::procurement::mark_procurement_stored,
             commands::procurement::save_procurement_sync,
+            commands::procurement::save_procurements_sync,
             commands::sync::add_sync_history,
             commands::sync::list_sync_history,
             commands::sync::mark_sync_synced,

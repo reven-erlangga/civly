@@ -1,276 +1,41 @@
 # Procurement API Reference
 
-# Procurement Feature Types
+Procurement is exposed by the `procurement` feature module. The generated schema
+(including every field and input type) is always available in the GraphQL
+playground at `http://localhost:8080/graphql`.
 
-## Objects
+## Object model
 
-### Project
-```graphql
-type Project {
-  id: UUID!
-  companyId: UUID!
-  name: String!
-  description: String
-  serviceProvider: String
-  budget: Float!
-  procurementOfficer: String
-  procurementEmail: String
-  procurementPhone: String
-  contractDeadline: Date
-  status: String!
-  createdAt: DateTime
-  updatedAt: DateTime
-}
-```
+| Type | Description |
+|---|---|
+| `Procurement` | Main procurement record |
+| `ProcurementDocument` | Attached document metadata |
+| `ProcurementMilestone` | Task / milestone on a procurement |
+| `ProcurementAsset` | Asset item belonging to a procurement |
+| `Officer` | Procurement officer contact |
+| `Client` / `ClientType` | Client record and its classification |
+| `ProcurementType` / `ProcurementForm` | Procurement category and form configuration |
+| `Material` | Material line used by form inputs |
+| `MLPWeights` | Scoring weights used by the procurement form |
 
-### ProjectItem
-```graphql
-type ProjectItem {
-  id: UUID!
-  projectId: UUID!
-  itemName: String!
-  specification: String
-  quantity: Int!
-  unit: String!
-  unitPrice: Float!
-  subtotal: Float!
-  createdAt: DateTime
-  updatedAt: DateTime
-}
-```
+## Queries
 
-### ProjectDocument
-```graphql
-type ProjectDocument {
-  id: UUID!
-  projectId: UUID!
-  documentName: String!
-  documentType: String!
-  fileName: String!
-  filePath: String!
-  fileSize: Int!
-  mimeType: String!
-  uploadedBy: String!
-  uploadedAt: DateTime
-  createdAt: DateTime
-  updatedAt: DateTime
-}
-```
+- `client_types`, `clients`
+- `procurement_types`, `procurement_forms`
+- `procurements`, `procurement_detail`
+- `officers`, `officer_detail`
+- `procurement_documents`, `procurement_milestones`, `procurement_assets`
+- `procurement_activities`
 
-### ProjectMilestone
-```graphql
-type ProjectMilestone {
-  id: UUID!
-  projectId: UUID!
-  name: String!
-  description: String
-  targetDate: Date!
-  actualDate: Date
-  progress: Int!
-  status: String!
-  createdAt: DateTime
-  updatedAt: DateTime
-}
-```
+## Mutations
 
-### ProjectEvent
-```graphql
-type ProjectEvent {
-  id: UUID!
-  projectId: UUID!
-  eventId: UUID
-  eventType: String!
-  title: String!
-  description: String
-  actorName: String!
-  actorRole: String!
-  metadata: JSON
-  eventDate: DateTime
-  createdAt: DateTime
-}
-```
+- `create_client_type`, `create_client`
+- `create_procurement_type`, `create_procurement_form`
+- `create_officer`
+- `create_procurement`, `update_procurement`, `delete_procurement`
+- `add_procurement_document`, `delete_procurement_document`
+- `add_procurement_milestone`, `update_procurement_milestone`, `delete_procurement_milestone`
+- `add_procurement_asset`, `update_procurement_asset`, `delete_procurement_asset`
 
-## Inputs
-
-### CreateProject
-```graphql
-input CreateProject {
-  companyId: UUID!
-  name: String!
-  description: String
-  serviceProvider: String
-  budget: Float!
-  procurementOfficer: String
-  procurementEmail: String
-  procurementPhone: String
-  contractDeadline: Date
-  status: String
-}
-```
-
-### CreateProjectItem
-```graphql
-input CreateProjectItem {
-  itemName: String!
-  specification: String
-  quantity: Int!
-  unit: String!
-  unitPrice: Float!
-}
-```
-
-### CreateProjectDocument
-```graphql
-input CreateProjectDocument {
-  documentName: String!
-  documentType: String!
-  fileName: String!
-  filePath: String!
-  fileSize: Int!
-  mimeType: String!
-  uploadedBy: String!
-}
-```
-
-### CreateProjectMilestone
-```graphql
-input CreateProjectMilestone {
-  name: String!
-  description: String
-  targetDate: Date!
-  actualDate: Date
-  progress: Int!
-  status: String!
-}
-```
-
-### CreateProjectEvent
-```graphql
-input CreateProjectEvent {
-  eventType: String!
-  title: String!
-  description: String
-  actorName: String!
-  actorRole: String!
-  metadata: JSON
-}
-```
-
-
-# Procurement Feature Queries
-
-## `projects`
-Lists all procurement projects sorted by creation date.
-
-### Request
-```graphql
-query GetProjects {
-  projects {
-    id
-    name
-    budget
-    status
-  }
-}
-```
-
----
-
-## `projectDetail`
-Fetches a single project's complete profile details.
-
-### Request
-```graphql
-query GetProject($id: UUID!) {
-  projectDetail(id: $id) {
-    id
-    name
-    budget
-    description
-    procurementOfficer
-  }
-}
-```
-
----
-
-## `projectItems`, `projectDocuments`, `projectMilestones`, `projectEvents`
-Fetches lists of sub-entities connected to a specific project.
-
-### Request
-```graphql
-query GetProjectDetails($id: UUID!) {
-  projectItems(projectId: $id) {
-    itemName
-    quantity
-    subtotal
-  }
-  projectMilestones(projectId: $id) {
-    name
-    progress
-    status
-  }
-}
-```
-
-
-# Procurement Feature Mutations
-
-## `createProject`
-Creates a new project.
-
-### Request
-```graphql
-mutation NewProject($input: CreateProject!) {
-  createProject(projectData: $input) {
-    id
-    name
-  }
-}
-```
-
-### Variables
-```json
-{
-  "input": {
-    "companyId": "e963eeab-9378-4395-88fb-97594957e8be",
-    "name": "Phase 2 HQ Build",
-    "budget": 250000.0,
-    "procurementOfficer": "Alice Smith"
-  }
-}
-```
-
----
-
-## `updateProject`
-Updates project properties.
-
-### Request
-```graphql
-mutation EditProject($id: UUID!, $input: CreateProject!) {
-  updateProject(id: $id, projectData: $input) {
-    id
-    name
-    status
-  }
-}
-```
-
----
-
-## `createProjectItem`, `createProjectDocument`, `createProjectMilestone`, `createProjectEvent`
-Creates sub-records associated with a project.
-
-### Request
-```graphql
-mutation NewMilestone($projectId: UUID!, $data: CreateProjectMilestone!) {
-  createProjectMilestone(projectId: $projectId, milestoneData: $data) {
-    id
-    name
-    status
-  }
-}
-```
-
-
+> Field-level schemas and filter/pagination arguments are visible in the
+> playground; this page only tracks the public surface.

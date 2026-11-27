@@ -1,30 +1,23 @@
 # Dashboard
 
-Dashboard adalah halaman pertama yang tampil saat aplikasi dibuka. Dashboard menampilkan **data nyata** dari seluruh fitur (bukan data contoh), sehingga angka yang terlihat selalu sesuai dengan data tersimpan.
+Dashboard adalah layar pertama setelah aplikasi dibuka. Dashboard menampilkan **data lokal nyata** (bukan data contoh), sehingga angka yang terlihat selalu sesuai dengan data tersimpan.
 
-## Kartu Statistik
+## Kartu statistik
 
-- **Total Proyek** — jumlah proyek (fitur *Projects*) + pengadaan (fitur *Procurement*).
-- **Proyek Aktif** — proyek/pengadaan berstatus `Active`.
+- **Pengadaan** — jumlah item pengadaan.
 - **Mitra Kontraktor** — jumlah perusahaan terdaftar.
-- **Tiket Dukungan** — jumlah tiket maintenance.
 
-## Distribusi Status Proyek
+## Panel mitra kontraktor
 
-Menampilkan komposisi status (Aktif, Perencanaan, Selesai, Dibatalkan) dari gabungan proyek & pengadaan dalam bentuk bilah progres.
+Menampilkan lima perusahaan terbaru beserta statusnya. Pilih salah satu baris, atau **Lihat semua**, untuk membuka tab Perusahaan.
 
-## Tindakan Cepat
+## Navigasi
 
-Tombol pintasan untuk membuka halaman **Proyek**, **Perusahaan**, dan **Tiket**.
+Dashboard tidak membuka modal atau wizard sendiri; setiap pintasan membuka tab biasa di workspace (Perusahaan, Pengadaan, Preferensi, dan seterusnya), sehingga tab tetap menjadi satu-satunya sumber navigasi.
 
-## Proyek Terbaru & Tiket Aktif
+## Tata letak
 
-- **Proyek Terbaru** — 4 item terbaru (proyek + pengadaan) diurutkan berdasarkan tanggal pembaruan; klik untuk membuka detailnya.
-- **Tiket Aktif** — daftar tiket terbaru; klik "Kelola Tiket" untuk membuka halaman tiket.
+Halaman mengikuti preferensi **Page Layout** (kiri / tengah / kanan / penuh) dan grid-nya menyesuaikan lebar yang tersedia.
 
 > [!NOTE]
-> Jika belum ada data, dashboard menampilkan angka `0` dan pesan kosong — ini menandakan data memang belum ada, bukan kegagalan aplikasi.
-
-## Tata Letak
-
-Dashboard mengikuti preferensi **Page Layout** (kiri/tengah/kanan/penuh) yang diatur di *Preferensi*, dan grid kartu menyesuaikan lebar konten secara otomatis (responsif).
+> Jika belum ada data, kartu menampilkan `0` dan panel menampilkan pesan kosong. Itu normal, bukan kegagalan aplikasi.

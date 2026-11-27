@@ -1,7 +1,8 @@
 <script lang="ts">
     import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import { openPage } from "$lib/navigation/open-page";
-    import { Button, LanguageSelector } from "$lib/components/atoms";
+    import { Button } from "$lib/components/atoms/button";
+    import { LanguageSelector } from "$lib/components/atoms/language-selector";
     import { themeState } from "../../../features/core/theme/stores/theme.svelte";
     import ThemeTogglePage from "../../../features/core/theme/Index.svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";

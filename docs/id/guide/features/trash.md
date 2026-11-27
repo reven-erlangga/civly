@@ -22,7 +22,7 @@ flowchart LR
 
 | Entitas | Sumber | Pulihkan | Hapus permanen |
 |---------|--------|----------|----------------|
-| Procurement (termasuk proyek) | tabel `procurements` | ✅ | ✅ |
+| Procurement | tabel `procurements` | ✅ | ✅ |
 | Banner | tabel `banners` | ✅ | ✅ |
 
 > Hanya entitas yang mendukung soft-delete (`deleted_at`) yang muncul di Trash. Tipe entitas lain dihapus permanen di sumbernya dan tidak muncul di sini.

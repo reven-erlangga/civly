@@ -6,8 +6,9 @@
     import { createCompanyStore } from "../stores/company.stores";
     import { loadCompanyLocal, syncCompanyRemote, saveCompanyLogo } from "../stores/company-detail.stores";
     import { openPage } from "$lib/navigation/open-page";
+    import { invoke } from "@tauri-apps/api/core";
     import type { Company } from "../../shared/types/company.type";
-    import { createProcurementFetchStore } from "../../../procurement/read/stores/procurement-fetch.stores";
+    import type { ProcurementSummary } from "../../../procurement/shared/types/procurement.type";
 
     let { tab }: { tab: { path: string } } = $props();
 
@@ -25,16 +26,31 @@
     let logoInput = $state<HTMLInputElement>();
     let uploadingLogo = $state(false);
 
-    const procurementStore = createProcurementFetchStore();
-    const procurementData = procurementStore.data;
-    const linkedProcurements = $derived(
-        companyId
-            ? ($procurementData as any[] ?? []).filter((p: any) => p.companyId === companyId)
-            : [],
-    );
+    let linkedProcurements = $state<ProcurementSummary[]>([]);
 
+    // Only this company's procurements cross the IPC boundary.
     $effect(() => {
-        procurementStore.loadAll().catch(() => {});
+        const id = companyId;
+        if (!id) {
+            linkedProcurements = [];
+            return;
+        }
+
+        let cancelled = false;
+        invoke<ProcurementSummary[]>("list_procurements_by_client", {
+            companyId: id,
+            limit: 20,
+        })
+            .then((rows) => {
+                if (!cancelled) linkedProcurements = rows ?? [];
+            })
+            .catch(() => {
+                if (!cancelled) linkedProcurements = [];
+            });
+
+        return () => {
+            cancelled = true;
+        };
     });
 
     $effect(() => {

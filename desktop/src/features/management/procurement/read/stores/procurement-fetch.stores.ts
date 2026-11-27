@@ -12,6 +12,9 @@ import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
 
+/** Rows per `save_procurements_sync` IPC call (one SQLite transaction each). */
+const SYNC_BATCH_SIZE = 100;
+
 const initialState: ProcurementListState = {
   data: [],
   selected: null,
@@ -75,9 +78,10 @@ function createProcurementFetchStoreInternal() {
         const serverUrl = resolveServerUrl();
         const remoteData = await fetchProcurements(serverUrl);
         
-        // Save to SQLite
-        for (const p of remoteData) {
-          await invoke("save_procurement_sync", { procurement: p });
+        // Save to SQLite in one transaction per batch, not per row.
+        for (let i = 0; i < remoteData.length; i += SYNC_BATCH_SIZE) {
+          const batch = remoteData.slice(i, i + SYNC_BATCH_SIZE);
+          await invoke("save_procurements_sync", { procurements: batch });
         }
 
         // Reload from SQLite to update state
@@ -158,8 +162,15 @@ function createProcurementFetchStoreInternal() {
     }
   }
 
+  function notifyProcurementChanged() {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("civly:procurement-changed"));
+    }
+  }
+
   function addToList(procurement: Procurement) {
     state.update((s) => ({ ...s, data: [procurement, ...s.data] }));
+    notifyProcurementChanged();
   }
 
   function updateInList(procurement: Procurement) {
@@ -167,6 +178,7 @@ function createProcurementFetchStoreInternal() {
       ...s,
       data: s.data.map((p) => (p.id === procurement.id ? procurement : p)),
     }));
+    notifyProcurementChanged();
   }
 
   function removeFromList(id: string) {
@@ -175,6 +187,7 @@ function createProcurementFetchStoreInternal() {
       data: s.data.filter((p) => p.id !== id),
       selected: s.selected?.id === id ? null : s.selected,
     }));
+    notifyProcurementChanged();
   }
 
   function setSelected(procurement: Procurement | null) {

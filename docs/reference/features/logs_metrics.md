@@ -81,6 +81,6 @@ query Deletes {
 
 # Logs & Metrics Features Mutations
 
-No direct mutations are defined for system logs or metrics. Audit logs are automatically populated by other mutations (e.g. `createTodo`, `createCompany`).
+No direct mutations are defined for system logs or metrics. Audit logs are automatically populated by other mutations (e.g. `createCompany`, `createProcurement`).
 
 

@@ -6,11 +6,11 @@ The Notifications module provides customizable notification preferences, in-app 
 
 - **In-App Notification Center**: Collapsible right panel listing all unread and historical notifications.
 - **Native Desktop Notifications**: Integrates with macOS and Windows notification systems via Tauri's notification plugin.
-- **Configurable Notification Rules**:
-  - `Task Reminder`: Trigger automated reminders before task/milestone deadlines (5 min, 15 min, 1 hour, 1 day, etc.).
-  - `Sync Status`: Alerts on background synchronization errors or completions.
-  - `License & Security`: Notices about license renewal or device verification events.
-- **Sound & Quiet Hours**: Support for audible cues and silent operation periods.
+- **Configurable Notification Rules** (stored locally):
+  - `Task Reminder`: trigger automated reminders before a task is due (configurable lead time).
+  - `System Alerts`: sync, backup, and system events.
+  - `General`: general app notifications.
+- **Per-rule desktop toggle**: each rule can enable/disable native desktop notifications independently.
 
 ## Managing Notification Rules
 

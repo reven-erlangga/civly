@@ -11,7 +11,7 @@
 | **Cache** | Redis 8 | Caching, idempotency keys, session data |
 | **Document Store** | MongoDB 8 | Document metadata & extracted text |
 | **Image Hosting** | ImageKit | File upload CDN |
-| **Auth** | JWT (jsonwebtoken) + device fingerprint | License-based authentication |
+| **Auth** | JWT (jsonwebtoken) + refresh token + device fingerprint | Stateless auth; no license/activation in the backend |
 | **Desktop** | Tauri 2 + Svelte 5 | Desktop application |
 | **Frontend** | SvelteKit + TailwindCSS 4 | Web UI |
 | **Testing** | cargo-tarpaulin | Code coverage |
@@ -71,42 +71,32 @@ civly/
 
 ## Authentication & Authorization Flow
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                         Auth Chain                                │
-│                                                                   │
-│ 1. Admin creates license key  ──▶  POST /api/activation/license  │
-│    (requires X-Api-Key header)                                    │
-│                                                                   │
-│ 2. User activates license     ──▶  tokenLicense(code, fp)        │
-│    (binds device fingerprint, returns JWT + refresh token)        │
-│                                                                   │
-│ 3. Authenticated requests     ──▶  Authorization: Bearer <JWT>   │
-│    + X-PC-Fingerprint header    ──▶  TokenGuard validates both    │
-│                                                                   │
-│ 4. Token refresh              ──▶  refreshLicenseToken(refresh)  │
-│    (token rotation: old consumed, new issued)                     │
-│                                                                   │
-│ 5. Online sync               ──▶  Tier check in `sync_online`   │
-│    (Sync = Subscription)     ──▶  Subscription = active license │
-└──────────────────────────────────────────────────────────────────┘
-```
+- **Access token:** JWT signed by the backend, sent as
+  `Authorization: Bearer <JWT>`.
+- **Refresh token:** stored hashed in the database and rotated on refresh.
+- **Device fingerprint:** `X-Machine-UUID`, `X-Motherboard-UUID`, `X-CPU-ID`,
+  `X-System-UUID`, `X-Disk-Serial`, `X-MAC-Address` are sent per request and used
+  to scope per-device features (sticky notes, banner views). They are **not**
+  tied to auth or licensing.
+- **No license/activation concept in the backend.** Tier gating (`basic` vs
+  subscription) lives in the desktop client, and online sync is the only gated
+  capability.
 
-## Offline-First & License Gating
+## Offline-First & Tier Gating
 
 **Prinsip inti:** aplikasi desktop **selalu bisa dipakai tanpa internet dan tanpa aktivasi**. Semua fitur (CRUD lokal, dokumen, event/kalender, backup) berjalan penuh secara lokal; hanya **sinkronisasi online** yang membutuhkan Subscription. Server URL bersifat **opsional** — tidak pernah memblokir penggunaan aplikasi.
 
-### Tanpa Aktivasi (Basic / Unlicensed)
+### Basic (belum berlangganan)
 | Fitur | Status |
 |---|---|
-| Company / Project / Procurement CRUD | ✅ Local only |
+| Company / Procurement CRUD | ✅ Local only |
 | Documents, Events, Sticky Notes | ✅ Local only |
 | Backup & Restore | ✅ Local only |
 | Online sync | 🔒 Blokir |
 
 ### Konfigurasi Server (Opsional, Non-Blocking)
 - Server URL **tidak wajib diisi** saat pertama kali aplikasi dibuka.
-- Aplikasi tetap dapat digunakan **offline** tanpa URL server; fitur online (sync, aktivasi, backup) otomatis tidak aktif.
+- Aplikasi tetap dapat digunakan **offline** tanpa URL server; fitur online (sinkronisasi) otomatis tidak aktif.
 - Pengguna dapat mengatur / mengubah URL server kapan saja melalui **Settings → Preferences**.
 - Modal konfigurasi server, jika muncul, dapat **dilewati** (tombol "Gunakan Offline").
 
@@ -122,27 +112,23 @@ flowchart LR
 ```
 
 
-## Feature Modules (18)
+## Feature Modules
 
 | Module | Queries | Mutations | Auth |
 |--------|---------|-----------|------|
 | **Company** | `companies`, `company`, `companies_search` | `create_company`, `update_company`, `delete_company` | TokenGuard |
 | **Banner** | `banners`, `banner`, `active_banners` | `create_banner`, `update_banner`, `delete_banner`, `toggle_banner_active`, `mark_banner_viewed` | Mixed |
-| **Ticket** | `list_tickets`, `ticket` | `create_ticket`, `update_ticket`, `delete_ticket`, `sync_ticket_attachments` | TokenGuard |
 | **Event** | `events`, `events_by_ids` | `create_event` | TokenGuard |
 | **Procurement** | `procurements`, `procurement_detail`, `officers`, `clients`, etc. | Full CRUD for procurements, documents, milestones, assets | TokenGuard |
 | **Document** | `documents_by_ids` | `create_document` | TokenGuard |
-| **Project** | `projects`, `project`, `project_documents`, `shared_project_document` | Full CRUD | TokenGuard |
 | **Activity** | `activities`, `activities_by_procurement`, `all_activities` | (logged automatically) | TokenGuard |
 | **Search** | `smart_search` | — | TokenGuard |
 | **StickyNote** | `list_all_sticky_notes`, `list_sticky_notes` | CRUD | Mixed |
 | **Upload** | `upload_auth` | `compress_pdf`, `upload_file` | TokenGuard (upload only) |
 | **Backup** | `backups` | `trigger_backup`, `restore_backup` | TokenGuard |
-| **Activation** | `license_keys`, `license_detail` | `generate_license_key`, `revoke_license_key`, `unbind_license_key`, `activate_license`, `heartbeat_license` | Mixed |
-| **Auth/Token** | — | `token_license`, `refresh_license_token` | Public |
-| **Sync** | — | `sync_online` | TokenGuard |
 | **Logs** | `logs` | — | Public |
 | **Metrics** | `metrics` | — | Public |
+| **Updater** | release lookup | `create_release` | Mixed |
 
 ## Database Schema Overview
 
@@ -150,9 +136,9 @@ flowchart LR
 
 **Procurement:** `procurements`, `procurement_documents`, `procurement_milestones`, `procurement_assets`, `clients`, `client_types`, `procurement_types`, `procurement_forms`
 
-**Support:** `tickets`, `ticket_number_seq`, `events`, `banners`, `banner_views`, `sticky_notes`, `activities`
+**Support:** `events`, `banners`, `banner_views`, `sticky_notes`, `activities`
 
-**Auth:** `license_keys`, `refresh_tokens`, `admin_users`
+**Auth:** `refresh_tokens`
 
 **Documents:** `documents` (with text extraction + MongoDB vector storage)
 

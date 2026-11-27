@@ -1,6 +1,6 @@
 use std::sync::{Arc, OnceLock};
 
-use crate::models::system::ComputerDetails;
+use crate::models::system::{ComputerDetails, ComputerSummary};
 
 pub mod windows;
 pub mod macos;
@@ -10,6 +10,9 @@ pub mod linux;
 pub struct SystemInfoService {
     details: Arc<OnceLock<ComputerDetails>>,
     fingerprint: Arc<OnceLock<String>>,
+    /// Cached platform probe. Both details and fingerprint need it, and the
+    /// probe shells out to PowerShell on Windows, so it must run at most once.
+    windows_info: Arc<OnceLock<Option<crate::models::system::WindowsSystemInfo>>>,
 }
 
 impl SystemInfoService {
@@ -17,20 +20,24 @@ impl SystemInfoService {
         Self {
             details: Arc::new(OnceLock::new()),
             fingerprint: Arc::new(OnceLock::new()),
+            windows_info: Arc::new(OnceLock::new()),
         }
     }
 
-    pub fn get_computer_details(&self) -> &ComputerDetails {
-        self.details
-            .get_or_init(|| self.collect_computer_details())
+    /// Cheap summary (env vars + core count). No OS shell calls, so this is
+    /// safe to call at startup (sidebar footer, dashboard, etc.).
+    pub fn get_computer_summary(&self) -> ComputerSummary {
+        let (computer_name, username, os, arch, cores) = Self::basic_info();
+        ComputerSummary {
+            computer_name,
+            username,
+            os,
+            arch,
+            cores,
+        }
     }
 
-    pub fn get_device_fingerprint(&self) -> &str {
-        self.fingerprint
-            .get_or_init(|| self.collect_fingerprint())
-    }
-
-    fn collect_computer_details(&self) -> ComputerDetails {
+    fn basic_info() -> (String, String, String, String, usize) {
         let computer_name = if cfg!(target_os = "linux") {
             linux::get_linux_hostname()
         } else if cfg!(target_os = "macos") {
@@ -53,25 +60,54 @@ impl SystemInfoService {
         };
 
         let arch = std::env::consts::ARCH.to_string();
-        let cores =
-            std::thread::available_parallelism()
-                .map(|n| n.get())
-                .unwrap_or(1);
+        let cores = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1);
+
+        (computer_name, username, os, arch, cores)
+    }
+
+    fn windows_info(&self) -> &Option<crate::models::system::WindowsSystemInfo> {
+        self.windows_info
+            .get_or_init(windows::get_windows_system_info)
+    }
+
+    pub fn get_computer_details(&self) -> &ComputerDetails {
+        self.details
+            .get_or_init(|| self.collect_computer_details())
+    }
+
+    pub fn get_device_fingerprint(&self) -> &str {
+        self.fingerprint
+            .get_or_init(|| self.collect_fingerprint())
+    }
+
+    fn collect_computer_details(&self) -> ComputerDetails {
+        let (computer_name, username, os, arch, cores) = Self::basic_info();
 
         let (cpu_model, ram_gb, device_type, serial_number, os_detail, wallpaper) =
             if cfg!(target_os = "windows") {
-                if let Some(info) = windows::get_windows_system_info() {
+                if let Some(info) = self.windows_info().as_ref() {
                     let wp = info
                         .wallpaper_path
                         .as_deref()
                         .and_then(windows::get_wallpaper_base64);
                     (
                         info.cpu_model
+                            .clone()
                             .unwrap_or_else(|| "Unknown Processor".to_string()),
-                        info.ram_gb.unwrap_or_else(|| "Unknown RAM".to_string()),
-                        info.device_type.unwrap_or_else(|| "desktop".to_string()),
-                        info.serial_number.unwrap_or_else(|| "Unknown".to_string()),
-                        info.os_detail.unwrap_or_else(|| "Unknown OS".to_string()),
+                        info.ram_gb
+                            .clone()
+                            .unwrap_or_else(|| "Unknown RAM".to_string()),
+                        info.device_type
+                            .clone()
+                            .unwrap_or_else(|| "desktop".to_string()),
+                        info.serial_number
+                            .clone()
+                            .unwrap_or_else(|| "Unknown".to_string()),
+                        info.os_detail
+                            .clone()
+                            .unwrap_or_else(|| "Unknown OS".to_string()),
                         wp,
                     )
                 } else {
@@ -100,12 +136,12 @@ impl SystemInfoService {
 
     fn collect_fingerprint(&self) -> String {
         if cfg!(target_os = "windows") {
-            if let Some(info) = windows::get_windows_system_info() {
+            if let Some(info) = self.windows_info().as_ref() {
                 return format!(
                     "{}:{}:{}",
-                    info.machine_uuid.unwrap_or_default(),
-                    info.motherboard_serial.unwrap_or_default(),
-                    info.cpu_id.unwrap_or_default()
+                    info.machine_uuid.clone().unwrap_or_default(),
+                    info.motherboard_serial.clone().unwrap_or_default(),
+                    info.cpu_id.clone().unwrap_or_default()
                 );
             }
         } else if cfg!(target_os = "linux") {

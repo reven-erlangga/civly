@@ -1,7 +1,9 @@
 use tauri::State;
 
 use crate::error::CommandError;
-use crate::models::company::{CompanyFull, CreateCompanyPayload, UpdateCompanyPayload};
+use crate::models::company::{
+    CompanyFull, CompanyPage, CreateCompanyPayload, UpdateCompanyPayload,
+};
 use crate::models::sync::SyncItem;
 use crate::state::app_state::AppState;
 
@@ -18,6 +20,18 @@ pub fn list_companies(
     state: State<'_, AppState>,
 ) -> Result<Vec<CompanyFull>, CommandError> {
     state.company_service.list()
+}
+
+#[tauri::command]
+pub fn list_companies_page(
+    state: State<'_, AppState>,
+    limit: Option<u32>,
+    offset: Option<u32>,
+    search: Option<String>,
+) -> Result<CompanyPage, CommandError> {
+    state
+        .company_service
+        .list_page(limit.unwrap_or(50).min(200), offset.unwrap_or(0), search)
 }
 
 #[tauri::command]
@@ -59,6 +73,15 @@ pub fn save_company_sync(
     company: CompanyFull,
 ) -> Result<(), CommandError> {
     state.company_service.save_sync(company)
+}
+
+/// Batch variant: one IPC call and one transaction for a whole remote page.
+#[tauri::command]
+pub fn save_companies_sync(
+    state: State<'_, AppState>,
+    companies: Vec<CompanyFull>,
+) -> Result<(), CommandError> {
+    state.db.save_companies_sync(&companies)
 }
 
 #[tauri::command]

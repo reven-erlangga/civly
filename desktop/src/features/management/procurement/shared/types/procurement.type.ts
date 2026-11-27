@@ -1,5 +1,12 @@
 import type { FormStatus } from "@shared/type/response.type";
 
+export interface ProcurementSummary {
+  id: string;
+  name: string;
+  code: string;
+  status: string;
+}
+
 export interface Contact {
   id: string;
   censored: string;

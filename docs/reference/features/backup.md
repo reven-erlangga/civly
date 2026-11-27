@@ -79,8 +79,6 @@ Internal struct used for serialization during backup/restore. Not exposed via Gr
 | `documents` | `Vec<JSON>` | All rows from documents table |
 | `activities` | `Vec<JSON>` | All rows from activities table |
 | `procurements` | `Vec<JSON>` | All rows from procurements table |
-| `tickets` | `Vec<JSON>` | All rows from tickets table |
-| `license_keys` | `Vec<JSON>` | All rows from license_keys table |
 | `banners` | `Vec<JSON>` | All rows from banners table |
 | `banner_views` | `Vec<JSON>` | All rows from banner_views table |
 
@@ -231,9 +229,9 @@ mutation RestoreBackup {
 1. Fetches backup record by `id`
 2. Reads the JSON file from disk (`filePath`)
 3. Deserializes the JSON to `DbDump`
-4. **Truncates all 10 tables** with CASCADE
+4. **Truncates all dump tables** with CASCADE
 5. Re-inserts rows in topological order:
-   - `contacts` → `identifiers` → `companies` → `officers` → `assets` → `events` → `documents` → `activities` → `procurements` → `tickets`
+   - `contacts` → `identifiers` → `companies` → `officers` → `assets` → `events` → `documents` → `activities` → `procurements`
 6. Updates backup status to `RESTORED`
 7. Commits the transaction
 

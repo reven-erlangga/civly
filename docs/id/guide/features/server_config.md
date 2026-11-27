@@ -1,6 +1,6 @@
 # Konfigurasi Server
 
-Civly dapat berjalan **offline** (data tersimpan lokal di perangkat) atau **terhubung** ke server backend Civly untuk sinkronisasi multi-perangkat dan fitur berlisensi.
+Civly dapat berjalan **offline** (data tersimpan lokal di perangkat) atau **terhubung** ke server backend Civly untuk sinkronisasi multi-perangkat.
 
 ## Menyimpan URL Server
 
@@ -14,9 +14,9 @@ Atau saat **Setup Wizard** pertama kali (langkah 4), URL server bisa diisi sebel
 
 Kosongkan URL server untuk mode offline:
 
-- Semua data (perusahaan, pengadaan, proyek, event, tiket, catatan) tersimpan di **SQLite lokal**.
+- Semua data (perusahaan, pengadaan, event, dokumen, catatan) tersimpan di **SQLite lokal**.
 - Antrian sinkronisasi menunggu hingga aplikasi kembali online.
-- Fitur berlisensi (AI, backup, sinkronisasi online) terkunci.
+- Sinkronisasi online tidak tersedia sampai server diisi; semua fitur lokal (termasuk backup) tetap berjalan.
 
 ## Reset Server
 

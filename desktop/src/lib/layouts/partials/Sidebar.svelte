@@ -2,7 +2,7 @@
     import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { fade } from "svelte/transition";
-    import { DynamicIcon } from "$lib/components/atoms";
+    import { DynamicIcon } from "$lib/components/atoms/dynamic-icon";
     import { ExternalLink, Pencil, Layers } from "@lucide/svelte";
     import ComputerSpecButton from "../../../features/analytics/computer-spec/Index.svelte";
     import { t } from "$lib/utils/i18n";
@@ -13,6 +13,7 @@
         type PageId,
     } from "$lib/navigation/pages.meta";
     import { openPage } from "$lib/navigation/open-page";
+    import { prefetchPageComponent } from "$lib/navigation/pages.components";
 
     type NavItem = { id: PageId; name: string; icon: string; path: string };
 
@@ -100,6 +101,8 @@
                                 class="nav-item"
                                 class:active={isNavActive(item)}
                                 onclick={() => openPage(item.id)}
+                                onmouseenter={() => prefetchPageComponent(item.id)}
+                                onfocus={() => prefetchPageComponent(item.id)}
                                 oncontextmenu={(e) => showContextMenu(e, item)}
                             >
                                 <div class="icon-wrap">

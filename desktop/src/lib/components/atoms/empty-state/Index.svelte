@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { DynamicIcon } from "$lib/components/atoms";
+    import { DynamicIcon } from "$lib/components/atoms/dynamic-icon";
 
     let {
         title = "",

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::error::CommandError;
 use crate::models::procurement::{
-    CreateProcurementPayload, Procurement, UpdateProcurementPayload,
+    CreateProcurementPayload, Procurement, ProcurementPage, UpdateProcurementPayload,
 };
 use crate::repositories::local_db::LocalDb;
 
@@ -21,6 +21,27 @@ impl ProcurementService {
 
     pub fn list(&self) -> Result<Vec<Procurement>, CommandError> {
         self.db.list_procurements()
+    }
+
+    pub fn list_page(
+        &self,
+        limit: u32,
+        offset: u32,
+        search: Option<String>,
+        status: Option<String>,
+    ) -> Result<ProcurementPage, CommandError> {
+        let search = search.unwrap_or_default();
+        let status = status.unwrap_or_default();
+        let total = self.db.count_procurements(&search, &status)?;
+        let (_, active_count, completed_count) = self.db.procurement_stats()?;
+        Ok(ProcurementPage {
+            items: self
+                .db
+                .list_procurements_page(limit as i64, offset as i64, &search, &status)?,
+            total,
+            active_count,
+            completed_count,
+        })
     }
 
     pub fn get(&self, id: &str) -> Result<Option<Procurement>, CommandError> {
