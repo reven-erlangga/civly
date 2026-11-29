@@ -29,6 +29,13 @@ features:
     details: Dibangun dengan Tauri 2 + Svelte 5 + TailwindCSS 4, dilengkapi auto-update, menu native, dan deep link.
 ---
 
+## Lihat Civly beraksi
+
+<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;border:1px solid var(--vp-c-divider);background:#000">
+  <source src="/assets/preview-app.mp4" type="video/mp4" />
+  Browser Anda tidak bisa memutar video ini. <a href="/assets/preview-app.mp4">Unduh videonya</a>.
+</video>
+
 ## Pilih panduan sesuai peran Anda
 
 ### Saya pengguna aplikasi

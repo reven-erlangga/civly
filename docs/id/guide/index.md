@@ -4,6 +4,13 @@ Civly adalah **aplikasi desktop offline-first** untuk mengelola perusahaan, peng
 
 > Referensi API backend ada di [Referensi](/id/reference/). Aplikasi desktop tidak memerlukan backend yang berjalan agar bisa dipakai.
 
+## Pratinjau aplikasi
+
+<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;border:1px solid var(--vp-c-divider);background:#000">
+  <source src="/assets/preview-app.mp4" type="video/mp4" />
+  Browser Anda tidak bisa memutar video ini. <a href="/assets/preview-app.mp4">Unduh videonya</a>.
+</video>
+
 ## Yang bisa Anda lakukan
 
 - **Dashboard** — ringkasan pengadaan dan perusahaan dengan tautan cepat.

@@ -29,6 +29,13 @@ features:
     details: Built with Tauri 2 + Svelte 5 + TailwindCSS 4, with auto-update, native menus, and deep links.
 ---
 
+## See Civly in action
+
+<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;border:1px solid var(--vp-c-divider);background:#000">
+  <source src="/assets/preview-app.mp4" type="video/mp4" />
+  Your browser cannot play embedded video. <a href="/assets/preview-app.mp4">Download the video</a>.
+</video>
+
 ## Choose a guide for your role
 
 ### I use the app

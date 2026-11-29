@@ -2,6 +2,13 @@
 
 Pasang Civly, siapkan dua data pertama, lalu buat backup pertama Anda. Semua langkah di bawah bisa dilakukan tanpa server.
 
+## Tonton: cara memasang
+
+<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;border:1px solid var(--vp-c-divider);background:#000">
+  <source src="/assets/how-to-install.mp4" type="video/mp4" />
+  Browser Anda tidak bisa memutar video ini. <a href="/assets/how-to-install.mp4">Unduh videonya</a>.
+</video>
+
 ## Yang perlu disiapkan
 - Installer Civly dari penyedia Anda (`.msi` atau `.exe` untuk Windows).
 - (Opsional) Alamat server jika langganan Anda mencakup sinkronisasi.

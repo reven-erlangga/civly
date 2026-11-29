@@ -2,6 +2,13 @@
 
 Install Civly, create your first two records, and take your first backup. None of these steps require a server.
 
+## Watch: how to install
+
+<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;border:1px solid var(--vp-c-divider);background:#000">
+  <source src="/assets/how-to-install.mp4" type="video/mp4" />
+  Your browser cannot play embedded video. <a href="/assets/how-to-install.mp4">Download the video</a>.
+</video>
+
 ## Before you start
 - A Civly installer from your provider (`.msi` or `.exe` on Windows).
 - (Optional) A server URL, if your subscription includes online sync.

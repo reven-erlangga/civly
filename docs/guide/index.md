@@ -4,6 +4,13 @@ Civly is an **offline-first desktop application** for managing companies, procur
 
 > The backend API reference lives under [Reference](/reference/). The desktop app does not require a running backend to be usable.
 
+## App preview
+
+<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;border:1px solid var(--vp-c-divider);background:#000">
+  <source src="/assets/preview-app.mp4" type="video/mp4" />
+  Your browser cannot play embedded video. <a href="/assets/preview-app.mp4">Download the video</a>.
+</video>
+
 ## What you can do
 
 - **Dashboard** — procurement and company overview with quick links.
