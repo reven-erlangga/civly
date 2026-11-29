@@ -1,32 +1,27 @@
 # Preferences
 
-The Preferences page (`/settings`) controls how the app looks and behaves. Open it via the sidebar **Administration → Preferences**.
+**Preferences** controls the connection, the look of the app, updates, permissions, and the local backup.
 
-## Server Configuration
+## Before you start
+- Have your server address ready if you want online sync; otherwise leave it empty.
 
-- **Server URL** — the Civly backend (GraphQL) address. Leave empty for offline mode (local-only data).
-- **Save** stores the URL and triggers an immediate sync attempt.
+## Steps
+1. Open **Administration → Preferences** in the sidebar.
+2. **Server Configuration**: paste the address, then press **Save**.
+3. **Personalization**: choose **Font Size** (**Small** / **Medium** / **Large**), **Page Layout** (**Left** / **Center** / **Right** / **Full**), and **Language** (**Indonesia** / **English**).
+4. **Update**: check the client version and press **Check for Updates**.
+5. **Security & Permissions**: switch **PIN Document Protection**, use **Clear All PINs**, manage **Push Notifications** (**Request Permission**, **Test Notification**) and **Microphone Permission**.
+6. Use the **Notification Rules** and **Backup & Restore** cards for those settings.
+7. **Advanced Reset Options**: **Reset Permissions** clears permission answers, **Reset Server** removes the saved address.
 
-## Personalization
+## Result
+Changes apply immediately and are remembered the next time you open the app.
 
-- **Font Size** — Small / Medium / Large. Applies globally (including fixed-size text) by scaling the interface.
-- **Page Layout** — Left / Center / Right / Full. Positions the content column on wide screens.
-- **Language** — Bahasa Indonesia / English.
+## Notes
+- Preferences belong to this device; a second computer keeps its own settings.
+- Changing the language switches the interface text right away.
 
-## Security & Permissions
-
-- **PIN / File Lock** — protect files with a PIN; "Clear All Pins" removes all locks.
-- **Notifications** — permission status, "Request Permission" and "Test Notification" buttons.
-- **Microphone** — mic permission status (for voice comments) and a "Request Permission" button.
-
-> [!IMPORTANT]
-> On macOS, microphone access requires a usage description (`NSMicrophoneUsageDescription`), which is included in the build. If permission was denied at the OS level, use **Reset Permissions** and request again.
-
-## Updates
-
-The **Updates** section shows the client version and a check button. Updates can also be checked from the app menu (**File → Check for Updates…**).
-
-## Advanced Resets
-
-- **Reset Permissions** — clears notification/microphone permission decisions.
-- **Reset Server** — removes the saved server URL and asks for reconfiguration.
+## Troubleshooting
+- The address is rejected as invalid → include `https://` (or `http://`) and remove spaces.
+- **Save** complains the address is empty → type an address, or use **Reset Server** to work offline.
+- An update check does nothing → set the server address first; the app can only ask your own server.

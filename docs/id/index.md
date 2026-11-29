@@ -8,11 +8,11 @@ hero:
   tagline: "Aplikasi desktop offline-first untuk perusahaan, pengadaan, dokumen, dan backup"
   actions:
     - theme: brand
-      text: Arsitektur
-      link: /id/developer/
+      text: Panduan Pengguna
+      link: /id/guide/
     - theme: alt
-      text: Mulai
-      link: /id/guide/getting-started
+      text: Developer
+      link: /id/developer/
 
 features:
   - title: Manajemen Perusahaan & Aset
@@ -29,19 +29,23 @@ features:
     details: Dibangun dengan Tauri 2 + Svelte 5 + TailwindCSS 4, dilengkapi auto-update, menu native, dan deep link.
 ---
 
-## Tech Stack
+## Pilih panduan sesuai peran Anda
 
-| Layer | Teknologi |
-|-------|-----------|
-| **Backend** | Rust + Rocket + async-graphql |
-| **Database** | PostgreSQL (SeaORM + sqlx) |
-| **Cache** | Redis (caching, idempotency) |
-| **Document Store** | MongoDB (metadata dokumen & teks hasil ekstraksi) |
-| **Desktop** | Tauri 2 + Svelte 5 + TailwindCSS 4 |
+### Saya pengguna aplikasi
 
-## Tautan Cepat
+Panduan langkah demi langkah, tanpa istilah teknis.
 
-- [Panduan Pengguna](/id/guide/) — ikhtisar aplikasi dan fitur
+- [Konsep dasar](/id/guide/konsep-dasar) — Perusahaan, Pengadaan, Dokumen, dan Event
+- [Memulai](/id/guide/getting-started) — instalasi dan penggunaan pertama
+- [Panduan fitur](/id/guide/) — dashboard, pengadaan, dokumen, kalender, backup, dan lainnya
+- [FAQ](/id/guide/faq) — masalah umum dan solusinya
+
+### Saya developer / integrator
+
+Arsitektur, alur data, dan spesifikasi API.
+
 - [Arsitektur](/id/developer/) — tech stack dan struktur proyek
 - [Persiapan Dev](/id/developer/setup) — Docker, environment, menjalankan proyek
-- [Referensi](/id/reference/) — spesifikasi API fitur backend
+- [Panduan Testing](/id/developer/testing) — unit dan e2e
+- [Internal teknis](/id/developer/features/security) — keamanan, upload, sinkronisasi, backup, trash, updater
+- [Referensi API](/id/reference/) — spesifikasi GraphQL & REST per fitur

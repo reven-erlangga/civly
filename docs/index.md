@@ -8,11 +8,11 @@ hero:
   tagline: "Offline-first desktop app for companies, procurement, documents, and backup"
   actions:
     - theme: brand
-      text: Architecture Overview
-      link: /developer/architecture
+      text: User Guide
+      link: /guide/
     - theme: alt
-      text: Getting Started
-      link: /guide/getting-started
+      text: Developer Docs
+      link: /developer/
 
 features:
   - title: Company & Asset Management
@@ -29,19 +29,23 @@ features:
     details: Built with Tauri 2 + Svelte 5 + TailwindCSS 4, with auto-update, native menus, and deep links.
 ---
 
-## Tech Stack
+## Choose a guide for your role
 
-| Layer | Technology |
-|-------|-----------|
-| **Backend** | Rust + Rocket + async-graphql |
-| **Database** | PostgreSQL (SeaORM + sqlx) |
-| **Cache** | Redis (caching, idempotency) |
-| **Document Store** | MongoDB (document metadata & extracted text) |
-| **Desktop** | Tauri 2 + Svelte 5 + TailwindCSS 4 |
+### I use the app
 
-## Quick Links
+Step-by-step instructions, no technical jargon.
 
-- [Architecture Overview](/developer/architecture) — Tech stack, project structure, request flow
-- [Developer Setup](/developer/setup) — Docker, environment, running the project
-- [Testing Guide](/developer/testing) — Test infrastructure, patterns, coverage
-- [Security Architecture](/developer/features/security) — Auth model, XSS protection, file upload validation
+- [Core concepts](/guide/concepts) — companies, procurement, documents, and events
+- [Getting started](/guide/getting-started) — install and first run
+- [Feature guides](/guide/) — dashboard, procurement, documents, calendar, backup, and more
+- [FAQ](/guide/faq) — common issues and fixes
+
+### I develop or integrate
+
+Architecture, data flow, and API specifications.
+
+- [Architecture](/developer/architecture) — tech stack and project structure
+- [Developer setup](/developer/setup) — Docker, environment, running the project
+- [Testing guide](/developer/testing) — unit, integration, and e2e
+- [Technical internals](/developer/features/security) — security, upload, sync, backup, trash, updater
+- [API reference](/reference/) — GraphQL and REST specs per feature

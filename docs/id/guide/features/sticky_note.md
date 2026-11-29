@@ -1,24 +1,24 @@
 # Catatan Tempel
 
-Catatan Tempel adalah kanvas catatan bebas yang bersifat lokal. Catatan terikat
-ke **device fingerprint** yang dikirim di setiap request, sehingga setiap
-perangkat hanya melihat catatannya sendiri — tanpa license key atau akun.
+Kanvas bebas untuk menempel catatan cepat yang bisa digeser dan ditumpuk sesuka Anda.
 
-## Cara kerja
+## Yang perlu disiapkan
+- Tidak ada. Catatan Tempel bekerja penuh tanpa server.
 
-1. Aplikasi desktop mengirim header device fingerprint (`X-Machine-UUID`,
-   `X-Motherboard-UUID`, `X-CPU-ID`, `X-System-UUID`, `X-Disk-Serial`,
-   `X-MAC-Address`) di setiap request catatan tempel.
-2. Backend menyimpan fingerprint bersama catatan dan memfilter list, update,
-   serta delete berdasarkan fingerprint tersebut.
-3. Secara lokal, catatan tersimpan lebih dulu di SQLite/preferensi desktop dan
-   disinkronkan saat server dikonfigurasi.
+## Langkah
+1. Klik **Catatan Tempel** di bilah atas.
+2. Klik **+ Tambah Sticky**, lalu isi judul dan isi catatan.
+3. Geser catatan dengan menekan dan menarik bagian kosongnya.
+4. Klik **Ganti Warna** untuk memilih warna, atau **Hapus Note** untuk membuang satu catatan.
 
-## Fitur
+## Hasilnya
+Catatan tersimpan otomatis dan tetap ada saat aplikasi dibuka kembali. Tombol **Hapus Semua Catatan** membersihkan seluruh kanvas.
 
-- **Local-first**: catatan bisa dibuat dan diedit tanpa server sama sekali.
-- **Isolasi per perangkat**: perangkat lain dengan fingerprint berbeda tidak
-  pernah melihat catatan ini.
-- **Kustomisasi warna**: catatan mendukung kode hex atau referensi warna.
-- **Kontrol limit**: pengambilan data bisa dibatasi agar render lebih cepat.
-- **Hapus semua**: satu aksi menghapus seluruh catatan untuk perangkat ini.
+## Perhatian
+- Catatan terikat pada perangkat ini; komputer lain tidak melihat catatan yang sama.
+- Jika server terhubung, catatan juga dikirim ke server, tetapi tetap bisa dipakai offline.
+- **Hapus Semua Catatan** tidak bisa dibatalkan.
+
+## Kalau bermasalah
+- Catatan tidak muncul setelah dibuka ulang → tunggu beberapa detik, kanvas memuat catatan lebih dulu.
+- Perubahan tidak tersimpan → pastikan mengetik di dalam kotak catatan, bukan di area kanvas.

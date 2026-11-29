@@ -1,38 +1,27 @@
-# Documents & File Viewer
+# Documents
 
-The **Documents** area (`/files`) is the local document workspace. It works fully offline and is the place to browse, upload, and preview files outside a procurement.
+**Documents** collects every file you add in Civly in one place, grouped into folders.
 
-## Folder tree
+## Before you start
+- Have the file on this computer (PDF, DOCX, XLSX, PNG, or JPG; the picker accepts up to about 50 MB).
 
-Documents are grouped into folders. Selecting **All** lists every document; selecting a folder filters the list. Folder metadata and documents are stored locally first.
+## Steps
+1. Open **General → Documents** in the sidebar.
+2. Pick a folder on the left: **All Documents**, a procurement name, or **Others**.
+3. Press **Add Document** to open **Upload Document**.
+4. Choose the file, add **Notes / Remarks** if useful, then press **Upload Now**.
+5. Select a document card to open it in the viewer. If the preview is not available, press **Download File**.
 
-## Upload
+## Result
+The file is saved on this device and appears in the **Others** folder; selecting it opens the document viewer.
 
-- Use the upload button or drag files onto the drop zone.
-- Offline: the file is saved locally together with its metadata.
-- Online: the file is uploaded through `POST /api/upload` and the returned URL is stored with the metadata.
+## Notes
+- Files added here live inside the app on this computer — no server is needed and they are not synced to other devices.
+- PDF and images are rendered in the viewer; spreadsheets and text files have their own preview.
+- Comments and highlights you add in the viewer are stored with the document.
+- Files attached inside a procurement appear under that procurement's folder.
 
-See [Upload & Compression](/guide/features/upload) for the backend rules.
-
-## Preview
-
-Opening a document renders it in the full-bleed **Doc Viewer** tab:
-
-| Type | Renderer |
-|---|---|
-| PDF | `PdfPage` |
-| Image | `ImagePage` |
-| Excel | `ExcelPage` |
-| Plain text | `TxtPage` |
-
-## Comments & highlights
-
-The viewer exposes a comments sidebar and text highlights (yellow/green). Highlights are stored per document/file in the `highlight` store and persist through `localStorage`.
-
-## Locked files
-
-Files can be locked. A locked file must be unlocked for the session before its plaintext can be read; see [File Lock & Encryption](/guide/features/file_lock).
-
-## Removal
-
-Deleted documents go to [Trash](/guide/features/trash) first and can be restored from there.
+## Troubleshooting
+- **Upload Now** is greyed out → select a file first.
+- You see "Direct preview is not available for this file type" → use **Download File** and open the file in its usual program.
+- A document is missing after restarting → it was probably added on another computer; local documents stay on the device that added them.

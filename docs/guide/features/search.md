@@ -1,23 +1,25 @@
-# Search (Smart Quick Search)
+# Smart Search
 
-Open global search by:
+**Smart Quick Search** finds pages, companies, procurements, and files from one box.
 
-- Clicking the **Smart Quick Search** box in the top navigation bar, or
-- Pressing **⌘ + K** (macOS) / **Ctrl + K**.
+## Before you start
+- Nothing to prepare. Local results are available offline; server results need a saved server address.
 
-## How to Use
+## Steps
+1. Press the **Smart Quick Search** box in the navigation bar, or press `Ctrl + K` (`⌘ + K` on macOS).
+2. Type at least one character. Navigation entries, companies, and procurements appear straight away.
+3. When a server is configured, matches from the server are added below once you type two characters.
+4. Move with `↑` / `↓`, open with `Enter`, or click a result. Press `Esc` to close.
 
-1. Type a keyword (1+ characters; server search activates from 2 characters).
-2. Local results appear instantly: menu navigation, **companies**, **procurements**, and attachments of procurements you have opened.
-3. When a server is configured, backend (smart search) results are appended below.
-4. Navigate with **↑/↓**, select with **Enter**, or click a result. **Esc** closes the search.
+## Result
+The selected page or record opens as a tab, so you never lose what was already on screen.
 
-## Result Types
+## Notes
+- Searching by company code works as well as by name.
+- Files listed are the procurement attachments you have already opened on this device.
+- With nothing typed, the box offers a few suggested pages to jump to.
 
-| Category | Source | Action |
-|---|---|---|
-| Menu navigation | local | opens page |
-| Companies | local SQLite | opens Companies page |
-| Procurements | SQLite + backend | opens procurement detail |
-| Files | local attachments you opened | opens file preview |
-| Server results | backend (when a server is configured) | opens target page |
+## Troubleshooting
+- A company you know exists is not found → check the spelling or the code; only data on this device is searched until a server is connected.
+- `Ctrl + K` does nothing → click inside the Civly window first so it has focus.
+- Server results never appear → confirm the address in **Preferences → Server Configuration** and that you typed two characters.

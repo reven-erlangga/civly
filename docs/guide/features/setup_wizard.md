@@ -1,26 +1,25 @@
-# Setup Wizard (First Run)
+# Setup Wizard
 
-When the app runs for the **first time** (after the splash screen), the *Setup Wizard* walks you through 4 short steps.
+The first time Civly starts, a short three-step setup asks how the app should look and whether it should connect to a server.
 
-## Step 1 — Welcome
+## Before you start
+- Decide the interface language, and have your server address handy only if you want online sync.
 
-Pick the interface language: **Bahasa Indonesia** or **English**, then click **Next**.
+## Steps
+1. **Welcome**: pick **Indonesia** or **English**, then **Next**.
+2. **Choose Preferences**: choose **Page Layout** (**Left** / **Center** / **Right** / **Full**) and **Font Size** (**Small** / **Medium** / **Large**), then **Next**.
+3. **Backend Server (Optional)**: paste the server address, or leave the field empty for offline use.
+4. Press **Finish**. The **Permissions Required** dialog follows; answer both rows.
 
-## Step 2 — License Activation
+## Result
+The app opens on the **Dashboard** with your language, layout, font size, and optional server address already applied.
 
-Enter your **16-character serial key** (`XXXX-XXXX-XXXX-XXXX`) to enable sync and full features, or click **Skip for Now** (offline mode — activate anytime from the **Software Activation** icon in the navigation bar).
+## Notes
+- Every choice can be changed later in **Preferences**.
+- The setup appears only once; answers are stored on this device.
+- Leaving the server empty is a valid choice — nothing is lost, data is simply kept locally.
 
-## Step 3 — Preferences
-
-- **Page Layout**: Left / Center / Right / Full.
-- **Font Size**: Small / Medium / Large.
-
-## Step 4 — Backend Server (Optional)
-
-Enter your Civly backend URL, or leave it empty for offline use (data stored locally).
-
-Click **Finish** — everything is saved and the wizard will not show again.
-
-> [!NOTE]
-> - All choices can be changed later in **Preferences**.
-> - The wizard shows only once; to rerun it, remove the `pref_wizard_done` key from localStorage or reset app data.
+## Troubleshooting
+- The setup appears again after a fresh install → that is expected; each installation starts with it.
+- You skipped the server step → add the address later in **Preferences → Server Configuration**.
+- Wrong language chosen → change it in **Preferences → Personalization → Language**.

@@ -29,7 +29,9 @@ URL server bersifat opsional. Aplikasi tidak pernah terblokir karenanya.
 
 ## Selanjutnya
 
+- [Konsep dasar](/id/guide/konsep-dasar) — Perusahaan, Pengadaan, Dokumen, dan Event
 - [Memulai](/id/guide/getting-started)
 - [Panduan fitur](/id/guide/features/dashboard)
 - [Preferensi](/id/guide/features/preferences)
-- [Referensi](/id/reference/)
+- [FAQ](/id/guide/faq)
+- [Referensi API](/id/reference/)

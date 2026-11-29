@@ -1,20 +1,26 @@
-# Logs Metrics Feature
+# Activity Logs & System Stats
 
+Two review pages: a history of what changed, and a health check of your connection.
 
-These system features track application footprint and user activities:
-- **System Metrics**: Reads system-level metrics such as container memory footprint by parsing Linux `/proc/self/statm` on startup.
-- **Audit Logging**: Fetches temporary audit logs stored as a Redis list (`civly:actions`).
-- **Activity / Audit Log**: Persistent activity log stored in the `activities` table, queryable with filters (action, entity type, date range) and pagination via `allActivitiesFiltered`.
+## Before you start
+- **Activity Logs** shows activity recorded on this device even without a server; a server gives the full history.
+- **System Stats** needs a server address in **Preferences → Server Configuration** to say anything useful.
 
-## Audit Log Filtering
+## Steps
+1. Open **Analytics → Activity Logs**.
+2. Type in **Search activities...** or pick a tab: **All**, **Success**, **Info**, **Warning**, **Error**.
+3. Open **Analytics → System Stats**.
+4. Read **Server Connection Latency**, **Connection Security** (HTTPS or not), and **Network Bandwidth**, then press **Test Latency** to test the connection again.
 
-The `allActivitiesFiltered` query supports server-side filtering for a review dashboard:
+## Result
+**Activity Logs** shows a timeline of entries with date, project, and a short description. **System Stats** shows whether the connection is encrypted and how fast the server answers.
 
-| Filter | Purpose |
-|--------|---------|
-| `action` | Filter by action type (CREATE / UPDATE / DELETE / ...) |
-| `entityType` | Filter by the entity that changed (Procurement, Milestone, ...) |
-| `createdAfter` / `createdBefore` | Filter by a date/time range |
+## Notes
+- Newest entries are listed first; the search box filters by title, description, and related project.
+- Your machine's name, operating system, cores, and client version are listed under the client specifications.
+- Log entries are written by the app itself — you cannot edit or delete them here.
 
-The desktop **Activity Log** page (`/logs`) uses this query with a search box and type tabs (All / Success / Info / Warning / Error). Search filters client-side across title, description, and entity; the type tabs map to server-side action filters.
-
+## Troubleshooting
+- **Activity Logs** is empty → you have not changed anything yet, or no server is set; edit a procurement and reopen the page.
+- Everything says **Server not configured** → save the server address in **Preferences** first.
+- **Test Latency** fails → the server is unreachable; check the URL and your network.

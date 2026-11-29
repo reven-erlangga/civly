@@ -1,55 +1,26 @@
-# Activation Feature
+# Basic and Subscription
 
+Civly works completely on its own; a Subscription only adds online sync.
 
-The Activation and Licensing feature enforces node-locked subscription control. Unactivated instances run under the restricted **Basic Tier**, while valid license keys activate the **Subscription Tier**.
+## Before you start
+- Decide whether your team needs the same data on more than one computer.
+- Keep the device you intend to use — a Subscription is tied to one computer.
 
----
+## Steps
+1. Install Civly and finish the first-run setup. The app starts on the **Basic** tier.
+2. Use every feature offline: Company, Procurement, Documents, Events Calendar, Sticky Notes, and Backup & Restore.
+3. To enable sync, ask your Civly provider to activate the **Subscription** tier for this computer.
+4. Then set the server address in **Preferences → Server Configuration** and press **Save**.
 
-## Architecture Flow
+## Result
+Basic keeps all data on this computer. Subscription keeps the same data local *and* sends it to the server, so other devices can see it.
 
-The following diagram illustrates how the system determines tier status using client fingerprints and database states:
+## Notes
+- Online sync is the only difference between the two tiers; nothing else is locked.
+- Backup, documents, events, and notes are fully usable on Basic.
+- Sync also needs a working connection and the server address.
 
-```mermaid
-graph TD
-    Req[GraphQL Client Request] --> Hdr{Hardware Headers Present?}
-    Hdr -->|Present| Act[Query 'activations' Table]
-    Hdr -->|Missing| DefId[Fallback to local Machine ID]
-    
-    DefId --> Basic[Basic Tier - Features Restricted]
-    
-    Act --> Found{Record Exists?}
-    Found -->|No| Basic
-    Found -->|Yes| DateCheck{settings.activation.up_to >= NOW}
-    
-    DateCheck -->|Yes| Sub[Subscription Tier - Unlocked]
-    DateCheck -->|No| Basic
-```
-
----
-
-## Tiers & Feature Comparison
-
-| Feature | Basic Tier | Subscription Tier |
-| :--- | :---: | :---: |
-| **Execution Mode** | Offline Only | Offline + Online Sync |
-| **Company/Project CRUD** | ✅ Local only | ✅ Local + Sync |
-| **Documents, Events, Calendar** | ✅ Local only | ✅ Local + Sync |
-| **Backup & Restore** | ✅ Local only | ✅ Local + Sync |
-| **Online Sync** | ❌ Blocked |  Enabled |
-
-> **Online sync is the ONLY subscription benefit.** All features are otherwise
-> identical between Basic and Subscription tiers.
-
-> [!IMPORTANT]
-> - **Node-Locking**: 1 license key maps to exactly 1 PC fingerprint.
-> - **Header Requirement**: The client desktop application must supply hardware and identification headers that the backend uses to build the device fingerprint. Required headers:
->   - `X-Machine-UUID`
->   - `X-Motherboard-UUID`
->   - `X-CPU-ID`
->   - `X-System-UUID`
->   - `X-Disk-Serial`
->   - `X-MAC-Address`
->   - `X-App-Version`
->   - `X-IP`
-
-
+## Troubleshooting
+- Data does not appear on a second computer → the tier is Basic, or no server address is saved.
+- Sync suddenly stops → check the bottom bar for **Offline** and confirm the server address is still filled.
+- A new computer shows no data → data is per device until sync is enabled.

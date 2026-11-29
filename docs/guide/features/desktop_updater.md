@@ -1,28 +1,27 @@
-# Desktop Updater (Client)
+# Check for Updates
 
-The desktop app supports **automatic updates** (via `tauri-plugin-updater`) with a version manifest served by the Civly backend.
+Ask Civly for a newer version at any moment, without waiting for the automatic check.
 
-## Checking for Updates
+## Before you start
+- The server address set in **Preferences → Server Configuration**; updates are fetched from it.
 
-- **App menu** (macOS): **File → Check for Updates…** or **Help → Check for Updates…**.
-- **Preferences → Updates**: card shows the client version and a check button.
+## Steps
+1. Open **Administration → Preferences** and find the **Update** card.
+2. Read **Client Version** to see what you run now.
+3. Press **Check for Updates**. A window shows **Checking for updates...**.
+4. If a newer version exists, press **Download & Install**; when it finishes, Civly restarts itself.
 
-## Flow
+## Result
+Either the message **You are up to date**, or the new version installed after the restart.
 
-1. Click **Check for Updates** — the app queries `GET /api/update/{target}/{current_version}` on the backend server.
-2. If a new version exists, the dialog shows the version number and a **Download & Install** button.
-3. After the download finishes, the app **restarts** with the new version.
+## Notes
+- The same command is in the app menu: **File → Check for Updates…**, also under **Help**.
+- The app also checks on its own shortly after every start-up.
+- Installing restarts the app, so close open dialogs first.
 
-## Releasing a New Build (for maintainers)
+## Troubleshooting
+- **Update check failed** → the server is unreachable; check the address and connection.
+- "Already up to date" but a colleague has a newer version → their release may not be published on your server yet.
+- The window closes immediately → no action was needed; open **Update** again if you want to re-check.
 
-1. **Build a signed app** (signing is required for macOS Gatekeeper to accept updates):
-   ```bash
-   # macOS (.app.tar.gz archive + .sig)
-   TAURI_SIGNING_PRIVATE_KEY=... TAURI_SIGNING_PRIVATE_KEY_PASSWORD=... pnpm tauri build --bundles app
-   ```
-2. **Create a release on the backend** via the GraphQL `createRelease` mutation (version, notes, date, per-platform URL + minisign signature).
-3. The version must be **higher** than the client version (numeric per-part comparison).
-
-> [!IMPORTANT]
-> - The minisign private key (`src-tauri/updater-keys/civly-updater.key`, password: `civly-dev-key`) signs update packages — never commit the private key.
-> - The update endpoint in `tauri.conf.json` points to `http://127.0.0.1:8080/api/update/...` for development; replace it with your real backend host for production.
+> Technical details: [Updater](/developer/features/updater)

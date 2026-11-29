@@ -1,26 +1,25 @@
-# Setup Wizard (Pertama Kali)
+# Pengaturan Awal
 
-Saat aplikasi **pertama kali** dijalankan (setelah splash screen), *Setup Wizard* membantu Anda mengonfigurasi aplikasi dalam 4 langkah singkat.
+Panduan singkat tiga langkah saat Civly pertama kali dijalankan.
 
-## Langkah 1 — Selamat Datang
+## Yang perlu disiapkan
+- Pilihan bahasa, tata letak halaman, dan ukuran font.
+- Alamat server (opsional).
 
-Pilih bahasa antarmuka: **Bahasa Indonesia** atau **English**, lalu klik **Lanjut**.
+## Langkah
+1. **Selamat Datang**: pilih **Bahasa Indonesia** atau **English**, lalu klik **Lanjut**.
+2. **Preferensi**: pilih **Tata Letak Halaman** (Kiri/Tengah/Kanan/Penuh) dan **Ukuran Font** (Kecil/Sedang/Besar), lalu klik **Lanjut**.
+3. **Server**: isi alamat server bila tersedia, atau kosongkan untuk pemakaian offline.
+4. Klik **Selesai**.
 
-## Langkah 2 — Aktivasi Lisensi
+## Hasilnya
+Aplikasi terbuka dengan pilihan Anda, lalu layar **Izin Diperlukan** muncul untuk notifikasi dan mikrofon. Wizard tidak tampil lagi pada pembukaan berikutnya; semua pilihan bisa diubah di **Preferensi**.
 
-Masukkan **serial key 16 karakter** (format `XXXX-XXXX-XXXX-XXXX`) untuk mengaktifkan sinkronisasi dan fitur lengkap, atau klik **Lewati untuk Sekarang** (mode offline — aktivasi bisa dilakukan kapan saja dari ikon **Aktivasi Software** di bilah navigasi).
+## Perhatian
+- Tanpa alamat server, data hanya tersimpan di perangkat ini dan tidak tersinkron.
+- Wizard hanya muncul sekali; tidak ada tombol untuk mengulanginya dari dalam aplikasi.
+- Alamat server yang tidak valid diabaikan; Anda tetap masuk dengan mode offline.
 
-## Langkah 3 — Preferensi
-
-- **Tata Letak Halaman**: Kiri / Tengah / Kanan / Penuh.
-- **Ukuran Font**: Kecil / Sedang / Besar.
-
-## Langkah 4 — Backend Server (Opsional)
-
-Masukkan URL server backend Civly, atau kosongkan untuk penggunaan offline (data tersimpan lokal).
-
-Klik **Selesai** — semua pilihan tersimpan dan wizard tidak akan muncul lagi pada pembukaan berikutnya.
-
-> [!NOTE]
-> - Semua pilihan bisa diubah nanti di **Preferensi**.
-> - Wizard hanya muncul sekali; untuk menjalankannya ulang, hapus kunci `pref_wizard_done` dari localStorage atau reset data aplikasi.
+## Kalau bermasalah
+- Wizard tidak muncul padahal baru dipasang → aplikasi mendeteksi pengaturan lama di perangkat; lanjutkan saja dan atur ulang lewat **Preferensi**.
+- Tombol **Selesai** tidak berjalan → periksa kembali alamat server atau kosongkan kolomnya.

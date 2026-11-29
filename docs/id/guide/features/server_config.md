@@ -1,26 +1,25 @@
-# Konfigurasi Server
+# Koneksi Server
 
-Civly dapat berjalan **offline** (data tersimpan lokal di perangkat) atau **terhubung** ke server backend Civly untuk sinkronisasi multi-perangkat.
+Menghubungkan Civly ke server agar data bisa disinkronkan antar perangkat.
 
-## Menyimpan URL Server
+## Yang perlu disiapkan
+- Alamat server dari pengelola, misalnya `https://api.civly.id`.
 
+## Langkah
 1. Buka **Preferensi → Konfigurasi Server**.
-2. Masukkan URL backend, contoh: `http://127.0.0.1:8080` atau `https://api.civly.id`.
-3. Klik **Simpan** — aplikasi langsung mencoba memproses antrian sinkronisasi.
+2. Isi **URL Server**.
+3. Klik **Simpan**. Aplikasi langsung mencoba mengirim antrean perubahan.
 
-Atau saat **Setup Wizard** pertama kali (langkah 4), URL server bisa diisi sebelum aplikasi digunakan.
+Bila jendela **Konfigurasi Server** muncul sendiri (misalnya setelah reset), isi **Alamat URL Server** lalu pilih **Hubungkan**, atau pilih **Gunakan Offline**.
 
-## Mode Offline
+## Hasilnya
+Indikator di bilah status berubah menjadi **Online** dan waktu **Terakhir Sinkron** diperbarui. Perubahan baru mulai dikirim ke server.
 
-Kosongkan URL server untuk mode offline:
+## Perhatian
+- Semua fitur tetap bisa dipakai tanpa server; hanya sinkronisasi yang tidak berjalan.
+- Alamat yang salah membuat aplikasi tetap **Offline**; gunakan format `http://ip:port` atau `https://domain.com`.
+- Data yang sudah ada di perangkat tidak dihapus saat menghubungkan server.
 
-- Semua data (perusahaan, pengadaan, event, dokumen, catatan) tersimpan di **SQLite lokal**.
-- Antrian sinkronisasi menunggu hingga aplikasi kembali online.
-- Sinkronisasi online tidak tersedia sampai server diisi; semua fitur lokal (termasuk backup) tetap berjalan.
-
-## Reset Server
-
-Di **Preferensi → Reset Lanjutan**, tombol **Reset Server** menghapus URL tersimpan dan meminta konfigurasi ulang.
-
-> [!NOTE]
-> URL server tidak wajib diisi. Pengguna tanpa server tetap dapat menggunakan seluruh fitur dasar secara lokal.
+## Kalau bermasalah
+- Status tetap **Offline** → periksa alamat server, koneksi jaringan, dan apakah server sedang berjalan.
+- Perubahan tidak terkirim → buka panel **Aktivitas** dan lihat item **Tertunda** atau **Gagal**.

@@ -1,19 +1,23 @@
-# Notifikasi & Aturan Pengingat
+# Notifikasi
 
-Modul Notifikasi menyediakan pusat pemberitahuan dalam aplikasi, notifikasi sistem desktop native, preferensi suara, dan aturan pengingat otomatis.
+Pusat pemberitahuan di dalam aplikasi, lengkap dengan notifikasi desktop bila diizinkan.
 
-## Fitur Utama
+## Yang perlu disiapkan
+- Izin notifikasi sistem. Izin diminta saat aplikasi pertama kali dipakai dan bisa diubah kapan saja di **Preferensi → Keamanan & Izin**.
 
-- **Pusat Notifikasi Aplikasi**: Panel samping kanan yang menampilkan daftar notifikasi yang belum dibaca dan riwayat aktivitas.
-- **Notifikasi Native Desktop**: Terintegrasi langsung dengan Notification Center macOS dan Windows melalui plugin desktop Tauri.
-- **Aturan Notifikasi (Rules Engine)** (disimpan lokal):
-  - `Pengingat Tugas`: pengingat otomatis sebelum tugas jatuh tempo (lead time bisa diatur).
-  - `System Alerts`: peristiwa sinkronisasi, backup, dan sistem.
-  - `General`: notifikasi aplikasi umum.
-- **Toggle desktop per aturan**: setiap aturan bisa mengaktifkan/menonaktifkan notifikasi desktop native secara terpisah.
+## Langkah
+1. Klik ikon **lonceng** di bilah atas untuk membuka panel Notifikasi di sisi kanan.
+2. Klik satu notifikasi untuk menandainya sudah dibaca.
+3. Gunakan **Mark all read** untuk menandai semua, atau **Clear** untuk membersihkan daftar.
+4. Untuk mencoba notifikasi desktop, buka **Preferensi → Keamanan & Izin** lalu klik **Uji Notifikasi**.
 
-## Mengatur Aturan Notifikasi
+## Hasilnya
+Lencana angka pada lonceng menunjukkan jumlah notifikasi yang belum dibaca. Daftar disimpan di perangkat dan menyimpan maksimal 200 notifikasi terakhir.
 
-1. Buka **Pengaturan** -> **Preferensi**.
-2. Masuk ke bagian **Notification Rules**.
-3. Atur waktu pengingat (*lead time*) untuk tugas dan aktifkan kanal notifikasi yang diinginkan.
+## Perhatian
+- Panel ini hanya menampilkan pesan masuk; tidak ada pengaturan aturan pengingat otomatis.
+- Notifikasi desktop hanya muncul jika izin diberikan dan **Notifikasi Push** aktif di Preferensi.
+
+## Kalau bermasalah
+- Lonceng tanpa angka → semua notifikasi sudah dibaca atau daftar kosong.
+- Notifikasi desktop tidak muncul → aktifkan **Notifikasi Push**, klik **Minta Izin**, lalu **Uji Notifikasi**. Jika masih gagal, izinkan Civly di pengaturan privasi sistem operasi.

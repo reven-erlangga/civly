@@ -1,26 +1,25 @@
 # Server Configuration
 
-Civly can run **offline** (data stored locally on the device) or **connected** to a Civly backend for cross-device sync.
+The server address tells Civly where to sync; without it the app works entirely offline.
 
-## Saving the Server URL
+## Before you start
+- The address from your Civly provider, for example `https://api.civly.id` or `http://192.168.1.10:8080`.
 
-1. Open **Preferences → Server Configuration**.
-2. Enter the backend URL, e.g. `http://127.0.0.1:8080` or `https://api.civly.id`.
-3. Click **Save** — the app immediately tries to process the sync queue.
+## Steps
+1. Open **Administration → Preferences**.
+2. In **Server Configuration**, paste the address into the field.
+3. Press **Save**. The message **Server URL saved successfully** confirms it.
+4. To go back to offline use, press **Reset Server** under **Advanced Reset Options**.
 
-You can also set the URL during the first-run **Setup Wizard** (step 4).
+## Result
+The address is stored on this device, and Civly starts sending queued changes once the connection and your Subscription tier allow it.
 
-## Offline Mode
+## Notes
+- The server is optional: all local features keep working without one.
+- Sync additionally requires the Subscription tier; the server alone is not enough.
+- The same address can be entered during the first-run setup.
 
-Leave the server URL empty for offline mode:
-
-- All data (companies, procurements, events, documents, notes) is stored in **local SQLite**.
-- The sync queue waits until the app is online again.
-- Online sync stays unavailable until a server is set; every local feature (including backup) still works.
-
-## Resetting the Server
-
-In **Preferences → Advanced Resets**, the **Reset Server** button removes the saved URL and asks for reconfiguration.
-
-> [!NOTE]
-> The server URL is optional. Users without a server can still use all basic features locally.
+## Troubleshooting
+- "Invalid URL format. Example: https://api.civly.id" → include `https://` or `http://`, and remove spaces.
+- "Server URL cannot be empty." → type an address, or use **Reset Server** to stay offline.
+- Changes still do not sync after saving → check the bottom bar for **Offline**, and confirm your tier is Subscription.

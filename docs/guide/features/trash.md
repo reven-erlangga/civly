@@ -1,73 +1,28 @@
-# Trash (Recycle Bin)
+# Recycle Bin
 
-The **Trash** feature gives users a safety net for accidentally deleted records. Instead of permanently destroying data, supported entities are **soft-deleted** (a `deleted_at` timestamp is set), then surface in the Trash screen where an authorized user can **restore** them or **delete them permanently**.
+**Recycle Bin** keeps deleted procurements and banners for 30 days so you can bring them back.
 
-## How it works
+## Before you start
+- A server address must be set in **Preferences → Server Configuration**; the list is read from the server.
 
-```mermaid
-flowchart LR
-    A[User deletes a record] --> B[Soft-delete set deleted_at]
-    B --> C[Appears in Trash list]
-    C --> D{Action}
-    D -->|Restore| E[Clear deleted_at]
-    D -->|Permanent delete| F[Hard delete row]
-```
+## Steps
+1. Press the bin icon in the navigation bar (**Recycle Bin**), or open it from the **More Actions** menu.
+2. Find the row you need — **Item Name**, **Type**, **Deleted Date**.
+3. Press **Restore** to bring the item back.
+4. Press the bin icon on a row to delete that item permanently, then confirm.
+5. Press **Empty Trash** to permanently delete everything listed; each row still asks for confirmation.
 
-- **Delete** in the main feature performs a **soft delete**: the row is kept but flagged as deleted.
-- The Trash screen lists all soft-deleted records.
-- **Restore** clears the deleted flag so the record becomes active again.
-- **Permanent delete** irreversibly removes the row.
+## Result
+Restored items leave the list and are available again. Permanently deleted items cannot be recovered.
 
-## What's included in Trash
+## Notes
+- Only items that support restore appear here: procurements and banners.
+- Individual files and documents are not listed in the **Recycle Bin**.
+- Without a server the list stays empty and a delete simply removes the record from this device.
 
-| Entity | Source | Restore | Permanent delete |
-|--------|--------|---------|------------------|
-| Procurement | `procurements` table | ✅ | ✅ |
-| Banner | `banners` table | ✅ | ✅ |
+## Troubleshooting
+- The list is always empty → set the server address in **Preferences → Server Configuration** and open the page again.
+- A just-deleted procurement is not listed → the delete reaches the server on the next successful sync.
+- **Restore** reports a failure → the item was already restored or permanently deleted; refresh by leaving and reopening the page.
 
-> Only entities that support soft-deletion (`deleted_at`) appear in Trash. Other entity types are hard-deleted at the source and do not appear here.
-
-## Trash item identity
-
-Each trash item uses a **compound id** in the form `<type>:<uuid>`:
-
-```
-procurement:6f0d2c9a-6b6c-4a2b-9a1a-3f3e7c2d1b0a
-banner:a1b2c3d4-0000-4000-8000-000000000000
-```
-
-This lets a single Trash screen manage multiple entity types without id collisions.
-
-## User Flow
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant UI as Trash Screen
-    participant Backend
-
-    User->>UI: Open Trash
-    UI->>Backend: trashItems
-    Backend-->>UI: list of soft-deleted items
-    User->>UI: Click Restore on an item
-    UI->>Backend: restoreFromTrash(id)
-    Backend-->>UI: restored item (removed from list)
-    User->>UI: Click Permanent Delete
-    UI->>Backend: permanentlyDelete(id)
-    Backend-->>UI: true (item removed)
-```
-
-## Guide: Using Trash
-
-1. **Open Trash** from the sidebar (`/trash`). The screen loads all soft-deleted items.
-2. **Restore** an item to bring it back to its original feature (it becomes active again).
-3. **Delete permanently** to irreversibly remove an item. A confirmation dialog is shown before this destructive action.
-4. **Empty Trash** permanently deletes every item currently in the list.
-
-> **Note:** Permanent deletion is destructive and cannot be undone. Restore is always the safe option.
-
-## Related
-
-- [Trash API Reference](/reference/features/trash)
-- [Procurement](/guide/features/procurement)
-- [Banner](/guide/features/banner)
+> Technical details: [Trash](/developer/features/trash)

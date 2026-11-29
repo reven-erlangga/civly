@@ -1,38 +1,29 @@
-# Procurement Feature
+# Procurement
 
-The Procurement feature manages construction/government procurement projects end-to-end: general data, officer contacts, milestones (tasks), assets, documents, events, and audit trails.
+One procurement is one project: budget, dates, documents, tasks, assets, events, and the officer in charge.
 
-## Creating a Procurement
+## Before you start
+- Have the project name, budget value, and the officer's name and title ready — they are required, one per step.
+- Optional: register the **Company** first if you want to link it to the project.
 
-1. Open **Pengadaan** in the sidebar, click **Buat Proyek Baru**.
-2. Complete the 3-step wizard:
-   - **Overview** — name (required), description, provider name, priority, category, currency, location, progress.
-   - **Plan** — budget (required) and dates (start, deadline).
-   - **Pengadaan** — officer name/title (required), phone, email, notes.
-3. Save — the item is stored locally (SQLite) immediately and synced to the backend when online.
+## Steps
+1. Open **General → Procurement** in the sidebar.
+2. Press **New Procurement**.
+3. Step **Overview**: **Name** (required), **Company**, description, **Service Provider**, priority, category, currency, location, progress → **Next**.
+4. Step **Plan**: **Budget / Contract Value** (required), deadline, start date → **Next**.
+5. Step **Procurement Officer**: officer name and role (required), phone, email, notes → **Save Data**.
+6. Open the card to work inside it: **Documents**, tasks (**Add Task**), **Assets / Materials**, events, and the activity timeline.
+7. Right-click a card for **Open Procurement**, **Properties**, **Edit Attributes**, **Audit Log**, and **Delete**.
 
-## Detail View
+## Result
+The project is saved on this device immediately and appears in the list. With a server and a Subscription it also syncs.
 
-Click a procurement to open its detail page:
+## Notes
+- Filter by status (All, Draft, Active, Completed, Cancelled) or search by name.
+- **Share** copies a summary of the project; **Print** prints a report of the detail page.
+- Deleting asks for confirmation. On a connected server the deleted procurement can be restored from the **Recycle Bin**.
 
-- **General info** — description, provider, budget, dates, location, notes (fields without data are hidden).
-- **Officer card** — name, title, and phone/email quick actions (only when present).
-- **Documents** — upload, open, share, print, lock (PIN), and delete per file.
-- **Tasks (Milestones)** — add/toggle/edit/delete, synced as milestones.
-- **Assets** — name, specification, quantity, unit.
-- **Events** — schedule follow-up meetings linked to the procurement.
-- **Activity timeline** — audit trail of changes.
-
-## Right-click Menu
-
-Cards and detail items support right-click: **Open, Properties, Edit, Audit Log, Delete** (delete requires confirmation).
-
-## Documents
-
-- **Licensed**: uploads go to the backend (`/api/upload`), viewable via their URL (ImageKit) with real PDF preview.
-- **Unlicensed**: files are tracked locally with optional PIN encryption.
-- Actions per file: **Open** (preview/external viewer), **Share** (copy link + open), **Print** (open in viewer), **Delete**.
-
-## Sync
-
-All CRUD is offline-first: local SQLite first, then GraphQL sync with idempotency keys. Deletes are tombstoned locally until the backend confirms.
+## Troubleshooting
+- **Next** is disabled → fill the required field on that step (name, then budget, then officer name and title).
+- The budget field refuses your number → the value must be greater than `0`.
+- A card has no details to open → the project was never saved; create it again.

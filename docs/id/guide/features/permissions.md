@@ -1,25 +1,23 @@
-# Izin & Onboarding
+# Izin Aplikasi
 
-Saat pertama kali aplikasi dijalankan, Civly meminta izin sistem yang dibutuhkan:
+Civly meminta izin sistem yang dipakai fiturnya: **Notifikasi** untuk pemberitahuan desktop dan **Mikrofon** untuk komentar suara.
 
-- **Mikrofon** — untuk merekam komentar suara pada dokumen.
-- **Notifikasi** — untuk peringatan/pemberitahuan sistem.
+## Yang perlu disiapkan
+- Tidak ada. Layar izin muncul sendiri setelah pengaturan awal.
 
-## Alur Izin
+## Langkah
+1. Saat layar **Izin Diperlukan** muncul, pilih **Izinkan** atau **Tolak** untuk tiap izin.
+2. Untuk mengubah nanti, buka **Preferensi → Keamanan & Izin**.
+3. Klik **Minta Izin** pada izin yang ingin diaktifkan, atau **Reset Izin** untuk memulai ulang keputusan.
+4. Klik **Uji Notifikasi** untuk memastikan notifikasi desktop benar-benar muncul.
 
-1. Setelah *Setup Wizard* selesai, dialog **Izin Diperlukan** muncul.
-2. Pilih **Izinkan** atau **Tolak** untuk masing-masing izin.
-3. Keputusan tersimpan dan bisa diubah kapan saja di **Preferensi → Keamanan & Izin**, atau melalui tombol **Reset Izin**.
+## Hasilnya
+Status tiap izin tampil sebagai **Diizinkan** atau **Belum Diizinkan**; sakelar fitur tampil **Aktif** atau **Nonaktif**. Keputusan tersimpan untuk pemakaian berikutnya.
 
-## macOS
+## Perhatian
+- Menolak izin tidak menghalangi fitur lain; hanya notifikasi desktop atau rekaman suara yang tidak berjalan.
+- Izin di aplikasi tidak selalu sama dengan izin di sistem operasi.
 
-- **Mikrofon**: aplikasi menyertakan `NSMicrophoneUsageDescription`, sehingga macOS menampilkan dialog izin sistem saat `getUserMedia` dipanggil. Jika sebelumnya ditolak di tingkat sistem, buka *System Settings → Privacy & Security → Microphone* dan aktifkan Civly, lalu klik **Minta Izin** lagi di aplikasi.
-- **Notifikasi**: menggunakan `tauri-plugin-notification` yang memicu dialog izin macOS secara otomatis.
-
-## Status yang Tampil
-
-- **Diizinkan / Aktif** — izin diberikan.
-- **Belum Diizinkan / Nonaktif** — izin ditolak atau belum diputuskan.
-
-> [!IMPORTANT]
-> Keputusan izin di aplikasi tidak selalu sinkron dengan pengaturan sistem. Jika aplikasi menampilkan "Diizinkan" tetapi fitur tidak berfungsi, periksa pengaturan privasi sistem operasi.
+## Kalau bermasalah
+- Status **Diizinkan** tetapi fitur tetap gagal → buka pengaturan privasi sistem operasi, izinkan Civly, lalu klik **Minta Izin** lagi.
+- **Uji Notifikasi** tidak bereaksi → aktifkan dulu **Notifikasi Push**, lalu ulangi pengujian.

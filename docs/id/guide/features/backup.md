@@ -1,102 +1,27 @@
-# Fitur Backup
+# Cadangan & Pulihkan
 
+Menyimpan salinan seluruh data Civly ke satu berkas, dan memulihkannya saat diperlukan.
 
-Fitur Backup & Restore menyediakan kemampuan backup dan restore database lengkap via GraphQL. Meng-ekspor semua tabel PostgreSQL ke file JSON di disk, mengunggahnya ke **ImageKit** untuk penyimpanan remote (opsional), dan mendukung restore atomik dengan keamanan transaksional. Restore dapat mengambil backup dari ImageKit meski file lokal sudah hilang.
+## Yang perlu disiapkan
+- Ruang penyimpanan yang cukup. Berkas cadangan disimpan di folder **Downloads**.
 
-## Arsitektur
+## Langkah
+1. Buka **Cadangan & Pulihkan** pada grup **Administrasi**.
+2. Pada kartu **Backup Lokal (.7z)**, klik **Backup Sekarang**. Centang **Sertakan snapshot server** bila ingin ikut menyimpan salinan data server.
+3. Untuk memulihkan, klik **Restore dari File**, pilih berkas `.7z`, centang pernyataan konfirmasi, lalu **Pulihkan Sekarang**.
+4. Aplikasi dimulai ulang setelah pemulihan selesai.
 
-```mermaid
-graph LR
-    subgraph Controller
-        A[BackupQuery] --> B[BackupService]
-        C[BackupMutation] --> B
-    end
-    subgraph Service
-        B --> D[(PostgreSQL)]
-        B --> E[File JSON di Disk]
-    end
-    subgraph Background
-        F[Auto Worker 12j] --> B
-    end
-```
+## Hasilnya
+Satu berkas `.7z` berisi basis data, dokumen, dan lampiran; riwayat cadangan tampil di kartu yang sama. Sebelum pemulihan berjalan, Civly membuat cadangan pengaman data yang sekarang.
 
-## Struktur Modul
+## Perhatian
+- Pemulihan mengganti seluruh data lokal saat ini.
+- Cadangan lokal hanya tersedia di aplikasi desktop, tidak di browser.
+- **Snapshot Server** hanya bisa dibuat dan dipulihkan bila server terhubung.
 
-| File | Peran | Deskripsi |
-|------|-------|-----------|
-| `src/features/backup/types.rs` | Tipe | Enum BackupStatus, model Backup, struct DbDump |
-| `src/features/backup/service.rs` | Logika Bisnis | Export, serialize, write, restore, background worker |
-| `src/features/backup/mod.rs` | GraphQL Resolver | Query dan Mutation resolver yang mendelegasikan ke BackupService |
+## Kalau bermasalah
+- Tombol **Backup Sekarang** tidak aktif → pastikan aplikasi desktop Civly, bukan versi browser.
+- Cadangan tidak terlihat di riwayat → klik **Segarkan**; daftar dibaca dari folder **Downloads**.
+- Pemulihan gagal → berkas mungkin tidak lengkap; gunakan berkas cadangan lain dan pastikan aplikasi tidak sedang menulis data.
 
-## Aliran Data
-
-### Alur Backup
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant GQL as GraphQL API
-    participant SVC as BackupService
-    participant DB as PostgreSQL
-    participant FS as File System
-
-    Client->>GQL: mutation { triggerBackup }
-    GQL->>SVC: run_backup(pool)
-    SVC->>DB: SELECT to_jsonb FROM contacts, companies, procurements, ...
-    DB-->>SVC: Semua baris tabel sebagai JSON
-    SVC->>SVC: Serialize struct DbDump
-    SVC->>FS: Tulis ./backups/backup_YYYYMMDD_HHMMSS.json
-    SVC->>DB: INSERT INTO backups (status = success)
-    DB-->>SVC: Record backup
-    SVC-->>GQL: Backup { id, filename, fileSize, status }
-    GQL-->>Client: Respons Backup
-```
-
-### Alur Restore
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant GQL as GraphQL API
-    participant SVC as BackupService
-    participant FS as File System
-    participant DB as PostgreSQL
-
-    Client->>GQL: mutation { restoreBackup(id: uuid) }
-    GQL->>SVC: run_restore(pool, id)
-    SVC->>DB: SELECT record backup
-    SVC->>FS: Baca file JSON backup
-    FS-->>SVC: Konten JSON
-    SVC->>SVC: Deserialize ke DbDump
-    SVC->>DB: BEGIN TRANSACTION
-    SVC->>DB: TRUNCATE semua tabel CASCADE
-    loop Untuk setiap tabel (urutan topologis)
-        SVC->>DB: INSERT rows FROM jsonb_populate_record
-    end
-    SVC->>DB: UPDATE backups SET status = restored
-    SVC->>DB: COMMIT
-    DB-->>SVC: Sukses
-    SVC-->>Client: true
-```
-
-## Tabel yang Di-backup
-
-| Tabel | Deskripsi |
-|-------|-----------|
-| `contacts` | Record kontak dinamis |
-| `identifiers` | Pemetaan identifier kontak |
-| `companies` | Record perusahaan |
-| `officers` | Record officer perusahaan |
-| `assets` | Metadata aset file |
-| `events` | Katalog event |
-| `documents` | Record dokumen |
-| `activities` | Log aktivitas |
-| `procurements` | Record procurement |
-| `tickets` | Tiket dukungan |
-
-## Auto Backup
-
-Background worker berjalan otomatis setiap **12 jam**, membuat backup tanpa interaksi user. Backup yang gagal dicatat dengan detail error di field JSONB `meta`.
-
-## Kemampuan Utama
-
+> Detail teknis: [Cadangan & Pulihkan](/id/developer/features/backup)

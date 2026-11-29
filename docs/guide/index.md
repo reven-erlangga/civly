@@ -10,11 +10,11 @@ Civly is an **offline-first desktop application** for managing companies, procur
 - **Company** — company records with locations, contacts, and identifiers.
 - **Documents** — folder-based document area with PDF, image, Excel, and text preview, comments, and highlights.
 - **Procurement** — procurement lifecycle with documents, milestones, assets, and officers.
-- **Events** — calendar for events and reminders.
+- **Events Calendar** — calendar for events and reminders.
 - **Sticky Notes** — a local canvas for quick notes.
 - **Notifications** — in-app and native desktop notifications.
-- **Search & Quick Create** — global search and fast actions from anywhere.
-- **Trash** — restore or permanently delete removed items.
+- **Search & Quick Actions** — global search and fast actions from anywhere.
+- **Recycle Bin** — restore or permanently delete removed items.
 - **Backup & Restore** — local snapshots managed from Preferences.
 - **Activity Logs & System Stats** — audit trail and local system metrics.
 
@@ -31,5 +31,5 @@ The server URL is optional. The app never blocks on it.
 
 - [Getting Started](/guide/getting-started)
 - [Feature guides](/guide/features/dashboard)
-- [Preferensi](/guide/features/preferences)
+- [Preferences](/guide/features/preferences)
 - [Reference](/reference/)

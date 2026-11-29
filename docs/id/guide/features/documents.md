@@ -1,38 +1,26 @@
-# Dokumen & Penampil Berkas
+# Dokumen
 
-Area **Dokumen** (`/files`) adalah ruang kerja dokumen lokal. Berfungsi penuh secara offline dan menjadi tempat menjelajah, mengunggah, serta melihat pratinjau berkas di luar pengadaan.
+Menelusuri, mengunggah, dan membaca berkas dari semua pengadaan dalam satu halaman.
 
-## Pohon folder
+## Yang perlu disiapkan
+- Berkas yang akan diunggah: PDF, DOCX, XLSX, PNG, atau JPG (maksimal 50MB).
 
-Dokumen dikelompokkan ke dalam folder. Memilih **All** menampilkan semua dokumen; memilih folder memfilter daftar. Metadata folder dan dokumen disimpan lokal terlebih dahulu.
+## Langkah
+1. Buka **Dokumen** pada grup **Umum**.
+2. Pilih folder di panel kiri. **Semua Dokumen** menampilkan seluruh berkas, setiap pengadaan punya foldernya sendiri, dan berkas lepas masuk ke **Lainnya**.
+3. Klik **Tambah Dokumen**, pilih berkas, isi **Catatan / Keterangan** bila perlu.
+4. Klik **Unggah Sekarang**.
 
-## Upload
+## Hasilnya
+Berkas tampil sebagai kartu di foldernya. Klik kartu untuk membuka pratinjau PDF, gambar, Excel, atau teks; gunakan **Perkecil**/**Perbesar**, **Cetak**, **Bagikan**, atau **Unduh Dokumen**.
 
-- Gunakan tombol upload atau seret berkas ke area drop zone.
-- Offline: berkas disimpan lokal beserta metadatanya.
-- Online: berkas diunggah melalui `POST /api/upload` dan URL hasilnya disimpan bersama metadata.
+## Perhatian
+- Di pratinjau Anda bisa menyorot teks dengan warna dan menulis komentar; keduanya tersimpan pada dokumen itu.
+- Berkas yang diunggah dari halaman ini disimpan di perangkat pada folder **Lainnya**, tidak ikut dikirim ke server.
+- Menghapus berkas pada detail pengadaan langsung menghapusnya dari server; tidak ada pemulihan.
 
-Lihat [Upload & Kompresi](/id/guide/features/upload) untuk aturan backend.
+## Kalau bermasalah
+- Daftar kosong → pastikan sudah ada pengadaan tersimpan dan server terhubung, lalu tekan **Coba lagi**.
+- Pratinjau kosong → gunakan **Unduh Dokumen** dan buka dengan aplikasi bawaan komputer.
 
-## Pratinjau
-
-Membuka dokumen akan merendernya di tab **Doc Viewer** full-bleed:
-
-| Jenis | Renderer |
-|---|---|
-| PDF | `PdfPage` |
-| Gambar | `ImagePage` |
-| Excel | `ExcelPage` |
-| Teks biasa | `TxtPage` |
-
-## Komentar & highlight
-
-Penampil menyediakan sidebar komentar dan highlight teks (kuning/hijau). Highlight disimpan per dokumen/berkas di store `highlight` dan dipersistenkan melalui `localStorage`.
-
-## Berkas terkunci
-
-Berkas dapat dikunci. Berkas terkunci harus dibuka kuncinya untuk sesi tersebut sebelum plaintext-nya bisa dibaca; lihat [Kunci Berkas & Enkripsi](/id/guide/features/file_lock).
-
-## Penghapusan
-
-Dokumen yang dihapus masuk ke [Trash](/id/guide/features/trash) terlebih dahulu dan bisa dipulihkan dari sana.
+Untuk mengunci berkas dengan PIN, lihat [Kunci Berkas dengan PIN](/id/guide/features/file_lock).

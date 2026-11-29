@@ -1,23 +1,22 @@
-# Dashboard
+# Dasbor
 
-Dashboard adalah layar pertama setelah aplikasi dibuka. Dashboard menampilkan **data lokal nyata** (bukan data contoh), sehingga angka yang terlihat selalu sesuai dengan data tersimpan.
+Dasbor adalah layar pertama setelah Civly dibuka dan merangkum data yang benar-benar tersimpan di perangkat Anda.
 
-## Kartu statistik
+## Yang perlu disiapkan
+- Tidak ada. Dasbor langsung terbuka tanpa pengaturan tambahan.
 
-- **Pengadaan** — jumlah item pengadaan.
-- **Mitra Kontraktor** — jumlah perusahaan terdaftar.
+## Langkah
+1. Jalankan Civly, atau klik **Dasbor** pada grup **Umum** di menu samping.
+2. Baca kartu **Pengadaan** (jumlah pengadaan) dan **Mitra Kontraktor** (jumlah perusahaan terdaftar).
+3. Pada panel **Mitra Kontraktor**, klik **Lihat Semua** atau salah satu baris untuk membuka tab **Perusahaan**.
 
-## Panel mitra kontraktor
+## Hasilnya
+Angka dan daftar mengikuti data tersimpan, bukan contoh. Jika belum ada data, kartu menampilkan `0` dan panel menampilkan pesan kosong — itu keadaan normal.
 
-Menampilkan lima perusahaan terbaru beserta statusnya. Pilih salah satu baris, atau **Lihat semua**, untuk membuka tab Perusahaan.
+## Perhatian
+- Dasbor tidak punya tombol tambah. Semua penambahan dilakukan di tab **Perusahaan** atau **Pengadaan**.
+- Angka dihitung dari data lokal, jadi bisa tertinggal dari server sampai sinkronisasi selesai.
 
-## Navigasi
-
-Dashboard tidak membuka modal atau wizard sendiri; setiap pintasan membuka tab biasa di workspace (Perusahaan, Pengadaan, Preferensi, dan seterusnya), sehingga tab tetap menjadi satu-satunya sumber navigasi.
-
-## Tata letak
-
-Halaman mengikuti preferensi **Page Layout** (kiri / tengah / kanan / penuh) dan grid-nya menyesuaikan lebar yang tersedia.
-
-> [!NOTE]
-> Jika belum ada data, kartu menampilkan `0` dan panel menampilkan pesan kosong. Itu normal, bukan kegagalan aplikasi.
+## Kalau bermasalah
+- Angka tetap `0` padahal data ada → pastikan Anda membuka perangkat yang sama, lalu periksa **Status Sinkronisasi** di bilah bawah.
+- Nama perusahaan tidak muncul di panel → klik **Lihat Semua**; panel hanya memuat beberapa perusahaan terbaru.

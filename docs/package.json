@@ -1,5 +1,10 @@
 {
   "devDependencies": {
+    "@braintree/sanitize-url": "^6.0.4",
+    "cytoscape": "^3.34.0",
+    "cytoscape-cose-bilkent": "^4.1.0",
+    "dayjs": "^1.11.21",
+    "debug": "^4.4.1",
     "mermaid": "^11.16.0",
     "vitepress": "^2.0.0-alpha.17",
     "vitepress-mermaid": "^2.1.2"

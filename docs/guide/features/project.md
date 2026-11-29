@@ -12,19 +12,19 @@ The Project Management module provides multi-tenant project organization, client
 
 ## User Flow
 
-1. Navigate to **Proyek** in the desktop application navigation menu.
-2. Click **Buat Proyek** to launch the project modal dialog.
+1. Navigate to **Projects** in the desktop application navigation menu.
+2. Click **New Project** to launch the project modal dialog.
 3. Fill in the required details:
    - **Name & Code**: Identifier and name of the project.
    - **Budget & Currency**: Allocated funds for project execution.
    - **Timelines**: Start date and completion deadlines.
    - **Service Provider & Priority**: Vendor assignment and priority rating.
-4. Click **Simpan** to record the project.
+4. Click **Save** to record the project.
 
 ## Context Menu & Quick Actions
 
 Right-clicking any project card provides options to:
-- **Buka Detail**: View comprehensive project milestones and documents.
+- **Open Details**: View comprehensive project milestones and documents.
 - **Edit**: Update parameters, timelines, or provider information.
-- **Properti**: View creation metadata and sync status.
-- **Hapus**: Move the project to Trash (soft delete with restore capability).
+- **Properties**: View creation metadata and sync status.
+- **Delete**: Move the project to the Recycle Bin (soft delete with restore capability).

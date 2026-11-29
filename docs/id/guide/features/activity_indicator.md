@@ -1,27 +1,25 @@
-# Indikator Aktivitas & Riwayat Sinkron
+# Status Sinkronisasi
 
-## Indikator Sinkronisasi
+Menunjukkan apakah Civly terhubung dan apakah perubahan sudah terkirim ke server.
 
-Di bilah status bawah aplikasi terdapat indikator status koneksi:
+## Yang perlu disiapkan
+- Server yang sudah diatur di **Preferensi → Konfigurasi Server**.
 
-- **Online** — terhubung ke jaringan.
-- **Offline** — tidak ada koneksi; data tetap disimpan lokal dan antrian sinkronisasi menunggu.
-- **Terakhir Sinkron** — waktu sinkronisasi terakhir yang berhasil.
+## Langkah
+1. Lihat bilah status di bawah jendela: **Online**, **Offline**, atau **Menyinkronkan...**, beserta waktu **Terakhir Sinkron**.
+2. Klik ikon sinkronisasi di bilah atas untuk membuka panel **Aktivitas**.
+3. Periksa status setiap item: **Tertunda**, **Menyinkronkan...**, **Tersinkron**, atau **Gagal**.
+4. Klik **Riwayat** untuk melihat catatan sinkronisasi sebelumnya.
 
-## Riwayat Sinkron
+## Hasilnya
+Saat koneksi kembali, antrean diproses otomatis dan status berubah menjadi **Tersinkron**. Pengiriman ulang tidak membuat data ganda.
 
-Panel **Activity Sync** (di bilah navigasi) menampilkan riwayat antrian sinkronisasi: entitas, aksi, status (pending/sukses/gagal), dan payload.
+## Perhatian
+- **Offline** bukan kesalahan; perubahan tetap tersimpan dan menunggu.
+- Angka pada ikon menunjukkan jumlah item yang masih tertunda.
 
-## Cara Kerja Offline-First
+## Kalau bermasalah
+- Item tetap **Gagal** → periksa koneksi dan alamat server, lalu mulai ulang aplikasi agar antrean diproses lagi.
+- Sinkron berjalan terus tanpa selesai → tunggu; jumlah data besar butuh waktu, jangan menutup aplikasi.
 
-```mermaid
-flowchart LR
-    A[Aksi Pengguna] --> B[Simpan ke SQLite lokal]
-    B --> C{Online?}
-    C -->|Ya| D[Sinkron ke backend via GraphQL]
-    C -->|Tidak| E[Antri di Sync Queue]
-    E --> F{Kembali online?}
-    F -->|Ya| D
-```
-
-Setiap mutasi memakai **Idempotency-Key** sehingga retry tidak menggandakan data. Saat aplikasi kembali online, antrian diproses otomatis.
+> Detail teknis: [Sinkronisasi](/id/developer/features/sync)

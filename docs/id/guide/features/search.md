@@ -1,23 +1,24 @@
-# Pencarian (Smart Quick Search)
+# Pencarian Cepat
 
-Pencarian global dapat dibuka dengan:
+Mencari perusahaan, pengadaan, berkas, dan menu dari satu kotak.
 
-- Mengklik kotak **Smart Quick Search** di bilah navigasi atas, atau
-- Menekan **⌘ + K** (macOS) / **Ctrl + K**.
+## Yang perlu disiapkan
+- Tidak ada.
 
-## Cara Menggunakan
+## Langkah
+1. Klik kotak **Pencarian Cepat** di bilah atas; pada layar kecil klik ikon cari.
+2. Ketik kata kunci. Hasil lokal muncul langsung.
+3. Pindah antar hasil dengan **↑/↓**, pilih dengan **Enter**, atau klik hasilnya.
+4. Tekan **Esc** untuk menutup pencarian.
 
-1. Ketik kata kunci (minimal 1 karakter; pencarian server aktif mulai 2 karakter).
-2. Hasil lokal tampil langsung: navigasi menu, **perusahaan**, **pengadaan**, dan file lampiran dari pengadaan yang pernah dibuka.
-3. Jika server terkonfigurasi, hasil dari backend (pencarian pintar) ditambahkan di bawah hasil lokal.
-4. Navigasi dengan **↑/↓** dan pilih dengan **Enter**, atau klik hasilnya. **Esc** menutup pencarian.
+## Hasilnya
+Hasil dikelompokkan menjadi navigasi menu, **Perusahaan**, **Pengadaan**, **Berkas Pengadaan**, dan **Dokumen**. Memilih hasil membuka halaman atau pratinjau berkas terkait.
 
-## Jenis Hasil
+## Perhatian
+- Hasil dari server baru muncul setelah 2 karakter dan hanya bila server terhubung.
+- Berkas hanya bisa ditemukan jika pernah dibuka di perangkat ini.
+- Pencarian tidak mencari teks di dalam isi dokumen.
 
-| Kategori | Sumber | Aksi |
-|---|---|---|
-| Navigasi menu | lokal | membuka halaman |
-| Perusahaan | database lokal SQLite | membuka halaman Perusahaan |
-| Pengadaan | SQLite + backend | membuka detail pengadaan |
-| Berkas | lampiran lokal yang pernah dibuka | membuka preview berkas |
-| Hasil server | backend (saat server terkonfigurasi) | membuka halaman tujuan |
+## Kalau bermasalah
+- Kotak pencarian tidak terlihat → layar terlalu sempit; gunakan ikon cari di bilah atas.
+- Hasil selalu kosong → pastikan ejaan kata kunci benar dan data memang sudah tersimpan di perangkat ini.

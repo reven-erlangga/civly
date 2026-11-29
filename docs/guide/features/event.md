@@ -1,75 +1,25 @@
-# Event Feature
+# Events Calendar
 
+**Events Calendar** keeps your meetings, milestones and deadlines in month, week, and day views.
 
-The Event feature manages a global catalog of events (e.g. upcoming procurement milestones, deadlines, meetings). Events can be queried with optional **month** and **year** filters to retrieve calendar-style listings.
+## Before you start
+- Nothing to prepare; events work with or without a server.
 
-## Architecture
+## Steps
+1. Press the calendar icon in the navigation bar (**Events Calendar**). On narrow windows it is inside the **More Actions** menu.
+2. Move between months with the arrows, or press **Today**. Change the view with **Month**, **Week**, or **Day**.
+3. Press a day cell (or its `+` icon) to open **Create New Event**.
+4. Fill the title, date and time, and description, then save.
+5. Select an event to open its details, then choose **Edit** or **Delete**.
 
-```mermaid
-graph LR
-    subgraph Controller
-        A[EventQuery] --> B[EventService]
-        C[EventMutation] --> B
-    end
-    subgraph Service
-        B --> D[(PostgreSQL)]
-    end
-    subgraph Consumers
-        E[Procurement] -.->|upcoming_event_ids| A
-    end
-```
+## Result
+The event appears as a pill on that day and opens again whenever you select it. Events linked to a procurement are stored with that project.
 
-## Module Structure
+## Notes
+- Events created inside a procurement use the **Add Calendar Event** window with the same fields.
+- The month grid shows the first two events of a day; press **+N more** to list the rest.
+- Everything works offline; sync (if enabled) happens later.
 
-| File | Role | Description |
-|------|------|-------------|
-| `src/features/event/types.rs` | Types | `Event` model, `CreateEventInput` DTO |
-| `src/features/event/service.rs` | Business Logic | CRUD operations, month/year filtering, `Eventable` trait |
-| `src/features/event/mod.rs` | GraphQL Resolvers | `EventQuery` and `EventMutation` delegating to `EventService` |
-
-## Data Flow
-
-### List Events (with filters)
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant GQL as GraphQL API
-    participant SVC as EventService
-    participant DB as PostgreSQL
-
-    Client->>GQL: query { events(month: 6, year: 2026) }
-    GQL->>SVC: find_all(pool, Some(6), Some(2026))
-    SVC->>DB: SELECT ... WHERE EXTRACT(MONTH)=6 AND EXTRACT(YEAR)=2026
-    DB-->>SVC: Event rows
-    SVC-->>GQL: Vec<Event>
-    GQL-->>Client: events[]
-```
-
-### Create Event
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant GQL as GraphQL API
-    participant SVC as EventService
-    participant DB as PostgreSQL
-
-    Client->>GQL: mutation { createEvent(input: { title, eventDate }) }
-    GQL->>SVC: create(pool, input)
-    SVC->>DB: INSERT INTO events
-    DB-->>SVC: Event row
-    SVC-->>GQL: Event
-    GQL-->>Client: Event { id, title, eventDate }
-```
-
-## Integration with Procurement
-
-Procurements reference events via `upcoming_event_ids` (UUID array). This allows procurement records to track which events are upcoming and relevant to their timeline.
-
-## Key Capabilities
-
-- **Calendar Listing**: Query events by `month` and/or `year` for calendar views.
-- **Fetch by IDs**: Retrieve specific events by a list of UUIDs.
-- **Create Event**: Create new events with title, description, and date.
-- **Eventable Trait**: Trait for other entities to expose their event IDs.
+## Troubleshooting
+- No event appears after saving → check the month and year in the page header; the event may be in another month.
+- An event disappears → it was deleted, or it belonged to a procurement that was removed.

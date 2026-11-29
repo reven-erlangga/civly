@@ -1,22 +1,23 @@
-# Quick Create & Menu Konteks
+# Aksi Cepat & Klik Kanan
 
-## Quick Create (Aksi Cepat)
+Jalan pintas untuk menjalankan tindakan tanpa berpindah tab.
 
-Tombol **Quick Actions** (ikon ⚡ di bilah navigasi) membuka panel **Quick Create** berisi pintasan cepat:
+## Yang perlu disiapkan
+- Tidak ada.
 
-- Membuat cadangan (backup) sekarang.
-- Membuka halaman/tindakan umum tanpa berpindah tab.
+## Langkah
+1. Klik tombol **Aksi Cepat** (ikon roda gigi) di bilah atas untuk membuka menu pintasan.
+2. Atau klik kanan pada item: kartu **Pengadaan**, tugas, acara, berkas pada detail pengadaan, tab, dan item menu samping.
+3. Pilih tindakan pada menu yang muncul.
+4. Tekan **Esc** atau klik di luar menu untuk menutupnya.
 
-## Menu Konteks (Klik Kanan)
+## Hasilnya
+Menu klik kanan pada kartu pengadaan berisi **Buka**, **Properties**, **Ubah Atribut**, **Audit Log**, dan **Hapus**. Setiap tindakan hapus selalu meminta konfirmasi lewat dialog aplikasi, bukan dialog browser.
 
-Hampir semua item di aplikasi mendukung **klik kanan** untuk membuka menu konteks:
+## Perhatian
+- Sebagian besar tindakan tersedia lewat klik kanan; menu **Aksi Cepat** hanya berisi pintasan umum.
+- Bila sebuah pintasan di menu Aksi Cepat belum merespons, gunakan menu samping atau klik kanan itemnya.
 
-| Konteks | Menu |
-|---|---|
-| Kartu Pengadaan | Buka, Properties, Edit, Log Aktivitas, Hapus |
-| Tugas / Event / Berkas di detail pengadaan | Properties, Edit, Hapus |
-
-Menu konteks ditutup dengan mengklik di luar menu atau menekan `Esc`.
-
-> [!IMPORTANT]
-> Aksi **Hapus** selalu meminta konfirmasi melalui dialog khusus. Di lingkungan desktop (Tauri), `window.confirm()` tidak didukung, sehingga semua konfirmasi memakai dialog bawaan aplikasi.
+## Kalau bermasalah
+- Menu klik kanan tidak muncul → pastikan Anda mengklik item, bukan area kosong halaman.
+- Menu tertutup sendiri → hindari mengklik dua kali; sekali klik sudah cukup.

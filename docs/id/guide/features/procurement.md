@@ -1,38 +1,29 @@
-# Fitur Pengadaan (Procurement)
+# Pengadaan
 
-Fitur Pengadaan mengelola proyek pengadaan konstruksi/pemerintah secara menyeluruh: data umum, kontak pejabat, milestone (tugas), aset, dokumen, event, dan jejak audit.
+Mengelola proyek pengadaan beserta anggaran, pejabat, dokumen, tugas, aset, dan acaranya.
 
-## Membuat Pengadaan
+## Yang perlu disiapkan
+- Nama pengadaan.
+- Anggaran/nilai kontrak dan tenggat waktu.
+- Nama serta jabatan pejabat pengadaan.
 
-1. Buka **Pengadaan** di menu samping, klik **Buat Proyek Baru**.
-2. Lengkapi wizard 3 langkah:
-   - **Overview** — nama (wajib), deskripsi, nama penyedia jasa, prioritas, kategori, mata uang, lokasi, progres.
-   - **Plan** — budget (wajib) dan tanggal (mulai, tenggat).
-   - **Pengadaan** — nama/jabatan pejabat (wajib), telepon, email, catatan.
-3. Simpan — item langsung tersimpan di SQLite lokal dan disinkronkan ke backend saat online.
+## Langkah
+1. Buka **Pengadaan** pada grup **Umum**, lalu klik **Pengadaan Baru**.
+2. **Overview**: nama (wajib), perusahaan, deskripsi, penyedia jasa, prioritas, kategori, mata uang, lokasi, progres.
+3. **Plan**: anggaran (wajib), tanggal mulai, dan tenggat waktu.
+4. **Pengadaan**: nama dan jabatan pejabat (wajib), telepon, email, catatan.
+5. Klik **Simpan Data**.
 
-## Tampilan Detail
+Buka kartu pengadaan untuk masuk **Detail Pengadaan**: ringkasan, **Pejabat Pengadaan**, bagian **Dokumen & Berkas**, daftar **Tasks**, **Aset / Material**, jadwal event, dan linimasa aktivitas.
 
-Klik pengadaan untuk membuka halaman detail:
+## Hasilnya
+Pengadaan tampil di daftar dengan status dan prioritasnya. Dari detail, gunakan **Edit**, **Bagikan**, atau **Cetak** untuk laporan pengadaan.
 
-- **Informasi umum** — deskripsi, penyedia jasa, budget, tanggal, lokasi, catatan (kolom tanpa data disembunyikan).
-- **Kartu pejabat** — nama, jabatan, dan aksi cepat telepon/email (hanya jika tersedia).
-- **Dokumen** — unggah, buka, bagikan, cetak, kunci (PIN), dan hapus per berkas.
-- **Tugas (Milestone)** — tambah/centang/edit/hapus, tersinkron sebagai milestone.
-- **Aset** — nama, spesifikasi, jumlah, satuan.
-- **Event** — jadwalkan rapat tindak lanjut terkait pengadaan.
-- **Linimasa aktivitas** — jejak audit perubahan.
+## Perhatian
+- **Hapus** pengadaan meminta konfirmasi dan tidak bisa dibatalkan.
+- Setiap perubahan disimpan lokal lebih dulu; pengiriman ke server menunggu koneksi.
+- Klik kanan kartu pengadaan untuk **Buka**, **Properties**, **Ubah Atribut**, **Audit Log**, dan **Hapus**.
 
-## Menu Klik Kanan
-
-Kartu dan item detail mendukung klik kanan: **Buka, Properties, Edit, Log Aktivitas, Hapus** (hapus memerlukan konfirmasi).
-
-## Dokumen
-
-- **Berlisensi**: unggahan dikirim ke backend (`/api/upload`), dapat dibuka lewat URL-nya (ImageKit) dengan preview PDF asli.
-- **Tidak berlisensi**: berkas dilacak lokal dengan enkripsi PIN opsional.
-- Aksi per berkas: **Buka** (preview/viewer eksternal), **Bagikan** (salin link + buka), **Cetak** (buka di viewer), **Hapus**.
-
-## Sinkronisasi
-
-Semua CRUD bersifat offline-first: SQLite lokal dulu, lalu sinkron GraphQL dengan idempotency key. Penghapusan ditombstone lokal sampai backend mengonfirmasi.
+## Kalau bermasalah
+- Tombol **Lanjut** tidak aktif → langkah pertama butuh nama, langkah kedua butuh anggaran lebih dari 0, langkah ketiga butuh nama dan jabatan pejabat.
+- Detail tidak terbuka → tutup lalu buka kembali tab pengadaan.
