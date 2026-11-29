@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fly } from "svelte/transition";
-    import { Button, DynamicIcon, FilterTab } from "$lib/components/atoms";
+    import { Button, DynamicIcon, FilterTab, Skeleton } from "$lib/components/atoms";
     import { colors } from "$lib/guidelines";
     import { openPage } from "$lib/navigation/open-page";
     import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
@@ -46,7 +46,7 @@
 
     function openProject(project: Procurement) {
         openPage("procurement", {
-            tabId: `project-${project.id}`,
+            tabId: `procurement-${project.id}`,
             title: project.name,
             path: `/procurement?id=${project.id}`,
             parentId: "procurement",
@@ -144,8 +144,18 @@
     </div>
 
     {#if $loading}
-        <div class="text-center py-12 text-(--text-dim) font-bold text-[calc(13px*var(--text-scale))]">
-            {t('procurement.loading')}
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" aria-busy="true" aria-label={t('procurement.loading')}>
+            {#each Array(6) as _}
+                <div class="rounded-[16px] border border-(--glass-border) p-4 flex flex-col gap-3">
+                    <Skeleton variant="text" class="w-1/2" />
+                    <Skeleton variant="text" class="w-3/4" />
+                    <Skeleton class="h-2 w-full" radius="999px" />
+                    <div class="flex gap-2">
+                        <Skeleton class="h-6 w-20" radius="8px" />
+                        <Skeleton class="h-6 w-16" radius="8px" />
+                    </div>
+                </div>
+            {/each}
         </div>
     {:else}
         <div class="flex flex-wrap items-center gap-3">

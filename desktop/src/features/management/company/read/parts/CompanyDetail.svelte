@@ -1,12 +1,16 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Button, DynamicIcon } from "$lib/components/atoms";
+    import { Button, DynamicIcon, Skeleton } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
     import { fade, slide } from "svelte/transition";
     import { createCompanyStore } from "../stores/company.stores";
     import { loadCompanyLocal, syncCompanyRemote, saveCompanyLogo } from "../stores/company-detail.stores";
     import { openPage } from "$lib/navigation/open-page";
     import { invoke } from "@tauri-apps/api/core";
+    import {
+        isTauriRuntime,
+        listProcurementsLocal,
+    } from "../../../procurement/shared/services/local-procurement-store.util";
     import type { Company } from "../../shared/types/company.type";
     import type { ProcurementSummary } from "../../../procurement/shared/types/procurement.type";
 
@@ -37,6 +41,27 @@
         }
 
         let cancelled = false;
+
+        if (!isTauriRuntime()) {
+            // Browser build: filter the localStorage procurements by owner.
+            linkedProcurements = listProcurementsLocal()
+                .filter(
+                    (p) =>
+                        p.clientId === id ||
+                        p.client?.id === id ||
+                        p.company?.id === id ||
+                        p.companyId === id,
+                )
+                .slice(0, 20)
+                .map((p) => ({
+                    id: p.id,
+                    name: p.name,
+                    code: p.code,
+                    status: p.status,
+                }));
+            return;
+        }
+
         invoke<ProcurementSummary[]>("list_procurements_by_client", {
             companyId: id,
             limit: 20,
@@ -120,11 +145,20 @@
 </script>
 
 {#if loadingDetail}
-    <div class="flex flex-col items-center justify-center h-full text-[var(--text-dim)] gap-4">
-        <div class={animations.pageSpinner}>
-            <DynamicIcon name="m-spin" size={22} />
+    <div class="flex flex-col gap-5 p-6 w-full" aria-busy="true" aria-label="Memuat detail perusahaan">
+        <div class="flex items-center gap-4">
+            <Skeleton variant="circle" class="h-20 w-20 shrink-0" />
+            <div class="flex flex-col gap-2 flex-1">
+                <Skeleton variant="text" class="w-1/3 h-6" />
+                <Skeleton variant="text" class="w-1/4" />
+            </div>
         </div>
-        <span class="text-[calc(13px*var(--text-scale))] font-semibold">Memuat detail perusahaan...</span>
+        {#each Array(4) as _}
+            <div class="flex flex-col gap-2">
+                <Skeleton variant="text" class="w-1/5" />
+                <Skeleton class="h-4 w-full" radius="6px" />
+            </div>
+        {/each}
     </div>
 {:else if company}
     <div class="company-detail" in:fade={{ duration: 250 }}>

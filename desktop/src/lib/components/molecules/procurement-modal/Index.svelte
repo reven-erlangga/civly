@@ -46,7 +46,7 @@
     });
 
     let companyOptions = $derived([
-        { value: "", label: "-- Pilih Perusahaan / Klien --" },
+        { value: "", label: "-- Pilih Perusahaan --" },
         ...companies.map((c) => ({
             value: c.id,
             label: c.code ? `${c.name} (${c.code})` : c.name,
@@ -144,10 +144,10 @@
                         <div class={forms.fieldGroup}>
                             <Select
                                 id="proj-company"
-                                label="Perusahaan"
-                                value={$data.companyId || ""}
+                                label="Perusahaan Pelaksana"
+                                value={$data.clientId || ""}
                                 disabled={$isLoading}
-                                onchange={(val) => formStore.updateField("companyId", val)}
+                                onchange={(val) => formStore.updateField("clientId", val)}
                                 options={companyOptions}
                             />
                         </div>
@@ -156,7 +156,7 @@
                         <Textarea label={t('procurement.detailProject')} rows={3} placeholder="Deskripsi pengadaan..." value={$data.description} oninput={(e) => formStore.updateField("description", (e.target as HTMLTextAreaElement).value)} disabled={$isLoading} />
                     </div>
                         <div class={forms.fieldGroup}>
-                        <Input label="Nama Penyedia Jasa" placeholder="Contoh: PT. Wijaya Karya" value={$data.serviceProvider} oninput={(e) => formStore.updateField("serviceProvider", (e.target as HTMLInputElement).value)} disabled={$isLoading} />
+                        <Input label="Nama Pemberi Tugas" placeholder="Contoh: PT. Adhi Karya" value={$data.serviceProvider} oninput={(e) => formStore.updateField("serviceProvider", (e.target as HTMLInputElement).value)} disabled={$isLoading} />
                     </div>
                         <div class={forms.fieldRow}>
                             <Select
@@ -199,7 +199,13 @@
                         </div>
 
                         <div class={forms.fieldGroup}>
-                            <Input label="Progress (%)" placeholder="" value={String($data.progress ?? "")} oninput={(e) => formStore.updateField("progress", (e.target as HTMLInputElement).value)} disabled={$isLoading} />
+                            <Input label="Progress (%)" placeholder="0 - 100" value={String($data.progress ?? "")} oninput={(e) => {
+                                const raw = (e.target as HTMLInputElement).value;
+                                const n = Number(raw);
+                                // Keep the field editable while typing; the store
+                                // clamps to 0-100 when the form is submitted.
+                                formStore.updateField("progress", raw.trim() === "" || !Number.isFinite(n) ? "" : n);
+                            }} disabled={$isLoading} />
                         </div>
                     </div>
                 {:else if $step === 1}

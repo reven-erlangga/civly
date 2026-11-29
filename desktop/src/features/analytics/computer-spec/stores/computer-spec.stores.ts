@@ -4,12 +4,12 @@ import type { ComputerSpec } from "../types/computer-spec.type";
 const defaultSpec: ComputerSpec = {
   deviceType: "desktop",
   computerName: "My Computer",
-  cpuModel: "Unknown Processor",
-  cores: 1,
+  cpuModel: "",
+  cores: 0,
   ramGb: 0,
-  serialNumber: "Unknown",
-  osDetail: "Unknown OS",
-  arch: "x86_64",
+  serialNumber: "",
+  osDetail: "",
+  arch: "",
   os: "",
   username: "",
   wallpaper: null,
@@ -70,14 +70,14 @@ function parseGb(val: string | undefined): number | null {
 
 /** Format RAM value for display */
 export function formatRam(gb: number): string {
-  if (gb <= 0) return "Unknown";
+  if (!gb || gb <= 0) return "-";
   if (gb >= 1024) return `${(gb / 1024).toFixed(1)} TB`;
   return `${gb} GB`;
 }
 
 /** Format CPU model with core count */
 export function formatCpu(model: string, cores: number): string {
-  if (!model || model === "Unknown Processor") return "Unknown Processor";
+  if (!model) return "-";
   // Truncate long CPU names gracefully
   const short = model.length > 40 ? model.substring(0, 38) + "..." : model;
   return short;

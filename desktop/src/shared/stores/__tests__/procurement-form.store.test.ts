@@ -339,6 +339,24 @@ describe("ProcurementFormStore", () => {
       expect(get(store.message)).toBe("Pengadaan berhasil dibuat!");
     });
 
+    it("passes the selected company (clientId) to the create call", async () => {
+      const created = { id: "p2", code: "PRC-002", name: "With Company", budget: 100000, status: "Draft" as const, priority: "Medium" as const };
+      mockCreateProcurement.mockResolvedValue(created);
+
+      store.updateField("name", "With Company");
+      store.updateField("budget", 100000);
+      store.updateField("officerName", "John");
+      store.updateField("officerTitle", "Manager");
+      store.updateField("clientId", "company-1");
+
+      await store.submitForm();
+
+      expect(mockCreateProcurement).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ clientId: "company-1" }),
+      );
+    });
+
     it("updates an existing procurement on successful submission", async () => {
       const updated = { id: "p1", code: "PRC-001", name: "Updated", budget: 100000, status: "Active" as const, priority: "Medium" as const };
       mockUpdateProcurement.mockResolvedValue(updated);

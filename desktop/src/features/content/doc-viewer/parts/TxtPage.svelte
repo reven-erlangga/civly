@@ -4,7 +4,7 @@
     import { t } from "$lib/utils/i18n";
     import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 
-    import { documentActionStore } from "../stores/document-action.stores.svelte";
+    import { documentActionStore, shareDocumentWithFeedback } from "../stores/document-action.stores.svelte";
 
     let {
         file,
@@ -41,7 +41,7 @@
                 <Button
                     variant="ghost"
                     size="sm"
-                    onclick={() => documentActionStore.shareDocument(file)}
+                    onclick={() => shareDocumentWithFeedback(file)}
                     title="Bagikan Dokumen"
                 >
                     <DynamicIcon name="m-share" size={14} />

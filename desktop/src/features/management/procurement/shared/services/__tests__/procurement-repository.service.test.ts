@@ -76,6 +76,11 @@ import {
 describe("procurement-repository.service", () => {
   const SERVER = "http://test:8000";
 
+  // These tests cover the Tauri IPC path (`invoke` is mocked at the API level).
+  beforeEach(() => {
+    (window as any).__TAURI_INTERNALS__ = {};
+  });
+
   describe("module-level registration", () => {
     it("registers procurement create, update, and delete sync mutations", () => {
       expect(mockRegisterSyncMutation).toHaveBeenCalledWith(

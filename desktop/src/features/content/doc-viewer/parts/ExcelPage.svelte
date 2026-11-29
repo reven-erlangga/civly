@@ -6,7 +6,7 @@ import { Search } from "@lucide/svelte";
     import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import { contextMenuState } from "../../../core/context-menu/stores/context-menu.stores.svelte";
     import { highlightState } from "$lib/stores/highlight/highlight.svelte";
-    import { documentActionStore } from "../stores/document-action.stores.svelte";
+    import { documentActionStore, shareDocumentWithFeedback } from "../stores/document-action.stores.svelte";
     import { getColumnLabel, generateDefaultWorkbook } from "../shared/utils/doc-viewer.util";
 
     let {
@@ -103,7 +103,7 @@ import { Search } from "@lucide/svelte";
                 <Button
                     variant="ghost"
                     size="sm"
-                    onclick={() => documentActionStore.shareDocument(file)}
+                    onclick={() => shareDocumentWithFeedback(file)}
                     title="Bagikan Dokumen"
                 >
                     <DynamicIcon name="m-share" size={14} />

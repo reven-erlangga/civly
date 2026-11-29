@@ -13,6 +13,7 @@
         getCachedPageComponent,
         loadPageComponent,
     } from "$lib/navigation";
+    import { applyScrollTop, getRememberedScrollTop, rememberScrollTop } from "@shared/utils/scroll-memory.util";
 
     let activeComponent = $state<Component<any> | null>(null);
     let loadError = $state("");
@@ -22,7 +23,10 @@
     const activePath = $derived(tabsState.activeTab?.path ?? "/");
     const activePageId = $derived(resolvePage(activePath)?.id ?? "dashboard");
     const isFullBleed = $derived(
-        activePath.includes("previewFile") || activePath.startsWith("/notes")
+        activePath.includes("previewFile") ||
+            activePath.startsWith("/notes") ||
+            // Document preview lives in its own tab (/files?preview=<id>).
+            (activePath.startsWith("/files") && activePath.includes("preview="))
     );
 
     // Lazy-load only the active page. Cached pages render synchronously; an
@@ -62,18 +66,56 @@
         uiState.showQuickActions ||
         uiState.showActivityPanel
     );
+
+    // Whether the tab strip reaches the panel's right edge. When it does, that
+    // corner is squared so the last tab merges into the content. The left corner
+    // is always squared while tabs exist: the strip always starts with a tab,
+    // even when it is scrolled.
+    let tabsFlushRight = $state(false);
+
+    // Per-tab scroll memory for the workspace container. Pages whose height is
+    // auto (most of them) scroll here, not in their own content wrapper.
+    let tabScrollEl = $state<HTMLDivElement | null>(null);
+
+    function tabScrollKey(id: string): string {
+        return `tab-scroll:${id}`;
+    }
+
+    function handleTabScroll(event: Event) {
+        const id = tabsState.activeTab?.id;
+        // Ignore programmatic scrolls from our own restore.
+        if (!id || !tabScrollEl || !event.isTrusted) return;
+        rememberScrollTop(tabScrollKey(id), tabScrollEl.scrollTop);
+    }
+
+    $effect(() => {
+        const id = tabsState.activeTab?.id;
+        const el = tabScrollEl;
+        // Re-run when the page component finishes loading.
+        void activeComponent;
+        if (!id || !el) return;
+        applyScrollTop(el, getRememberedScrollTop(tabScrollKey(id)));
+    });
 </script>
 
-<div class="flex-1 flex gap-4 overflow-hidden min-w-0">
+<div
+    class="workspace flex-1 flex gap-4 overflow-hidden min-w-0"
+    class:has-tabstrip={tabsState.tabs.length > 0}
+>
     <!-- Main workspace column -->
     <div class="flex-1 flex flex-col overflow-hidden pt-4 min-w-0 transition-[flex]">
         {#if tabsState.tabs.length > 0}
-            <TabStrip />
+            <TabStrip
+                onEdgesChange={({ right }) => {
+                    tabsFlushRight = right;
+                }}
+            />
         {/if}
 
         <div
             class="floating-glass flex-1 flex overflow-hidden relative"
-            class:has-tabs={tabsState.tabs.length > 0}
+            class:tabs-left={tabsState.tabs.length > 0}
+            class:tabs-right={tabsState.tabs.length > 0 && tabsFlushRight}
             class:overlay-top={uiState.blockingOverlayActive}
         >
             <main class="flex-1 relative overflow-hidden">
@@ -84,6 +126,8 @@
                         <div
                             class="tab-instance"
                             class:full-bleed={isFullBleed}
+                            bind:this={tabScrollEl}
+                            onscroll={handleTabScroll}
                         >
                             <ContentLayout fullBleed={isFullBleed}>
                                 <CurrentPage tab={activeTab} />
@@ -125,10 +169,25 @@
 </div>
 
 <style>
-    /* Only flatten top-LEFT corner when tabs are present (connects with leftmost tab).
-       Top-right corner always stays rounded. */
-    .has-tabs {
+    /* The content panel merges with the tab strip: its top corners are squared
+       only while the strip is flush with that edge, so the active tab flows into
+       the page instead of appearing to float above a rounded card. */
+    .tabs-left {
         border-top-left-radius: 0 !important;
+    }
+
+    .tabs-right {
+        border-top-right-radius: 0 !important;
+    }
+
+    /* Right panel (notifications, properties, …) starts on the same line as the
+       content panel: top padding + the tab strip height. */
+    .workspace {
+        --tabstrip-height: 0px;
+    }
+
+    .workspace.has-tabstrip {
+        --tabstrip-height: 40px;
     }
 
     .overlay-top {
@@ -245,7 +304,7 @@
         width: 0;
         opacity: 0;
         visibility: hidden;
-        padding-top: 64px;
+        padding-top: calc(1rem + var(--tabstrip-height, 0px));
         transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1),
                     opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }

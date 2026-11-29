@@ -1,6 +1,7 @@
 import { t } from "$lib/utils/i18n";
 import { toastState } from "$lib/stores/toast/toast.svelte";
 import { uiState } from "$lib/stores/ui/ui.svelte";
+import { isTauriRuntime } from "@shared/utils/runtime.util";
 import {
   collectServerSnapshot,
   createLocalBackup,
@@ -50,6 +51,11 @@ class LocalBackupState {
     return Boolean(uiState.serverUrl?.trim());
   }
 
+  /** Local .7z backup needs the desktop shell (filesystem + native picker). */
+  get available(): boolean {
+    return isTauriRuntime();
+  }
+
   clearMessages() {
     this.error = "";
     this.notice = "";
@@ -57,6 +63,14 @@ class LocalBackupState {
 
   async loadHistory() {
     if (this.loadingHistory) return;
+    if (!this.available) {
+      this.entries = [];
+      this.lastBackup = null;
+      // The card renders a static "desktop only" note for this case; keeping
+      // `notice` empty avoids showing the same message twice.
+      this.notice = "";
+      return;
+    }
     this.loadingHistory = true;
     try {
       this.entries = await listLocalBackups();
@@ -70,6 +84,10 @@ class LocalBackupState {
 
   async runBackup() {
     if (this.busy) return;
+    if (!this.available) {
+      this.error = t("preferences.backupOnlyDesktop");
+      return;
+    }
     this.busy = true;
     this.clearMessages();
 
@@ -101,6 +119,10 @@ class LocalBackupState {
   async beginRestore() {
     if (this.restoring) return;
     this.clearMessages();
+    if (!this.available) {
+      this.error = t("preferences.backupOnlyDesktop");
+      return;
+    }
     try {
       const path = await pickBackupFile();
       if (!path) return;
@@ -138,6 +160,7 @@ class LocalBackupState {
 
   async restartNow() {
     if (this.restarting) return;
+    if (!this.available) return;
     this.restarting = true;
     try {
       await restartApplication();

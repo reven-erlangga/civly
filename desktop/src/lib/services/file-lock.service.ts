@@ -99,3 +99,31 @@ export async function unlockFile(
 export function isFileLocked(file: ProjectFile): boolean {
   return file.encrypted === true || !!file.encryptedContent;
 }
+
+/**
+ * Remove a file's PIN: verify the PIN, decrypt the content back to plaintext
+ * and drop the encryption metadata plus the persisted ciphertext blob.
+ */
+export async function removeFileLock(
+  projectId: string,
+  file: ProjectFile,
+  pin: string,
+): Promise<ProjectFile> {
+  const unlocked = await unlockFile(projectId, file, pin);
+  const updated: ProjectFile = {
+    ...unlocked,
+    encrypted: false,
+    encryptedContent: undefined,
+    encryptedOcr: undefined,
+  };
+
+  // Neutralise the persisted ciphertext so a stale PIN can't re-open it.
+  const key = blobKey(projectId, file.name);
+  await saveLocalOnly(key, JSON.stringify({ removed: true }));
+  if (typeof localStorage !== "undefined") {
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+  }
+  return updated;
+}

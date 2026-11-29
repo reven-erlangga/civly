@@ -69,9 +69,19 @@
         return cells;
     });
 
+    // Format a picked day as YYYY-MM-DD using LOCAL parts. Using
+    // `toISOString()` shifted the value one day back in UTC+ timezones
+    // (local midnight → previous day 16:00Z), so picking 30 stored 29.
+    function toLocalDateString(date: Date): string {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
     function updateValue() {
         if (mode === "date" && store.selectedDate) {
-            value = store.selectedDate.toISOString().split("T")[0];
+            value = toLocalDateString(store.selectedDate);
             onSelect?.({ single: value });
         } else if (mode === "datetime" && store.selectedDate) {
             const [h, m] = store.selectedTime.split(":");
@@ -83,15 +93,35 @@
             value = store.selectedTime;
             onSelect?.({ single: value });
         } else if (mode === "daterange" && store.rangeStart && store.rangeEnd) {
-            valueStart = store.rangeStart.toISOString().split("T")[0];
-            valueEnd = store.rangeEnd.toISOString().split("T")[0];
+            valueStart = toLocalDateString(store.rangeStart);
+            valueEnd = toLocalDateString(store.rangeEnd);
             onSelect?.({ start: valueStart, end: valueEnd });
         }
     }
 
-    function handleTimeChange(e: Event) {
-        store.handleTimeChange(e);
+    // ---- Custom hour/minute selector (replaces the native time input) ---- //
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    const minutes = Array.from({ length: 60 }, (_, i) => i);
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+
+    const currentHour = $derived(Number(store.selectedTime.split(":")[0]) || 0);
+    const currentMinute = $derived(Number(store.selectedTime.split(":")[1]) || 0);
+
+    function pickTime(h: number, m: number) {
+        store.setTimeParts(h, m);
         updateValue();
+    }
+
+    /** Center the selected row inside its scroll column. */
+    function scrollSelected(node: HTMLElement, selected: boolean) {
+        const apply = (isSelected: boolean) => {
+            if (!isSelected) return;
+            const parent = node.parentElement;
+            if (!parent) return;
+            parent.scrollTop = node.offsetTop - parent.clientHeight / 2 + node.clientHeight / 2;
+        };
+        apply(selected);
+        return { update: apply };
     }
 
     const displayValue = $derived.by(() => {
@@ -156,6 +186,33 @@
         <span class="text-(--text-dim)"><DynamicIcon name={mode === "time" ? "clock" : "calendar"} size={14} /></span>
     </button>
 
+    <!-- Time selector: shown directly (no native time input) -->
+    {#snippet timeSelector()}
+        <div class="flex items-center gap-1.5">
+            <div class="h-[176px] w-[62px] overflow-y-auto rounded-[8px] border border-(--glass-border) bg-(--bg-card) p-1 flex flex-col gap-0.5">
+                {#each hours as h}
+                    <button
+                        type="button"
+                        use:scrollSelected={h === currentHour}
+                        onclick={() => pickTime(h, currentMinute)}
+                        class="shrink-0 h-[26px] rounded-[6px] text-[calc(12px*var(--text-scale))] font-extrabold transition-colors {h === currentHour ? 'bg-(--accent) text-white' : 'text-(--text-main) hover:bg-black/5'}"
+                    >{pad2(h)}</button>
+                {/each}
+            </div>
+            <span class="text-[calc(14px*var(--text-scale))] font-black text-(--text-dim)">:</span>
+            <div class="h-[176px] w-[62px] overflow-y-auto rounded-[8px] border border-(--glass-border) bg-(--bg-card) p-1 flex flex-col gap-0.5">
+                {#each minutes as m}
+                    <button
+                        type="button"
+                        use:scrollSelected={m === currentMinute}
+                        onclick={() => pickTime(currentHour, m)}
+                        class="shrink-0 h-[26px] rounded-[6px] text-[calc(12px*var(--text-scale))] font-extrabold transition-colors {m === currentMinute ? 'bg-(--accent) text-white' : 'text-(--text-main) hover:bg-black/5'}"
+                    >{pad2(m)}</button>
+                {/each}
+            </div>
+        </div>
+    {/snippet}
+
     {#if store.isOpen}
         <div
             bind:this={dropdownEl}
@@ -213,14 +270,9 @@
 
                     <!-- Embedded Time Picker (DateTime Mode only) -->
                     {#if mode === "datetime" || mode === "datetimerange"}
-                        <div class="flex items-center justify-between pt-3 border-t border-(--glass-border) mt-1">
+                        <div class="flex items-center justify-between gap-3 pt-3 border-t border-(--glass-border) mt-1">
                             <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
-                            <input
-                                type="time"
-                                value={store.selectedTime}
-                                onchange={handleTimeChange}
-                                class="h-[28px] bg-(--bg-card) border border-(--glass-border) rounded-[6px] px-2 text-[calc(12px*var(--text-scale))] font-bold text-(--text-main) outline-none"
-                            />
+                            {@render timeSelector()}
                         </div>
                     {/if}
                 </div>
@@ -228,12 +280,7 @@
                 <!-- Time Mode only Panel -->
                 <div class="flex flex-col items-center gap-3">
                     <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
-                    <input
-                        type="time"
-                        value={store.selectedTime}
-                        onchange={handleTimeChange}
-                        class="h-[38px] bg-(--bg-card) border border-(--glass-border) rounded-[10px] px-3 text-[calc(14px*var(--text-scale))] font-bold text-(--text-main) outline-none"
-                    />
+                    {@render timeSelector()}
                 </div>
             {/if}
         </div>

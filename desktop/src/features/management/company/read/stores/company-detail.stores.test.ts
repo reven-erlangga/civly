@@ -44,6 +44,8 @@ describe("company-detail.stores", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         _resetTestInstance();
+        // These tests cover the Tauri IPC path (`invoke` is mocked).
+        (window as any).__TAURI_INTERNALS__ = {};
         (uiState as any).isBackendConnected = false;
     });
 

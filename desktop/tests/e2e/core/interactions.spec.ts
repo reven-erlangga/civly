@@ -37,7 +37,7 @@ test.describe("in-page interactions", () => {
         await expect(page.getByText("Cadangkan Sekarang").first()).toBeVisible({
             timeout: 5_000,
         });
-        await expect(page.getByText("Create Project").first()).toBeVisible();
+        await expect(page.getByText("Buat Pengadaan").first()).toBeVisible();
     });
 
     test("notification bell opens the notifications panel", async ({ page }) => {
@@ -140,22 +140,20 @@ test.describe("in-page interactions", () => {
         await page.getByPlaceholder("Pencarian Cepat").first().click();
 
         // The overlay renders the navigation items immediately.
-        await expect(page.getByText("Ke Dasbor").first()).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByText("Dasbor").first()).toBeVisible({ timeout: 10_000 });
 
         await page.keyboard.press("Escape");
         await expect(page.locator(".app-shell").first()).toBeVisible();
     });
 
-    test("backup trigger without a server fails gracefully", async ({ page }) => {
+    test("backup trigger is disabled without a server and never breaks the shell", async ({ page }) => {
         await openNav(page, "Cadangan & Pulihkan");
 
         const trigger = page.getByRole("button", { name: /Buat Snapshot Baru/i }).first();
         await expect(trigger).toBeVisible({ timeout: 10_000 });
-        await trigger.click();
-        await page.waitForTimeout(1_000);
+        // No backend configured: the action is gated instead of silently failing.
+        await expect(trigger).toBeDisabled();
 
-        // Offline-first contract: the failure is surfaced, the shell survives,
-        // and the button returns to its idle state.
         await expect(page.locator(".app-shell").first()).toBeVisible();
         await expect(page.getByRole("button", { name: /Buat Snapshot Baru/i }).first()).toBeVisible();
     });

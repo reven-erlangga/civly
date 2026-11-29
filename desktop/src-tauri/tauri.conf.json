@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "asset-management-app",
+  "productName": "Civly Management",
   "version": "0.1.0",
   "identifier": "com.civly.desktop",
   "build": {
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "dragDropEnabled": false,
-        "title": "asset-management-app",
+        "title": "Civly Management",
         "width": 1280,
         "height": 800,
         "minWidth": 900,
@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; frame-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https: http: ws: wss:"
     }
   },
   "plugins": {
@@ -40,7 +40,8 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJCMzczMjc1NTg5OTMxMkEKUldRcU1abFlkVEkzSzFOQVB1Q3VPQ3hQZVBHdnlJTXVQc3lmcjY4UkFwdDlHdWNwdTdsTFQvR1gK",
       "endpoints": [
         "http://127.0.0.1:8080/api/update/{{target}}/{{current_version}}"
-      ]
+      ],
+      "dangerousInsecureTransportProtocol": true
     }
   },
   "bundle": {
@@ -53,6 +54,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico"
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "10.15",
       "infoPlist": "Info.plist"

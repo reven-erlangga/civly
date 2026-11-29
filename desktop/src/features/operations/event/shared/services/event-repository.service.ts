@@ -7,6 +7,13 @@ import { CREATE_EVENT_MUTATION } from "../../create/graphql/create-event.graphql
 import { UPDATE_EVENT_MUTATION } from "../../edit/graphql/update-event.graphql";
 import { DELETE_EVENT_MUTATION } from "../../remove/graphql/delete-event.graphql";
 import type { Event, CreateEventInput, UpdateEventInput } from "../types/event.type";
+import {
+    deleteEventLocalRow,
+    isTauriRuntime,
+    listEventsLocal,
+    saveEventLocalRow,
+    saveEventSnapshotLocal,
+} from "./local-event-store.util";
 
 // Register mutations for offline queue processing
 registerSyncMutation("event", "create", CREATE_EVENT_MUTATION);
@@ -28,6 +35,9 @@ function mapLocalEvent(e: any): Event {
 // ======================== LOCAL SQLITE (Tauri) ========================
 
 export async function fetchLocalEvents(month?: number, year?: number): Promise<Event[]> {
+    if (!isTauriRuntime()) {
+        return listEventsLocal(month, year).map(mapLocalEvent);
+    }
     try {
         const events = await invoke<any[]>("list_events", { month: month ?? 0, year: year ?? 0 });
         return (events || []).map(mapLocalEvent);
@@ -38,8 +48,11 @@ export async function fetchLocalEvents(month?: number, year?: number): Promise<E
 }
 
 export async function saveEventLocal(input: CreateEventInput, existingId?: string): Promise<Event> {
-    const id = existingId ?? `temp-${crypto.randomUUID()}`;
+    const id = existingId ?? input.id ?? `temp-${crypto.randomUUID()}`;
     const payload = { id, ...input };
+    if (!isTauriRuntime()) {
+        return mapLocalEvent(saveEventLocalRow(payload));
+    }
     try {
         const created = await invoke<any>("save_event", { payload });
         return mapLocalEvent(created);
@@ -56,6 +69,18 @@ export async function saveEventLocal(input: CreateEventInput, existingId?: strin
 }
 
 export async function saveEventSync(event: Event): Promise<void> {
+    if (!isTauriRuntime()) {
+        saveEventSnapshotLocal({
+            id: event.id,
+            title: event.title,
+            description: event.description,
+            event_date: event.eventDate,
+            project_id: event.projectId,
+            is_store: true,
+            created_at: event.createdAt,
+        });
+        return;
+    }
     try {
         await invoke("save_event_sync", { event });
     } catch (e) {
@@ -64,6 +89,10 @@ export async function saveEventSync(event: Event): Promise<void> {
 }
 
 export async function deleteEventLocal(id: string): Promise<void> {
+    if (!isTauriRuntime()) {
+        deleteEventLocalRow(id);
+        return;
+    }
     try {
         await invoke("delete_event", { id });
     } catch (e) {
@@ -158,6 +187,9 @@ export async function createEvent(serverUrl: string, input: CreateEventInput): P
             CREATE_EVENT_MUTATION,
             {
                 input: {
+                    // Keep the client-provided UUID so the local row and the
+                    // backend row stay the same record after a sync.
+                    ...(localEvent.id.startsWith("temp-") ? {} : { id: localEvent.id }),
                     title: localEvent.title,
                     description: localEvent.description,
                     eventDate: localEvent.eventDate,
@@ -170,11 +202,11 @@ export async function createEvent(serverUrl: string, input: CreateEventInput): P
         ).then(result => {
             if (result.success && result.data?.createEvent) {
                 const backendEvent = result.data.createEvent;
-                // Reconcile: store the backend real-id copy and drop the temp-id
-                // row so the DB doesn't accumulate a duplicate for every offline
-                // event once it syncs.
+                // Reconcile: store the backend copy and drop the temp-id row so
+                // the DB doesn't accumulate a duplicate for every offline event.
                 saveEventSync(backendEvent).then(() => {
-                    deleteEventLocal(localEvent.id);
+                    // Same client-provided UUID: don't delete the row we just stored.
+                    if (backendEvent.id !== localEvent.id) deleteEventLocal(localEvent.id);
                 }).catch(() => {});
             }
         }).catch(() => {});

@@ -11,6 +11,8 @@ import { ArrowLeft } from "@lucide/svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
     import type { Procurement, ProcurementMilestone, ProcurementAsset } from "../../shared/types/procurement.type";
+    import { ProcurementStatus } from "../../shared/types/procurement.type";
+    import { updateProcurement } from "../../shared/services/procurement-repository.service";
     import { createProcurementFetchStore } from "../stores/procurement-fetch.stores";
     import RemoveProcurement from "../../remove/Index.svelte";
     import { openConfirmDelete } from "../../remove/stores/remove-procurement.stores";
@@ -29,13 +31,14 @@ import { ArrowLeft } from "@lucide/svelte";
     import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
     import { askConfirm } from "$lib/stores/confirm/confirm.svelte";
     import { saveLocalOnly } from "@shared/utils/sync.util";
-    import { lockFileAction, unlockFileAction, isFileLocked, forgetUnlockedFile, getUnlockedFile } from "$lib/stores/file-lock/file-lock.store";
+    import { lockFileAction, unlockFileAction, removePinAction, isFileLocked, forgetUnlockedFile, getUnlockedFile } from "$lib/stores/file-lock/file-lock.store";
     import { isValidPin } from "$lib/utils/crypto.util";
     import { documentActionStore } from "../../../../content/doc-viewer/stores/document-action.stores.svelte";
+    import { applyScrollTop, getRememberedScrollTop, rememberScrollTop } from "@shared/utils/scroll-memory.util";
 import { loadLocalExtras, fetchRemoteExtras, saveLocalExtras, saveAssets } from "../stores/procurement-detail.stores";
 import { toggleTaskLocal, deleteTaskLocal, upsertMilestoneLocal } from "../stores/procurement-tasks.stores";
 import { upsertAssetLocal, deleteAssetLocal } from "../stores/procurement-assets.stores";
-import { submitEventLocal, deleteEventLocal } from "../stores/procurement-events.stores";
+import { submitEventLocal, deleteEventLocal, ensureEventsMirrored } from "../stores/procurement-events.stores";
 import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documents.stores";
     let { tab } = $props<{ tab: { path: string } }>();
     const fetchStore = createProcurementFetchStore();
@@ -62,6 +65,9 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
         if (!id) return;
         const local = await loadLocalExtras(id, project);
         assets = local.assets;
+        // Now that events are hydrated, mirror them into the calendar store
+        // (idempotent; also backfills events created before the mirror existed).
+        void ensureEventsMirrored(id);
 
         if (uiState.isBackendConnected) {
             try {
@@ -94,10 +100,47 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
         }
     });
 
+    // Detail scroll lives inside the tab, so the workspace cannot restore it.
+    // Remember it per tab: returning from a file preview lands where the user
+    // left off instead of jumping to the top.
+    let scrollContainer = $state<HTMLDivElement | null>(null);
+    const scrollKey = $derived(`procurement-detail:${tab.id}`);
+    let restorePending = true;
+
+    function handleDetailScroll(event: Event) {
+        // Programmatic scrollTop changes (our restore) must never overwrite the
+        // remembered offset, otherwise a clamped restore resets it to ~0.
+        if (!scrollContainer || !event.isTrusted) return;
+        rememberScrollTop(scrollKey, scrollContainer.scrollTop);
+    }
+
+    // Keep the last offset even if the page is torn down without a scroll event.
+    $effect(() => {
+        const el = scrollContainer;
+        const key = scrollKey;
+        return () => {
+            if (el && el.scrollTop > 0) rememberScrollTop(key, el.scrollTop);
+        };
+    });
+
+    $effect(() => {
+        // Re-attempt while the detail content is still growing.
+        void project?.id;
+        void documents.length;
+        void assets.length;
+        void milestones.length;
+        const target = getRememberedScrollTop(scrollKey);
+        if (!scrollContainer || target <= 0 || !restorePending) return;
+        if (applyScrollTop(scrollContainer, target)) restorePending = false;
+    });
+
     function onUpdated() { showEditModal = false; }
+
     function goBack() {
+        // `tab` is reactive: read the id before navigation switches the active tab.
+        const detailTabId = tab.id;
         openPage("procurement");
-        tabsState.closeTab(tab.id);
+        tabsState.closeTab(detailTabId);
     }
 
     function handleDetailContextMenu(e: MouseEvent) {
@@ -145,6 +188,39 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
 
     function sc(s: string) { const m: Record<string, string> = { Draft: colors.textDim, Active: colors.accentBright, Completed: colors.success, Cancelled: colors.danger }; return m[s] || colors.textDim; }
     function pc(p: string) { const m: Record<string, string> = { High: colors.danger, Medium: colors.warning, Low: colors.success }; return m[p] || colors.textDim; }
+
+    // ---- Status transitions (Draft → Active → Completed / Cancelled) ---- //
+    const statusOptions: ProcurementStatus[] = [
+        ProcurementStatus.Draft,
+        ProcurementStatus.Active,
+        ProcurementStatus.Completed,
+        ProcurementStatus.Cancelled,
+    ];
+    let statusBusy = $state(false);
+
+    async function changeStatus(next: ProcurementStatus) {
+        if (!project || statusBusy || project.status === next) return;
+        statusBusy = true;
+        try {
+            await updateProcurement(resolveServerUrl(), project.id, { status: next });
+            // Keep the loaded detail intact (only the status changed); the
+            // local re-read of the row would drop the joined officer/client.
+            const current = $selectedStore;
+            if (current) fetchStore.setSelected({ ...current, status: next });
+            const matched = projectsState.projects.find(p => p.id === project.id);
+            if (matched) {
+                // The project mirror uses its own status union; keep the raw
+                // procurement status so both views stay in sync.
+                (matched as any).status = next;
+                projectsState.projects = [...projectsState.projects];
+            }
+            showToast(`Status diubah ke ${next}`, "success");
+        } catch (e: any) {
+            showToast(e?.message || "Gagal mengubah status.", "error");
+        } finally {
+            statusBusy = false;
+        }
+    }
 
     // Derived states mapping GraphQL data or local SQLite data to widget compatible formats
     const taskItems = $derived(
@@ -473,6 +549,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 lockTargetName = fileItem.name;
                 lockError = "";
                 lockPin = "";
+                lockMode = "open";
                 pendingOpenFile = fileItem;
                 showLockPinModal = true;
                 return;
@@ -551,37 +628,37 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             const target = matchedProject.files.find(f => f.name === fileItem.name);
             if (!target) return;
 
-            if (isFileLocked(target)) {
-                // Unlock: ask for the PIN to decrypt content.
-                lockTargetName = fileItem.name;
-                lockError = "";
-                lockPin = "";
-                showLockPinModal = true;
-                return;
-            }
-
-            // Lock: ask for a new PIN, then encrypt content.
+            // Both locking (set a PIN) and unpinning (remove the PIN) need the
+            // PIN dialog; what happens on confirm depends on the current state.
             lockTargetName = fileItem.name;
             lockError = "";
             lockPin = "";
+            lockMode = isFileLocked(target) ? "unpin" : "lock";
+            pendingOpenFile = null;
             showLockPinModal = true;
             return;
         }
     }
 
-    // Confirm lock/unlock with the entered PIN.
+    // Confirm the PIN: open (decrypt for viewing), lock (set a PIN) or unpin.
     async function confirmLock() {
         if (!projectId || !matchedProject || !lockTargetName) return;
         if (!isValidPin(lockPin)) { lockError = "PIN harus 6 digit."; return; }
         const target = matchedProject.files.find(f => f.name === lockTargetName);
         if (!target) return;
+        const mode = lockMode;
         lockBusy = true;
         lockError = "";
         try {
-            if (isFileLocked(target)) {
-                // Decrypt + replace in-memory file with plaintext (kept encrypted on disk).
+            if (mode === "open") {
+                // View the locked file: decrypt and cache the plaintext only.
                 const unlocked = await unlockFileAction(projectId, target, lockPin);
                 Object.assign(target, unlocked);
+            } else if (mode === "unpin") {
+                // Remove the PIN: restore plaintext and drop the encryption.
+                const unlocked = await removePinAction(projectId, target, lockPin);
+                Object.assign(target, unlocked);
+                forgetUnlockedFile(projectId, target.name);
             } else {
                 const locked = await lockFileAction(projectId, target, lockPin);
                 Object.assign(target, locked);
@@ -592,13 +669,16 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             showLockPinModal = false;
             lockTargetName = null;
             lockPin = "";
+            showToast(mode === "unpin" ? "Pin berkas dilepas" : mode === "lock" ? "Berkas dikunci dengan PIN" : "Berkas dibuka", "success");
             if (pendingOpenFile) {
                 const next = pendingOpenFile;
                 pendingOpenFile = null;
                 handleOpenFile(next);
             }
         } catch (e) {
-            lockError = "PIN salah. Gagal membuka/mengunci berkas.";
+            lockError = mode === "lock"
+                ? "Gagal mengunci berkas."
+                : "PIN salah. Gagal membuka/mengubah pin berkas.";
             lockPin = "";
         } finally {
             lockBusy = false;
@@ -620,6 +700,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
         ? matchedProject.files.find(f => f.name === lockTargetName) || null
         : null);
     let pendingOpenFile = $state<any>(null); // file to open after successful unlock
+    let lockMode = $state<"open" | "lock" | "unpin">("lock");
     let showLockPinModal = $state(false);
     let lockPin = $state("");
     let lockError = $state("");
@@ -742,8 +823,8 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             : (project.officer?.email as any)?.censored || "";
         const text = [
             `${project.code || project.id} - ${project.name}`,
-            `Client: ${project.client?.name || "-"}`,
-            `Penyedia Jasa: ${project.serviceProvider || "-"}`,
+            `Perusahaan Pelaksana: ${project.client?.name || "-"}`,
+            `Pemberi Tugas: ${project.serviceProvider || "-"}`,
             `Status: ${project.status} (${project.progress ?? 0}%)`,
             `Budget: ${project.currency || "IDR"} ${Number(project.budget || 0).toLocaleString("id-ID")}`,
             `Deadline: ${project.deadline || "-"}`,
@@ -754,7 +835,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
     }
 </script>
 
-<div class="flex flex-col h-full w-full p-6 animate-up overflow-auto" oncontextmenu={handleDetailContextMenu} role="region">
+<div class="flex flex-col h-full w-full p-6 animate-up overflow-auto" data-testid="procurement-detail-scroll" oncontextmenu={handleDetailContextMenu} role="region" bind:this={scrollContainer} onscroll={handleDetailScroll}>
     <!-- Back -->
     <button onclick={goBack} class="flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-[calc(12px*var(--text-scale))] font-extrabold border border-(--glass-border) bg-(--bg-card) text-(--text-dim) hover:text-(--accent) hover:bg-(--accent-dim) cursor-pointer transition-colors self-start mb-4">
         <ArrowLeft size={16} stroke-width={2.5} />
@@ -792,9 +873,28 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             <div class="glass-card p-5 rounded-[18px] flex flex-col gap-4">
                 <h3 class="text-[calc(15px*var(--text-scale))] font-extrabold text-(--text-main) m-0">{t('procurement.detailProject')}</h3>
                 <p class="text-[calc(13px*var(--text-scale))] text-(--text-muted) leading-relaxed m-0">{project.description || t('procurement.noDescription')}</p>
+                <div class="flex flex-col gap-1.5">
+                    <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase">Ubah Status</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        {#each statusOptions as option}
+                            {@const active = project.status === option}
+                            <button
+                                type="button"
+                                onclick={() => changeStatus(option)}
+                                disabled={statusBusy || active}
+                                aria-pressed={active}
+                                title={active ? `Status saat ini: ${option}` : `Ubah status ke ${option}`}
+                                class="px-3 py-1 rounded-[8px] text-[calc(11px*var(--text-scale))] font-extrabold uppercase border transition-colors disabled:cursor-default enabled:cursor-pointer enabled:hover:opacity-80"
+                                style={active
+                                    ? `background:${sc(option)}20;color:${sc(option)};border-color:${sc(option)}30`
+                                    : 'background:transparent;color:var(--text-dim);border-color:var(--glass-border)'}
+                            >{option}</button>
+                        {/each}
+                    </div>
+                </div>
                 {#if project.serviceProvider}
                     <div class="flex items-center justify-between">
-                        <span class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">Penyedia Jasa</span>
+                        <span class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">Pemberi Tugas</span>
                         <span class="text-[calc(13px*var(--text-scale))] font-extrabold text-(--text-main)">{project.serviceProvider}</span>
                     </div>
                 {/if}
@@ -874,7 +974,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                     class="flex items-center justify-between mt-2 pt-2 border-t border-(--glass-border) w-full"
                 >
                     <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim)"
-                        >Client</span
+                        >Perusahaan Pelaksana</span
                     >
                     <span
                         class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-main)"
@@ -950,13 +1050,13 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 <td>{project.priority}</td>
             </tr>
             <tr>
-                <th>Client</th>
+                <th>Perusahaan Pelaksana</th>
                 <td>{project.client?.name || "-"}</td>
                 <th>{t('procurement.officerTitle')}</th>
                 <td>{project.officer?.name || "-"}{project.officer?.title ? ` — ${project.officer.title}` : ""}</td>
             </tr>
             <tr>
-                <th>Penyedia Jasa</th>
+                <th>Pemberi Tugas</th>
                 <td>{project.serviceProvider || "-"}</td>
                 <th>{t('procurement.budgetLabel')}</th>
                 <td>{project.currency || "IDR"} {Number(project.budget || 0).toLocaleString("id-ID")}</td>
@@ -1064,10 +1164,12 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
 <!-- File lock PIN modal -->
 <Modal
     bind:open={showLockPinModal}
-    title={lockTarget && isFileLocked(lockTarget) ? "Buka Berkas" : "Kunci Berkas"}
-    subtitle={lockTarget && isFileLocked(lockTarget)
+    title={lockMode === "open" ? "Buka Berkas" : lockMode === "unpin" ? "Lepas Pin Berkas" : "Kunci Berkas"}
+    subtitle={lockMode === "open"
         ? "Masukkan PIN 6 digit untuk membuka berkas ini."
-        : "Buat PIN 6 digit untuk melindungi berkas ini."}
+        : lockMode === "unpin"
+            ? "Masukkan PIN 6 digit untuk melepas pin berkas ini."
+            : "Buat PIN 6 digit untuk melindungi berkas ini."}
     maxWidth="340px"
     onClose={() => { showLockPinModal = false; lockTargetName = null; lockPin = ""; lockError = ""; }}
 >

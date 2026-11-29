@@ -11,6 +11,36 @@
 
     const store = new TabStripStore();
 
+    let {
+        onEdgesChange = (_edges: { left: boolean; right: boolean }) => {},
+    }: {
+        /** Tells the workspace whether the strip is flush with its edges, so the
+         *  content panel can square its top corners and merge with the tabs. */
+        onEdgesChange?: (edges: { left: boolean; right: boolean }) => void;
+    } = $props();
+
+    let scrollEl = $state<HTMLDivElement | null>(null);
+    let lastEdgeSig = "";
+
+    function reportEdges() {
+        if (!scrollEl) return;
+        const canScrollRight = scrollEl.scrollWidth > scrollEl.clientWidth + 1;
+        const left = scrollEl.scrollLeft <= 1;
+        const right =
+            canScrollRight &&
+            scrollEl.scrollLeft + scrollEl.clientWidth >= scrollEl.scrollWidth - 1;
+        const sig = `${left}|${right}`;
+        if (sig === lastEdgeSig) return;
+        lastEdgeSig = sig;
+        onEdgesChange({ left, right });
+    }
+    // Re-evaluate when the strip mounts, scrolls, resizes or tabs change.
+    $effect(() => {
+        void tabsState.tabs.length;
+        void tabsState.activeTabId;
+        requestAnimationFrame(reportEdges);
+    });
+
     function registerTab(node: HTMLElement, params: { id: string }) {
         store.registerTab(params.id, node);
         return {
@@ -33,7 +63,11 @@
 </script>
 
 <div class="tab-strip" class:overlay-top={uiState.blockingOverlayActive}>
-    <div class="tabs-scroll-area">
+    <div
+        class="tabs-scroll-area"
+        bind:this={scrollEl}
+        onscroll={reportEdges}
+    >
         {#each tabsState.tabs as tab (tab.id)}
             <div
                 class="tab-item"

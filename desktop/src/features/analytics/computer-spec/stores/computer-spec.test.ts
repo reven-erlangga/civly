@@ -9,12 +9,12 @@ import {
 import { get } from "svelte/store";
 
 describe("formatRam", () => {
-  it("returns Unknown for 0 GB", () => {
-    expect(formatRam(0)).toBe("Unknown");
+  it("returns a dash for 0 GB", () => {
+    expect(formatRam(0)).toBe("-");
   });
 
-  it("returns Unknown for negative values", () => {
-    expect(formatRam(-1)).toBe("Unknown");
+  it("returns a dash for negative values", () => {
+    expect(formatRam(-1)).toBe("-");
   });
 
   it("formats small values as GB", () => {
@@ -39,11 +39,11 @@ describe("formatRam", () => {
 });
 
 describe("formatCpu", () => {
-  it("returns Unknown Processor for empty model", () => {
-    expect(formatCpu("", 4)).toBe("Unknown Processor");
+  it("returns a dash for an empty model", () => {
+    expect(formatCpu("", 4)).toBe("-");
   });
 
-  it("returns Unknown Processor for Unknown Processor string", () => {
+  it("keeps a model that literally says Unknown Processor", () => {
     expect(formatCpu("Unknown Processor", 4)).toBe("Unknown Processor");
   });
 

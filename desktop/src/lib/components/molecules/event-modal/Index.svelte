@@ -8,6 +8,7 @@
     import { eventFormSchema } from "../../../../features/operations/event/shared/schemas/event.schema";
     import { forms, buttons } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
+    import { DateTimePicker } from "$lib/components/molecules/date-time-picker";
 
     let {
         open = false,
@@ -34,6 +35,11 @@
 
     let errors = $state<Record<string, string>>({});
 
+    // Date and time are picked with the app's own selectors (the native
+    // datetime-local control is unusable in WebView2).
+    let datePart = $state("");
+    let timePart = $state("09:00");
+
     $effect(() => {
         if (event) {
             const d = new Date(event.eventDate);
@@ -44,6 +50,8 @@
                 eventDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,
                 projectId: event.projectId || projectId,
             };
+            datePart = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            timePart = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
         } else if (selectedDate) {
             const { day, month, year } = selectedDate;
             const pad = (n: number) => n.toString().padStart(2, "0");
@@ -53,12 +61,17 @@
                 eventDate: `${year}-${pad(month + 1)}-${pad(day)}T09:00`,
                 projectId,
             };
+            datePart = `${year}-${pad(month + 1)}-${pad(day)}`;
+            timePart = "09:00";
         }
         errors = {};
     });
 
     function handleSave() {
-        const validation = eventFormSchema.safeParse(draft);
+        const combined = datePart
+            ? `${datePart}T${timePart || "09:00"}`
+            : draft.eventDate;
+        const validation = eventFormSchema.safeParse({ ...draft, eventDate: combined });
         if (!validation.success) {
             const fieldErrors: Record<string, string> = {};
             validation.error.issues.forEach((issue) => {
@@ -72,7 +85,7 @@
         onSave({
             title: draft.title.trim(),
             description: (draft.description ?? "").trim() || undefined,
-            eventDate: new Date(draft.eventDate).toISOString(),
+            eventDate: new Date(combined).toISOString(),
             projectId: draft.projectId || undefined,
         });
     }
@@ -106,17 +119,26 @@
                         >{/if}
                 </div>
 
-                <div class={forms.fieldGroup}>
-                    <span class={forms.fieldLabelUppercase}>{t('events.datePickerTitle')}</span>
-                    <input
-                        class={forms.nativeInput}
-                        type="datetime-local"
-                        bind:value={draft.eventDate}
-                    />
-                    {#if errors.eventDate}<span class={forms.fieldError}
-                            >{errors.eventDate}</span
-                        >{/if}
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <DateTimePicker
+                            mode="date"
+                            bind:value={datePart}
+                            label={t('events.datePickerTitle')}
+                        />
+                    </div>
+                    <div class="w-1/3">
+                        <DateTimePicker
+                            mode="time"
+                            bind:value={timePart}
+                            label="Waktu"
+                            align="right"
+                        />
+                    </div>
                 </div>
+                {#if errors.eventDate}<span class={forms.fieldError}
+                        >{errors.eventDate}</span
+                    >{/if}
 
                 <div class={forms.fieldGroup}>
                     <span class={forms.fieldLabelUppercase}>{t('properties.description')}</span>

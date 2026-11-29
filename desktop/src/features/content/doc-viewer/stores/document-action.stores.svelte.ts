@@ -1,6 +1,7 @@
 import type { BaseResponse } from "@shared/type/response.type";
 import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 import { invoke } from "@tauri-apps/api/core";
+import { toastState } from "$lib/stores/toast/toast.svelte";
 
 export interface DocumentActionRequest {
     fileName?: string;
@@ -258,3 +259,25 @@ export class DocumentActionStore {
 }
 
 export const documentActionStore = new DocumentActionStore();
+
+/**
+ * Share a document and surface the outcome as a toast.
+ *
+ * Every viewer (PDF/Excel/Image/Txt) calls this: without it the share button
+ * gave no feedback at all, so users could not tell whether the link had been
+ * copied or the native share sheet had opened.
+ */
+export async function shareDocumentWithFeedback(file: ProjectFile): Promise<void> {
+    await documentActionStore.shareDocument(file);
+    const meta = documentActionStore.response.meta;
+    if (!meta?.message) return;
+
+    if (meta.status === "success") {
+        toastState.show(meta.message, "success");
+    } else if (meta.status === "error") {
+        toastState.show(meta.message, "error");
+    } else {
+        // "Batal membagikan." — informational, not an error.
+        toastState.show(meta.message, "info");
+    }
+}

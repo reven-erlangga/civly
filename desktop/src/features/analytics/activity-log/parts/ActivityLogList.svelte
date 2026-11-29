@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fade, slide, fly } from "svelte/transition";
-    import { FilterTab, Heading, Input } from "$lib/components/atoms";
+    import { FilterTab, Heading, Input, Skeleton } from "$lib/components/atoms";
     import { colors, text } from "$lib/guidelines";
     import { Search, ActivityIcon, Briefcase } from "@lucide/svelte";
     import {
@@ -65,10 +65,16 @@
     <!-- Timeline Body -->
     <div class="p-8 min-h-[400px] flex flex-col glass-card">
         {#if $filteredActivitiesStore.loading}
-            <div class="flex-1 flex flex-col items-center justify-center p-[60px] text-center" in:fade>
-                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--accent)] mb-6"></div>
-                <h3 class="{text.sectionHeading} mb-2">{t('common.loading')}</h3>
-                <p class="text-[var(--text-muted)] text-[calc(14px*var(--text-scale))]">{t('activity.fetching')}</p>
+            <div class="flex flex-col gap-5 py-6" aria-busy="true" aria-label={t('common.loading')}>
+                {#each Array(6) as _}
+                    <div class="flex gap-4 items-start">
+                        <Skeleton variant="circle" class="h-8 w-8 shrink-0" />
+                        <div class="flex-1 flex flex-col gap-2">
+                            <Skeleton variant="text" class="w-1/3" />
+                            <Skeleton variant="text" class="w-2/3" />
+                        </div>
+                    </div>
+                {/each}
             </div>
         {:else if $filteredActivitiesStore.data.length === 0}
             <div class="flex-1 flex flex-col items-center justify-center p-[60px] text-center" in:fade>

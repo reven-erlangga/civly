@@ -33,6 +33,9 @@ import { invoke } from "@tauri-apps/api/core";
 describe("fetchEvents", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as any).__TAURI_INTERNALS__ = {};
+    // These suites cover the Tauri IPC path (`invoke` is mocked below the API).
+    (window as any).__TAURI_INTERNALS__ = {};
   });
 
   it("returns local events when serverUrl is empty", async () => {
@@ -158,6 +161,7 @@ describe("fetchEvents", () => {
 describe("fetchEventsByIds", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as any).__TAURI_INTERNALS__ = {};
   });
 
   it("returns empty array when serverUrl is empty", async () => {
@@ -219,6 +223,7 @@ describe("createEvent", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as any).__TAURI_INTERNALS__ = {};
   });
 
   it("saves locally and returns local event when serverUrl is empty (offline-first)", async () => {
@@ -292,6 +297,7 @@ describe("updateEvent", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as any).__TAURI_INTERNALS__ = {};
   });
 
   it("updates local DB and queues sync when serverUrl provided", async () => {
@@ -331,6 +337,7 @@ describe("updateEvent", () => {
 describe("deleteEvent", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as any).__TAURI_INTERNALS__ = {};
   });
 
   it("deletes local DB and queues sync when serverUrl provided", async () => {

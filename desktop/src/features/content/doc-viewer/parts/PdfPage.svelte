@@ -8,7 +8,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
     import { zoomControlStore } from "../stores/zoom-control.stores.svelte";
     import { manageCommentStore } from "../stores/manage-comment.stores.svelte";
     import { scrollControlStore } from "../stores/scroll-control.stores.svelte";
-    import { documentActionStore } from "../stores/document-action.stores.svelte";
+    import { documentActionStore, shareDocumentWithFeedback } from "../stores/document-action.stores.svelte";
     import { escapeHtml, renderHighlights, formatTimeDisplay } from "../shared/utils/doc-viewer.util";
     import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import type {
@@ -29,28 +29,87 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
 
     let fileName = $derived(file.name);
 
-    // Remote documents (ImageKit URL) are rendered in an embedded viewer.
-    let isRemotePdf = $derived(Boolean(file.url));
+    // Remote documents (ImageKit URL) and locally uploaded PDFs (data: URL) are
+    // both rendered in an embedded viewer.
+    function pdfSourceOf(f: ProjectFile): string | null {
+        const url = f.url?.trim();
+        if (url) return url;
+        const content = f.content?.trim();
+        if (content && content.startsWith("data:application/pdf")) return content;
+        return null;
+    }
 
-    let pdfPagesData = $state<PdfPageType[]>([]);
+    let pdfSrc = $state<string | null>(null);
 
-    $effect(() => {
-        if (pdfPagesData.length === 0) {
-            pdfPagesData = [
-                {
-                    pageNumber: 1,
-                    blocks: [
-                        { id: `p1-b1`, type: "h2", text: `DOKUMEN LAMPIRAN: ${file.name}` },
-                        { id: `p1-b2`, type: "subtitle", text: `Status Berkas: Aktif • Ukuran: ${file.size || "1.2 MB"} • Diunggah: ${file.uploadedAt || new Date().toISOString().split("T")[0]}` },
-                        { id: `p1-b3`, type: "h4", text: "1. Ringkasan & Spesifikasi Dokumen" },
-                        { id: `p1-b4`, type: "p", text: file.ocrText || file.content || `Dokumen ini merupakan lampiran resmi yang telah diunggah dan diverifikasi dalam sistem manajemen Civly. Seluruh hak cipta dan kepemilikan dokumen ini dilindungi sesuai dengan ketentuan yang berlaku.` },
-                        { id: `p1-b5`, type: "h4", text: "2. Catatan & Verifikasi Internal" },
-                        { id: `p1-b6`, type: "p", text: `Berkas ${file.name} ini telah melewati pemeriksaan keabsahan metadata digital dan siap digunakan untuk keperluan administrasi maupun peninjauan pengadaan.` }
-                    ]
-                }
-            ];
+    /** Decode a data: URL into a Blob without fetch (fetch is blocked by CSP). */
+    function dataUrlToBlob(dataUrl: string): Blob | null {
+        const match = /^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(dataUrl);
+        if (!match) return null;
+        const mime = match[1] || "application/pdf";
+        const payload = match[3];
+        if (!match[2]) {
+            try {
+                return new Blob([decodeURIComponent(payload)], { type: mime });
+            } catch {
+                return null;
+            }
         }
+        try {
+            const binary = atob(payload);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new Blob([bytes], { type: mime });
+        } catch {
+            return null;
+        }
+    }
+
+    // A data: URL inside an iframe is unreliable in WebView2 (and CSP blocks
+    // fetch on data:), so decode it to a blob URL locally.
+    $effect(() => {
+        const raw = pdfSourceOf(file);
+        if (!raw) {
+            pdfSrc = null;
+            return;
+        }
+        if (!raw.startsWith("data:")) {
+            pdfSrc = raw;
+            return;
+        }
+
+        const blob = dataUrlToBlob(raw);
+        if (!blob) {
+            pdfSrc = null;
+            return;
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        pdfSrc = objectUrl;
+
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
     });
+
+    const isRemotePdf = $derived(pdfSrc !== null);
+
+    // Must follow the `file` prop: the workspace reuses this component instance
+    // when switching preview tabs, so the previous one-shot init kept showing
+    // the first document even after another file was opened.
+    const pdfPagesData: PdfPageType[] = $derived([
+        {
+            pageNumber: 1,
+            blocks: [
+                { id: `p1-b1`, type: "h2", text: `DOKUMEN LAMPIRAN: ${file.name}` },
+                { id: `p1-b2`, type: "subtitle", text: `Status Berkas: Aktif • Ukuran: ${file.size || "1.2 MB"} • Diunggah: ${file.uploadedAt || new Date().toISOString().split("T")[0]}` },
+                { id: `p1-b3`, type: "h4", text: "1. Ringkasan & Spesifikasi Dokumen" },
+                { id: `p1-b4`, type: "p", text: file.ocrText || (file.content && !file.content.startsWith("data:") ? file.content : `Dokumen ini merupakan lampiran resmi yang telah diunggah dan diverifikasi dalam sistem manajemen Civly. Seluruh hak cipta dan kepemilikan dokumen ini dilindungi sesuai dengan ketentuan yang berlaku.`) },
+                { id: `p1-b5`, type: "h4", text: "2. Catatan & Verifikasi Internal" },
+                { id: `p1-b6`, type: "p", text: `Berkas ${file.name} ini telah melewati pemeriksaan keabsahan metadata digital dan siap digunakan untuk keperluan administrasi maupun peninjauan pengadaan.` }
+            ]
+        }
+    ]);
 
     function handleContainerScroll(e: Event) {
         zoomControlStore.handlePdfScroll(e, pdfPagesData.length);
@@ -87,7 +146,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                     <Button
                         variant="ghost"
                         size="sm"
-                        onclick={() => documentActionStore.shareDocument(file)}
+                        onclick={() => shareDocumentWithFeedback(file)}
                         title="Bagikan Dokumen"
                     >
                         <DynamicIcon name="m-share" size={14} />
@@ -145,7 +204,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
         {#if isRemotePdf}
         <div class="flex-1 min-h-0">
             <iframe
-                src={file.url}
+                src={pdfSrc ?? ""}
                 title={file.name}
                 class="w-full h-full border-none bg-white"
             ></iframe>

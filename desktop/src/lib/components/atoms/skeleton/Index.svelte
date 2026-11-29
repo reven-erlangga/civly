@@ -31,6 +31,31 @@
 </script>
 
 <div
-    class="animate-pulse bg-[var(--glass-border)] {variantClasses} {className}"
+    class="skeleton {variantClasses} {className}"
     style={styles}
+    aria-hidden="true"
 ></div>
+
+<style>
+    /* One shimmer for every loading state in the app (matches the workspace
+       page skeleton so the whole shell feels consistent). */
+    .skeleton {
+        background: linear-gradient(
+            90deg,
+            var(--bg-card) 25%,
+            var(--glass-border) 50%,
+            var(--bg-card) 75%
+        );
+        background-size: 200% 100%;
+        animation: skeleton-shimmer 1.2s ease-in-out infinite;
+    }
+
+    @keyframes skeleton-shimmer {
+        0% {
+            background-position: 200% 0;
+        }
+        100% {
+            background-position: -200% 0;
+        }
+    }
+</style>

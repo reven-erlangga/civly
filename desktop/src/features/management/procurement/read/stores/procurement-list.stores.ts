@@ -1,6 +1,7 @@
 import { derived, get, writable } from "svelte/store";
 import { invoke } from "@tauri-apps/api/core";
 import type { Procurement } from "../../shared/types/procurement.type";
+import { pageProcurementsLocal } from "../../shared/services/local-procurement-store.util";
 
 export const PROCUREMENT_PAGE_SIZE = 48;
 
@@ -65,7 +66,6 @@ function createProcurementListStoreInternal() {
   );
 
   async function load(reset = true) {
-    if (!isTauriRuntime()) return;
     const current = get(state);
     const offset = reset ? 0 : current.items.length;
     const request = ++requestId;
@@ -78,6 +78,27 @@ function createProcurementListStoreInternal() {
     }));
 
     try {
+      if (!isTauriRuntime()) {
+        // Browser mode: page the localStorage fallback like the SQLite command.
+        const page = pageProcurementsLocal({
+          limit: PROCUREMENT_PAGE_SIZE,
+          offset,
+          search: current.query.trim(),
+          status: current.status,
+        });
+        if (request !== requestId) return;
+        state.update((s) => ({
+          ...s,
+          items: reset ? page.items : [...s.items, ...page.items],
+          total: page.total,
+          activeCount: page.activeCount,
+          completedCount: page.completedCount,
+          loading: false,
+          loadingMore: false,
+        }));
+        return;
+      }
+
       const page = await invoke<ProcurementPageResponse>(
         "list_procurements_page",
         {

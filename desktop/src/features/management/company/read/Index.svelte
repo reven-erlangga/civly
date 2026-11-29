@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Button, DynamicIcon } from "$lib/components/atoms";
+    import { Button, DynamicIcon, Skeleton } from "$lib/components/atoms";
     import { fade } from "svelte/transition";
     import CreateCompany from "../create/Index.svelte";
     import EditCompany from "../edit/Index.svelte";
@@ -100,11 +100,17 @@
         <!-- Content Area -->
         <div class="flex-1 w-full mt-5">
             {#if $isLoading}
-                <div class="flex flex-col items-center justify-center h-64 text-[var(--text-dim)] gap-3">
-                    <div class="w-8 h-8 rounded-xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center animate-spin">
-                        <DynamicIcon name="m-spin" size={20} />
+                <div class="{cards.dataTable}" aria-busy="true" aria-label={t('common.loading')}>
+                    <div class="flex flex-col gap-3 p-4">
+                        {#each Array(8) as _}
+                            <div class="flex items-center gap-4">
+                                <Skeleton variant="circle" class="h-10 w-10 shrink-0" />
+                                <Skeleton variant="text" class="flex-1" />
+                                <Skeleton variant="text" class="w-24" />
+                                <Skeleton variant="text" class="w-32" />
+                            </div>
+                        {/each}
                     </div>
-                    <span class="{text.caption} font-semibold">{t('common.loading')}</span>
                 </div>
             {:else if $companies.length === 0}
                 <div class="{cards.emptyState}" in:fade>

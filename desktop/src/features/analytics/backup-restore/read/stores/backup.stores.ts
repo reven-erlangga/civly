@@ -3,6 +3,7 @@ import type { Backup, BackupState } from "../../shared/types/backup.type";
 import { fetchBackups } from "../../shared/services/backup-repository.service";
 import { FormStatus } from "@shared/type/response.type";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
+import { uiState } from "$lib/stores/ui/ui.svelte";
 
 const initialState: BackupState = {
   backups: [],
@@ -60,12 +61,22 @@ function createBackupStoreInternal() {
   }
 
   async function loadBackups() {
+    // Backup lokal tetap jalan tanpa server; jangan lempar error ke UI.
+    if (!uiState.serverUrl?.trim()) {
+      state.update((curr) => ({
+        ...curr,
+        backups: [],
+        meta: { loading: false, status: FormStatus.idle, message: "" },
+      }));
+      return;
+    }
+    const serverUrl = resolveServerUrl();
+
     state.update((curr) => ({
       ...curr,
       meta: { ...curr.meta, loading: true, status: FormStatus.loading },
     }));
     try {
-      const serverUrl = resolveServerUrl({ strict: true });
       const remoteData = await fetchBackups(serverUrl);
 
       state.update((curr) => ({

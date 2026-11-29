@@ -1,8 +1,9 @@
 <script lang="ts">
     import { Settings, Package, UserPlus } from "@lucide/svelte";
     import { PopupMenu } from "$lib/components/atoms";
-    import { fade, fly } from "svelte/transition";
     import { t } from "$lib/utils/i18n";
+    import { openPage } from "$lib/navigation/open-page";
+    import type { PageId } from "$lib/navigation/pages.meta";
 
     let showQuickMenu = $state(false);
 
@@ -13,6 +14,11 @@
 
     function closeQuickMenu() {
         showQuickMenu = false;
+    }
+
+    function go(page: PageId) {
+        closeQuickMenu();
+        openPage(page);
     }
 </script>
 
@@ -34,7 +40,7 @@
     <PopupMenu bind:open={showQuickMenu}>
         <div class="flex flex-col gap-0.5 w-full">
             <button
-                onclick={closeQuickMenu}
+                onclick={() => go("procurement")}
                 class="flex items-center justify-start w-full gap-3 px-3 py-2.5 rounded-md border border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-main)] text-left transition-all duration-200 cursor-pointer"
             >
                 <div
@@ -43,11 +49,11 @@
                     <Package size="15" />
                 </div>
                 <span class="flex-1 text-[calc(12px*var(--text-scale))] font-semibold"
-                    >Create Project</span
+                    >Buat Pengadaan</span
                 >
             </button>
             <button
-                onclick={closeQuickMenu}
+                onclick={() => go("backup")}
                 class="flex items-center justify-start w-full gap-3 px-3 py-2.5 rounded-md border border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-main)] text-left transition-all duration-200 cursor-pointer"
             >
                 <div

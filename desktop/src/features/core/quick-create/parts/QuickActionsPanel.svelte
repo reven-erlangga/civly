@@ -1,11 +1,11 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { openPage } from "$lib/navigation/open-page";
-    import { fade, fly } from "svelte/transition";
-    import { X, Plus, Upload, Shield } from "@lucide/svelte";
+    import type { PageId } from "$lib/navigation/pages.meta";
+    import { X, Plus, FileText, Briefcase, DatabaseBackup } from "@lucide/svelte";
 
-    function openCompanies() {
-        openPage("companies");
+    function go(page: PageId) {
+        openPage(page);
         uiState.closeQuickActions();
     }
 </script>
@@ -21,53 +21,45 @@
 
         <div class="panel-content">
             <div class="action-grid">
-                <button class="action-card primary" onclick={openCompanies}>
+                <button class="action-card primary" onclick={() => go("procurement")}>
                     <div class="icon-wrap">
                         <Plus size="24" />
                     </div>
                     <div class="meta">
-                        <span class="label">Add Asset</span>
-                        <span class="sub">Register new item</span>
+                        <span class="label">Buat Pengadaan</span>
+                        <span class="sub">Buka daftar pengadaan</span>
                     </div>
                 </button>
 
-                <button class="action-card" onclick={openCompanies}>
+                <button class="action-card" onclick={() => go("companies")}>
                     <div class="icon-wrap">
-                        <Upload size="24" />
+                        <Briefcase size="24" />
                     </div>
                     <div class="meta">
-                        <span class="label">Bulk Import</span>
-                        <span class="sub">CSV or Excel</span>
+                        <span class="label">Perusahaan</span>
+                        <span class="sub">Kelola data perusahaan</span>
                     </div>
                 </button>
 
-                <button class="action-card" onclick={openCompanies}>
+                <button class="action-card" onclick={() => go("files")}>
                     <div class="icon-wrap">
-                        <Shield size="24" />
+                        <FileText size="24" />
                     </div>
                     <div class="meta">
-                        <span class="label">Audit Scan</span>
-                        <span class="sub">Verify integrity</span>
+                        <span class="label">Dokumen</span>
+                        <span class="sub">Unggah dan cari dokumen</span>
                     </div>
                 </button>
-            </div>
 
-            <div class="divider"></div>
-
-            <div class="recent-section">
-                <span class="recent-label">Recent Workflows</span>
-                <div class="recent-list">
-                    <div class="recent-item">
-                        <span class="dot"></span>
-                        <span class="text">Updated AST-001 Location</span>
-                        <span class="time">2m ago</span>
+                <button class="action-card" onclick={() => go("backup")}>
+                    <div class="icon-wrap">
+                        <DatabaseBackup size="24" />
                     </div>
-                    <div class="recent-item">
-                        <span class="dot"></span>
-                        <span class="text">Exported Inventory Report</span>
-                        <span class="time">15m ago</span>
+                    <div class="meta">
+                        <span class="label">Cadangkan Sekarang</span>
+                        <span class="sub">Backup lokal & snapshot server</span>
                     </div>
-                </div>
+                </button>
             </div>
         </div>
     </div>
@@ -174,20 +166,4 @@
     .label { font-size: calc(14px*var(--text-scale)); font-weight: 700; color: var(--text-main); }
     .primary .label { color: #fff; }
     .sub { font-size: calc(11px*var(--text-scale)); color: var(--text-dim); font-weight: 500; }
-
-    .divider { height: 1px; background: var(--glass-border); }
-
-    .recent-section { display: flex; flex-direction: column; gap: 12px; }
-    .recent-label { font-size: calc(10px*var(--text-scale)); font-weight: 800; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
-
-    .recent-list { display: flex; flex-direction: column; gap: 12px; }
-    .recent-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 4px 0;
-    }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.5; }
-    .text { flex: 1; font-size: calc(12px*var(--text-scale)); font-weight: 600; color: var(--text-muted); }
-    .time { font-size: calc(10px*var(--text-scale)); color: var(--text-dim); font-weight: 500; }
 </style>

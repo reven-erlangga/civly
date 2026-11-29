@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { fade, fly } from "svelte/transition";
-    import { DynamicIcon, Button, Modal, Textarea } from "$lib/components/atoms";
+    import { DynamicIcon, Button, Modal, Textarea, Skeleton } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
     import { t } from "$lib/utils/i18n";
+    import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import { openPage } from "$lib/navigation/open-page";
     import DocViewer from "../../features/content/doc-viewer/Index.svelte";
@@ -29,8 +30,12 @@
     let fileInputRef = $state<HTMLInputElement | null>(null);
 
     // Active Preview File (using existing DocViewer)
-    let activePreviewFile = $state<ProjectFile | null>(null);
-    let activePreviewFolderId = $state<string>("");
+    let { tab } = $props<{ tab: { id: string; path: string } }>();
+
+    const params = $derived(
+        new URLSearchParams(tab.path.includes("?") ? tab.path.split("?")[1] : ""),
+    );
+    const previewId = $derived(params.get("preview"));
 
     const visibleDocs = $derived(
         selectedId === "all"
@@ -38,26 +43,55 @@
             : $docsByFolder[selectedId] ?? []
     );
 
+    const allDocs = $derived(Object.values($docsByFolder).flat());
+
+    // Once any data exists the page must never sit on its skeleton: a slow or
+    // hung background refresh must not hide documents the user already has.
+    const hasData = $derived(Object.keys($docsByFolder).length > 0);
+    const showSkeleton = $derived($loading && !hasData);
+
+    const previewDoc = $derived(
+        previewId
+            ? allDocs.find(
+                  (doc) => doc.id === previewId || docLabel(doc) === previewId,
+              ) ?? null
+            : null,
+    );
+
+    const previewFile = $derived.by<ProjectFile | null>(() => {
+        if (!previewDoc) return null;
+        const fileName = docLabel(previewDoc);
+        // Remote docs carry `url`; local uploads may only have the data URL in
+        // `content`/`url`. Passing it through keeps the real PDF in the viewer.
+        const source = previewDoc.url || previewDoc.content || "";
+        return {
+            name: fileName,
+            size: previewDoc.fileSize ? `${(previewDoc.fileSize / 1024).toFixed(1)} KB` : "",
+            type: fileExt(fileName),
+            uploadedAt: previewDoc.createdAt
+                ? new Date(previewDoc.createdAt).toLocaleDateString("id-ID")
+                : "",
+            url: source || undefined,
+            content: source || undefined,
+            ocrText: previewDoc.notes || undefined,
+        };
+    });
+
     function openDocument(doc: FolderDoc) {
         const fileName = docLabel(doc);
-        const ext = fileExt(fileName);
-
-        // Open in the existing DocViewer feature view
-        activePreviewFile = {
-            name: fileName,
-            size: doc.fileSize ? `${(doc.fileSize / 1024).toFixed(1)} KB` : "",
-            type: ext,
-            uploadedAt: doc.createdAt ? new Date(doc.createdAt).toLocaleDateString("id-ID") : "",
-            url: doc.url || undefined,
-            content: doc.url || undefined,
-            ocrText: doc.notes || undefined,
-        };
-        activePreviewFolderId = doc.procurementId || "others";
+        const id = doc.id || fileName;
+        // Open in its own tab so the document list stays where it is.
+        openPage("files", {
+            tabId: `preview-file-${id}`,
+            path: `/files?preview=${encodeURIComponent(id)}`,
+            title: fileName,
+        });
     }
 
     function closePreview() {
-        activePreviewFile = null;
-        activePreviewFolderId = "";
+        const previewTabId = tab.id;
+        openPage("files");
+        tabsState.closeTab(previewTabId);
     }
 
     function handleFileSelected(e: Event) {
@@ -101,14 +135,18 @@
         document.body.removeChild(a);
     }
 
-    onMount(load);
+    onMount(() => {
+        // A preview tab can be opened directly; make sure the docs are loaded.
+        if (Object.keys($docsByFolder).length === 0) void load();
+        else loading.set(false);
+    });
 </script>
 
-{#if activePreviewFile}
+{#if previewFile}
     <div class="flex flex-col w-full h-full overflow-hidden" in:fade={{ duration: 150 }}>
         <DocViewer
-            file={activePreviewFile}
-            projectId={activePreviewFolderId}
+            file={previewFile}
+            projectId={previewDoc?.procurementId ?? ""}
             onBack={closePreview}
         />
     </div>
@@ -128,20 +166,36 @@
                     <DynamicIcon name="plus" size={16} />
                     <span>{t('files.addDocument')}</span>
                 </Button>
-                <span class="px-3 py-1.5 rounded-xl bg-(--bg-card) border border-(--glass-border) text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-dim)">
-                    {visibleDocs.length} {t('files.documents')}
-                </span>
+                {#if showSkeleton}
+                    <Skeleton class="h-[34px] w-24" radius="12px" />
+                {:else}
+                    <span class="px-3 py-1.5 rounded-xl bg-(--bg-card) border border-(--glass-border) text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-dim)">
+                        {visibleDocs.length} {t('files.documents')}
+                    </span>
+                {/if}
             </div>
         </div>
 
-        {#if $loading}
-            <div class="flex flex-col items-center justify-center flex-1 text-(--text-dim) gap-3">
-                <div class={animations.pageSpinner}>
-                    <DynamicIcon name="m-spin" size={20} />
-                </div>
-                <span class="text-[calc(12px*var(--text-scale))] font-semibold">{t('common.loading')}</span>
+        {#if showSkeleton}
+            <div class="flex-1 min-h-0 flex gap-4" aria-busy="true" aria-label={t('common.loading')}>
+                <aside class="w-60 shrink-0 flex flex-col gap-2 glass-card p-3 rounded-[16px]">
+                    {#each Array(5) as _}
+                        <Skeleton class="h-9 w-full" radius="10px" />
+                    {/each}
+                </aside>
+                <section class="flex-1 min-w-0 glass-card rounded-[16px] p-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                        {#each Array(8) as _}
+                            <div class="rounded-[14px] border border-(--glass-border) p-3 flex flex-col gap-3">
+                                <Skeleton class="h-24 w-full" radius="10px" />
+                                <Skeleton variant="text" class="w-3/4" />
+                                <Skeleton variant="text" class="w-1/2" />
+                            </div>
+                        {/each}
+                    </div>
+                </section>
             </div>
-        {:else if $error}
+        {:else if $error && !hasData}
             <div class="flex flex-col items-center justify-center flex-1 text-(--text-dim) gap-3">
                 <DynamicIcon name="m-alert" size={32} />
                 <p class="text-[calc(14px*var(--text-scale))] font-bold">{$error}</p>

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { fade } from "svelte/transition";
+    import { onDestroy } from "svelte";
 import { Delete } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
     import { projectsState, type ProjectFile } from "$lib/stores/projects/projects.svelte";
@@ -8,7 +9,7 @@ import { Delete } from "@lucide/svelte";
     import { highlightState } from "$lib/stores/highlight/highlight.svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
-    import { fileLockState, getUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock/file-lock.store";
+    import { fileLockState, getUnlockedFile, forgetUnlockedFile, isFileLocked, unlockFileAction } from "$lib/stores/file-lock/file-lock.store";
     import { isValidPin } from "$lib/utils/crypto.util";
     import { Modal } from "$lib/components/atoms";
     import DocViewer from "../../../../content/doc-viewer/Index.svelte";
@@ -52,14 +53,24 @@ import { Delete } from "@lucide/svelte";
     const displayFile = $derived<ProjectFile | null>(unlockedCopy ?? file ?? null);
 
     function goBack() {
+        // Capture the id BEFORE navigating: `tab` is a reactive prop, so after
+        // `openPage` it points at the newly activated tab and closing it would
+        // remove the wrong tab (and leave the preview open).
+        const previewTabId = tab.id;
         if (projectId) openPage("procurement", { tabId: `procurement-${projectId}`, path: `/procurement?id=${projectId}` });
         else openPage("procurement");
-        tabsState.closeTab(tab.id);
+        tabsState.closeTab(previewTabId);
     }
 
     let activeFileHighlights = $derived(
         project && file ? highlightState.highlights.filter(h => h.projectId === project.id && h.fileName === file.name) : []
     );
+
+    // Closing the preview tab must end the unlock session: the next preview
+    // asks for the PIN again instead of silently reusing the cached plaintext.
+    onDestroy(() => {
+        if (projectId && fileName) forgetUnlockedFile(projectId, fileName);
+    });
 
     // ---- PIN Check for encrypted file ---- //
     let showPinPrompt = $state(false);
@@ -121,8 +132,10 @@ import { Delete } from "@lucide/svelte";
 
 {#if displayFile && project}
     <div class="flex flex-col w-full h-full overflow-hidden" in:fade={{ duration: 150 }}>
-        <!-- DocViewer -->
-        <DocViewer file={displayFile} projectId={projectId ?? ""} highlights={activeFileHighlights} onBack={goBack} />
+        <!-- DocViewer: keyed per file so no state leaks between preview tabs -->
+        {#key fileName}
+            <DocViewer file={displayFile} projectId={projectId ?? ""} highlights={activeFileHighlights} onBack={goBack} />
+        {/key}
     </div>
 
     <!-- PIN Prompt Modal -->

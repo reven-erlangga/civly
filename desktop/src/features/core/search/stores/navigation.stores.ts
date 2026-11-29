@@ -1,6 +1,6 @@
 import { t } from "$lib/utils/i18n";
 import { openPage } from "$lib/navigation/open-page";
-import { uiState } from "$lib/stores/ui/ui.svelte";
+import type { PageId } from "$lib/navigation/pages.meta";
 
 export interface NavigationItem {
     id: string;
@@ -10,41 +10,33 @@ export interface NavigationItem {
     action: () => void;
 }
 
+/**
+ * Default command-palette entries. Every entry opens a real page — no
+ * placeholder actions (the old "Ekspor Data ke CSV" only showed an alert).
+ */
 class NavigationState {
     get defaultItems(): NavigationItem[] {
+        const navigation = t("search.navigation");
+        const item = (id: PageId, name: string, icon: string): NavigationItem => ({
+            id,
+            name,
+            category: navigation,
+            icon,
+            action: () => openPage(id),
+        });
+
         return [
-            {
-                id: "dash",
-                name: t("search.goToDashboard"),
-                category: t("search.navigation"),
-                icon: "grid",
-                action: () => openPage("dashboard"),
-            },
-            {
-                id: "companies",
-                name: t("search.inventoryAssets"),
-                category: t("search.navigation"),
-                icon: "box",
-                action: () => openPage("companies"),
-            },
-            {
-                id: "add",
-                name: t("search.addNewAsset"),
-                category: t("search.actions"),
-                icon: "plus",
-                action: () => {
-                    uiState.openQuickActions();
-                },
-            },
-            {
-                id: "export",
-                name: t("search.exportData"),
-                category: t("search.actions"),
-                icon: "download",
-                action: () => {
-                    alert("Exporting data...");
-                },
-            },
+            item("dashboard", t("sidebar.dashboard"), "grid"),
+            item("companies", t("sidebar.company"), "box"),
+            item("files", t("sidebar.documents"), "file"),
+            item("procurement", t("sidebar.procurement"), "tag"),
+            item("events", t("events.title"), "calendar"),
+            item("notes", t("navbar.stickyNotes"), "file"),
+            item("trash", t("navbar.recycleBin"), "tool"),
+            item("reports", t("sidebar.systemStats"), "tool"),
+            item("logs", t("sidebar.activityLogs"), "download"),
+            item("backup", t("sidebar.backupRestore"), "download"),
+            item("settings", t("sidebar.preferences"), "tool"),
         ];
     }
 

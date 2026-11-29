@@ -1,6 +1,6 @@
 <script lang="ts">
     import { invoke } from "@tauri-apps/api/core";
-    import { Button, Modal } from "$lib/components/atoms";
+    import { Button, Modal, Skeleton } from "$lib/components/atoms";
     import { onMount } from "svelte";
     import { colors } from "$lib/guidelines";
 
@@ -98,9 +98,15 @@
                     </thead>
                     <tbody>
                         {#if loading}
-                            <tr>
-                                <td colspan="5" class="p-8 text-center text-(--text-dim) font-bold">Memuat riwayat...</td>
-                            </tr>
+                            {#each Array(5) as _}
+                                <tr aria-busy="true">
+                                    <td class="p-3"><Skeleton variant="text" class="w-24" /></td>
+                                    <td class="p-3"><Skeleton variant="text" class="w-32" /></td>
+                                    <td class="p-3"><Skeleton variant="text" class="w-20" /></td>
+                                    <td class="p-3"><Skeleton variant="text" class="w-20" /></td>
+                                    <td class="p-3"><Skeleton variant="text" class="w-40" /></td>
+                                </tr>
+                            {/each}
                         {:else if items.length === 0}
                             <tr>
                                 <td colspan="5" class="p-8 text-center text-(--text-dim) font-bold">Belum ada riwayat sinkronisasi.</td>

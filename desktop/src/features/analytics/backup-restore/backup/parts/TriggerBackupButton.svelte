@@ -2,12 +2,18 @@
     import { Upload } from "@lucide/svelte";
     import { t } from "$lib/utils/i18n";
     import { isCreating, createBackupSnapshot } from "../stores/trigger-backup.stores";
+
+    let {
+        disabled = false,
+        title,
+    }: { disabled?: boolean; title?: string } = $props();
 </script>
 
 <button
     class="btn-primary"
     onclick={() => createBackupSnapshot()}
-    disabled={$isCreating}
+    disabled={disabled || $isCreating}
+    {title}
     type="button"
 >
     {#if $isCreating}

@@ -1,12 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { mockTabsState, mockUiState } = vi.hoisted(() => ({
+const { mockTabsState } = vi.hoisted(() => ({
     mockTabsState: { openTab: vi.fn() },
-    mockUiState: { openQuickActions: vi.fn() },
 }));
 
 vi.mock("$lib/stores/tabs/tabs.svelte", () => ({ tabsState: mockTabsState }));
-vi.mock("$lib/stores/ui/ui.svelte", () => ({ uiState: mockUiState }));
 vi.mock("$lib/utils/i18n", () => ({
     t: (key: string) => `t:${key}`,
 }));
@@ -18,25 +16,43 @@ describe("navigation.stores", () => {
         vi.clearAllMocks();
     });
 
-    it("builds default navigation and action items", () => {
-        const items = navigationState.defaultItems;
-        const ids = items.map((i) => i.id);
+    it("lists every primary page and no placeholder actions", () => {
+        const ids = navigationState.defaultItems.map((i) => i.id);
 
-        expect(ids).toEqual(["dash", "companies", "add", "export"]);
-        expect(items.every((i) => i.name.length > 0 && i.category.length > 0)).toBe(true);
+        expect(ids).toEqual([
+            "dashboard",
+            "companies",
+            "files",
+            "procurement",
+            "events",
+            "notes",
+            "trash",
+            "reports",
+            "logs",
+            "backup",
+            "settings",
+        ]);
+        // The old fake "Ekspor Data ke CSV" entry is gone.
+        expect(ids).not.toContain("export");
+        expect(
+            navigationState.defaultItems.every(
+                (item) => item.name.length > 0 && item.category.length > 0,
+            ),
+        ).toBe(true);
     });
 
     it("getFilteredItems matches case-insensitively on the translated name", () => {
-        const all = navigationState.getFilteredItems("");
-        expect(all).toHaveLength(4);
+        expect(navigationState.getFilteredItems("")).toHaveLength(
+            navigationState.defaultItems.length,
+        );
 
-        // "t:search.goToDashboard" is the translated name of the dashboard item.
-        expect(navigationState.getFilteredItems("GoToDash")).toHaveLength(1);
+        // Every entry maps to t:<titleKey>, so filtering by the key segment works.
+        expect(navigationState.getFilteredItems("sidebar.company")).toHaveLength(1);
         expect(navigationState.getFilteredItems("no-such-item")).toHaveLength(0);
     });
 
     it("dashboard action opens the dashboard tab", () => {
-        navigationState.defaultItems.find((i) => i.id === "dash")!.action();
+        navigationState.defaultItems.find((i) => i.id === "dashboard")!.action();
 
         expect(mockTabsState.openTab).toHaveBeenCalledWith(
             "dashboard",
@@ -47,21 +63,15 @@ describe("navigation.stores", () => {
         );
     });
 
-    it("companies action opens the companies tab", () => {
-        navigationState.defaultItems.find((i) => i.id === "companies")!.action();
+    it("documents action opens the files tab", () => {
+        navigationState.defaultItems.find((i) => i.id === "files")!.action();
 
         expect(mockTabsState.openTab).toHaveBeenCalledWith(
-            "companies",
-            "t:sidebar.company",
-            "/companies",
-            "building",
+            "files",
+            "t:sidebar.documents",
+            "/files",
+            "folder",
             undefined,
         );
-    });
-
-    it("add action opens quick actions", () => {
-        navigationState.defaultItems.find((i) => i.id === "add")!.action();
-
-        expect(mockUiState.openQuickActions).toHaveBeenCalled();
     });
 });

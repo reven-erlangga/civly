@@ -41,6 +41,17 @@ const initialState: ProcurementFormState = {
   message: "",
 };
 
+/**
+ * The progress input yields strings (and can be empty), but every consumer
+ * expects a 0-100 number — Tauri rejects a string for `Option<f64>`, which
+ * silently aborted the local update.
+ */
+function clampProgress(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
 export function createProcurementFormStore() {
   const state = writable<ProcurementFormState>({ ...initialState });
   const fetchStore = createProcurementFetchStore();
@@ -185,7 +196,7 @@ export function createProcurementFormStore() {
           category: current.data.category || undefined,
           currency: current.data.currency || undefined,
           location: current.data.location || undefined,
-          progress: current.data.progress,
+          progress: clampProgress(current.data.progress),
           serviceProvider: current.data.serviceProvider || undefined,
           clientId: current.data.clientId || undefined,
           officerName: current.data.officerName,
@@ -207,7 +218,7 @@ export function createProcurementFormStore() {
           category: current.data.category || undefined,
           currency: current.data.currency || undefined,
           location: current.data.location || undefined,
-          progress: current.data.progress,
+          progress: clampProgress(current.data.progress),
           serviceProvider: current.data.serviceProvider || undefined,
           clientId: current.data.clientId || undefined,
           officerName: current.data.officerName,

@@ -4,6 +4,7 @@
     import { t, setLanguage } from "$lib/utils/i18n";
     import { themeState } from "../../theme/stores/theme.svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";
+    import { FlagIcon } from "$lib/components/atoms/flag-icon";
     import { setupWizardStore } from "../stores/setup-wizard.stores";
 
     const { step, language, layout, fontSize, serverUrl, isFinishing, next, prev, finish } = setupWizardStore;
@@ -90,12 +91,12 @@
                 <p class="step-desc">{t('setupWizard.welcomeDesc')}</p>
                 <div class="language-picker">
                     <button class="lang-option {($language === 'id') ? 'active' : ''}" onclick={() => selectLanguage('id')}>
-                        <span class="lang-flag">🇮🇩</span>
+                        <span class="lang-flag"><FlagIcon code="id" label="Bahasa Indonesia" /></span>
                         <span class="lang-name">Bahasa Indonesia</span>
                         {#if $language === 'id'}<Check size={16} class="lang-check" />{/if}
                     </button>
                     <button class="lang-option {($language === 'en') ? 'active' : ''}" onclick={() => selectLanguage('en')}>
-                        <span class="lang-flag">🇬🇧</span>
+                        <span class="lang-flag"><FlagIcon code="en" label="English" /></span>
                         <span class="lang-name">English</span>
                         {#if $language === 'en'}<Check size={16} class="lang-check" />{/if}
                     </button>
@@ -333,7 +334,9 @@
     }
 
     .lang-flag {
-        font-size: calc(22px*var(--text-scale));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .lang-name {

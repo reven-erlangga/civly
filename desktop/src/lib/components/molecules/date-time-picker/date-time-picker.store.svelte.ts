@@ -1,4 +1,23 @@
 /**
+ * Parse a picker value.
+ *
+ * Date-only strings ("YYYY-MM-DD") describe a calendar day, not a UTC instant:
+ * `new Date("2026-11-29")` is UTC midnight, which is the previous day in any
+ * timezone west of UTC. Parse the parts locally instead.
+ */
+function parsePickerDate(value: string): Date {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (dateOnly) {
+        return new Date(
+            Number(dateOnly[1]),
+            Number(dateOnly[2]) - 1,
+            Number(dateOnly[3]),
+        );
+    }
+    return new Date(value);
+}
+
+/**
  * DateTimePicker store — manages calendar navigation, date/time selection,
  * range handling, presets, and click-outside/scroll listeners.
  */
@@ -110,6 +129,12 @@ export class DateTimePickerStore {
         this.selectedTime = (e.target as HTMLInputElement).value;
     }
 
+    /** Set the time from explicit hour/minute values (custom selector). */
+    setTimeParts(hour: number, minute: number) {
+        const pad = (n: number) => String(n).padStart(2, "0");
+        this.selectedTime = `${pad(hour)}:${pad(minute)}`;
+    }
+
     selectPreset(type: "today" | "yesterday" | "last7" | "thismonth", updateValue: () => void) {
         const end = new Date();
         let start = new Date();
@@ -138,8 +163,13 @@ export class DateTimePickerStore {
                 this.isOpen = false;
             }
         };
-        const handleScroll = () => {
-            if (this.isOpen) this.isOpen = false;
+        const handleScroll = (e: Event) => {
+            if (!this.isOpen) return;
+            // Scrolling inside the popup (the time selector columns) must not
+            // dismiss it; only an outer scroll (page/modal) closes the picker.
+            const target = e.target as Node | null;
+            if (this.dropdownEl && target && this.dropdownEl.contains(target)) return;
+            this.isOpen = false;
         };
         window.addEventListener("mousedown", handleClickOutside);
         window.addEventListener("scroll", handleScroll, true);
@@ -152,22 +182,25 @@ export class DateTimePickerStore {
     /** Initialize from prop values. */
     initFromProps(value: string | null, valueStart: string | null, valueEnd: string | null, mode: string) {
         if (value && (mode === "date" || mode === "datetime")) {
-            const parsed = new Date(value);
+            const parsed = parsePickerDate(value);
             if (!isNaN(parsed.getTime())) {
                 this.selectedDate = parsed;
                 this.currentMonth = parsed.getMonth();
                 this.currentYear = parsed.getFullYear();
+                // Keep the time in sync for datetime pickers, otherwise the
+                // selector resets to 09:00 and overwrites the stored time.
+                if (mode === "datetime") this.setTimeParts(parsed.getHours(), parsed.getMinutes());
             }
         }
         if (value && mode === "time") {
             this.selectedTime = value;
         }
         if (valueStart) {
-            const parsed = new Date(valueStart);
+            const parsed = parsePickerDate(valueStart);
             if (!isNaN(parsed.getTime())) this.rangeStart = parsed;
         }
         if (valueEnd) {
-            const parsed = new Date(valueEnd);
+            const parsed = parsePickerDate(valueEnd);
             if (!isNaN(parsed.getTime())) this.rangeEnd = parsed;
         }
     }

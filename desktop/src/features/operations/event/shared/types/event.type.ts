@@ -12,6 +12,8 @@ export interface Event {
 }
 
 export interface CreateEventInput {
+  /** Client-provided id so local rows and backend rows share one id. */
+  id?: string;
   title: string;
   description?: string;
   eventDate: string; // DateTime ISO string

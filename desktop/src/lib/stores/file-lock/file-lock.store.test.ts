@@ -36,4 +36,22 @@ describe("file-lock.store", () => {
         expect(fileLockState.state).toBeTruthy();
         expect(get(fileLockState.state)).toEqual({ unlocked: expect.any(Object) });
     });
+
+    it("removePinAction decrypts and drops the lock metadata", async () => {
+        const locked = await fileLockState.lockFileAction("p1", file("pin.pdf"), "123456");
+        expect(locked.encrypted).toBe(true);
+
+        const unlocked = await fileLockState.removePinAction("p1", locked, "123456");
+
+        expect(unlocked.content).toBe("isi");
+        expect(unlocked.encrypted).toBeFalsy();
+        expect(unlocked.encryptedContent).toBeUndefined();
+        expect(getUnlockedFile("p1", "pin.pdf")).toBeNull();
+    });
+
+    it("removePinAction rejects a wrong PIN", async () => {
+        const locked = await fileLockState.lockFileAction("p1", file("wrong.pdf"), "123456");
+
+        await expect(fileLockState.removePinAction("p1", locked, "000000")).rejects.toThrow();
+    });
 });

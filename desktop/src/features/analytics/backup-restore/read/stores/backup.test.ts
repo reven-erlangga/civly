@@ -56,6 +56,18 @@ describe("BackupStore", () => {
   });
 
   describe("loadBackups", () => {
+    it("stays idle without a configured server (local backup only)", async () => {
+      vi.mocked(await import("$lib/stores/ui/ui.svelte")).uiState.serverUrl = "";
+
+      await store.loadBackups();
+
+      expect(mockFetchBackups).not.toHaveBeenCalled();
+      expect(get(store.status)).toBe(FormStatus.idle);
+      expect(get(store.message)).toBe("");
+      expect(get(store.isLoading)).toBe(false);
+      expect(get(store.backups)).toEqual([]);
+    });
+
     it("sets loading state before fetch", () => {
       mockFetchBackups.mockImplementation(() => new Promise(() => {}));
       store.loadBackups();
@@ -81,13 +93,13 @@ describe("BackupStore", () => {
       expect(mockFetchBackups).toHaveBeenCalledWith("http://test:8000");
     });
 
-    it("sets a clear error when serverUrl is not configured", async () => {
+    it("stays idle when serverUrl is not configured (local backup still works)", async () => {
       vi.mocked(await import("$lib/stores/ui/ui.svelte")).uiState.serverUrl = "";
       await store.loadBackups();
       expect(mockFetchBackups).not.toHaveBeenCalled();
       expect(get(store.isLoading)).toBe(false);
-      expect(get(store.status)).toBe(FormStatus.error);
-      expect(get(store.message)).toContain("Server backend belum dikonfigurasi");
+      expect(get(store.status)).toBe(FormStatus.idle);
+      expect(get(store.message)).toBe("");
     });
 
     it("sets error status on failure", async () => {

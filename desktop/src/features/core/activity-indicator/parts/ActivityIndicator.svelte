@@ -1,7 +1,8 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { activityState } from "../stores/activity-indicator.stores.svelte";
-    import { RefreshCw, AlertCircle, RotateCw } from "@lucide/svelte";
+    import { AlertCircle, RotateCw } from "@lucide/svelte";
+    import { Skeleton } from "$lib/components/atoms";
 
     const count = $derived(activityState.pending);
 </script>
@@ -16,7 +17,7 @@
         onclick={() => uiState.toggleActivityPanel()}
     >
         {#if activityState.syncing}
-            <RefreshCw size="18" class="animate-spin" />
+            <Skeleton variant="circle" class="h-[18px] w-[18px]" />
         {:else if activityState.hasError}
             <AlertCircle size="18" />
         {:else}

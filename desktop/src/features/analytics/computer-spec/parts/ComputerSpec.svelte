@@ -8,38 +8,42 @@
       icon: Cpu,
       label: "Processor",
       value: formatCpu($computerSpec.cpuModel, $computerSpec.cores),
-      detail: `${$computerSpec.cores} Core${$computerSpec.cores > 1 ? 's' : ''}`,
+      detail: $computerSpec.cores > 0
+        ? `${$computerSpec.cores} Core${$computerSpec.cores > 1 ? 's' : ''}`
+        : "",
     },
     {
       icon: MemoryStick,
       label: "Memory (RAM)",
       value: formatRam($computerSpec.ramGb),
-      detail: `${$computerSpec.ramGb} GB`,
-      progress: Math.min(($computerSpec.ramGb / 64) * 100, 100),
+      detail: $computerSpec.ramGb > 0 ? `${$computerSpec.ramGb} GB` : "",
+      progress: $computerSpec.ramGb > 0
+        ? Math.min(($computerSpec.ramGb / 64) * 100, 100)
+        : undefined,
     },
     {
       icon: Monitor,
       label: "Operating System",
-      value: $computerSpec.os || "Unknown",
+      value: $computerSpec.os || "-",
       detail: $computerSpec.osDetail || "",
     },
     {
       icon: Waypoints,
       label: "Architecture",
-      value: $computerSpec.arch || "x64",
-      detail: "64-bit",
+      value: $computerSpec.arch || "-",
+      detail: $computerSpec.arch ? "64-bit" : "",
     },
     {
       icon: Fingerprint,
       label: "Serial Number",
-      value: $computerSpec.serialNumber || "Unknown",
+      value: $computerSpec.serialNumber || "-",
       detail: "",
     },
     {
       icon: HardDrive,
       label: "Storage",
-      value: "Local SSD",
-      detail: $computerSpec.computerName,
+      value: "-",
+      detail: "",
     },
   ]);
 </script>

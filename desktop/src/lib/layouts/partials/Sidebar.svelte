@@ -252,6 +252,7 @@
         gap: 24px;
         overflow-y: auto;
         scrollbar-width: none;
+        transition: gap 0.3s;
     }
     .nav-container::-webkit-scrollbar {
         display: none;
@@ -340,6 +341,7 @@
 
     .sidebar-wrapper.collapsed .nav-container {
         padding: 0 4px;
+        gap: 6px;
     }
 
     .sidebar-wrapper.collapsed .sidebar-footer {

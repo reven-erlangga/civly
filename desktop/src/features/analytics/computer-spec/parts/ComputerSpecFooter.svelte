@@ -58,7 +58,7 @@
     {#if !collapsed}
         <div class="mc-info">
             <span class="mc-name">{computerDetails.computerName || 'My Computer'}</span>
-            <span class="mc-os">{computerDetails.os || 'macOS'}</span>
+            <span class="mc-os">{computerDetails.os || '-'}</span>
         </div>
     {/if}
 </button>

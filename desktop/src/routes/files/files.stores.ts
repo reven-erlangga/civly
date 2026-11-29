@@ -1,4 +1,4 @@
-import { writable } from "svelte/store";
+import { writable, get } from "svelte/store";
 import { fetchProcurements } from "../../features/management/procurement/shared/services/procurement-repository.service";
 import { fetchDocuments, type ProcurementDocumentResult } from "../../features/management/procurement/shared/services/document.service";
 import { getLocalPreference, saveLocalOnly } from "../../shared/utils/sync.util";
@@ -20,9 +20,15 @@ export interface LocalDoc {
     uploadedAt?: string;
     notes?: string;
     url?: string;
+    /**
+     * Locally uploaded files keep their bytes in `content` (a data: URL) with no
+     * `url` — same shape as ProjectFile. Previewing without it falls back to a
+     * synthetic page instead of the real document.
+     */
+    content?: string;
 }
 
-export type FolderDoc = ProcurementDocumentResult & { notes?: string };
+export type FolderDoc = ProcurementDocumentResult & { notes?: string; content?: string };
 
 /** State + data plumbing for the files explorer page (UI state stays in +page). */
 export const folders = writable<FilesFolder[]>([]);
@@ -41,6 +47,7 @@ async function loadLocalDocs(procurementId: string): Promise<FolderDoc[]> {
         uploadedAt: f.uploadedAt,
         notes: (f as any).notes,
         url: f.url,
+        content: (f as any).content,
     }));
 
     // Also try persisted local preference
@@ -64,7 +71,10 @@ async function loadLocalDocs(procurementId: string): Promise<FolderDoc[]> {
         .map((f) => ({
             id: f.id || f.name || `local-${f.name}`,
             procurementId,
-            url: f.url || "",
+            // Local uploads may only have `content` (data: URL); surface it as
+            // `url` so previews/downloads use the real bytes.
+            url: f.url || f.content || "",
+            content: f.content || undefined,
             documentName: f.name,
             fileSize: f.size ? parseSizeToBytes(f.size) : undefined,
             notes: f.notes,
@@ -74,62 +84,82 @@ async function loadLocalDocs(procurementId: string): Promise<FolderDoc[]> {
 
 /** Load folders + documents (remote first, local merged in). */
 export async function load() {
-    loading.set(true);
+    // Never blank out documents that are already on screen: the skeleton is
+    // only for the first load (or an explicit retry with no data).
+    if (Object.keys(get(docsByFolder)).length === 0) loading.set(true);
     error.set("");
     try {
-        const serverUrl = resolveServerUrl();
-        const procs = await withTimeout(
-            fetchProcurements(serverUrl),
-            10000,
-            "fetchProcurements",
-        ).catch(() => []);
-
-        const folderMap: Record<string, FolderDoc[]> = {};
-        const initialFolders: FilesFolder[] = procs.map((p) => ({ id: p.id, name: p.name, docCount: 0 }));
-
-        // Fetch documents per procurement in parallel, each with its own
-        // timeout, so one slow folder can never stall the whole page.
-        const docResults = await Promise.all(
-            procs.map(async (p) => {
-                if (!serverUrl) return [p.id, []] as const;
-                const docs = await withTimeout(
-                    fetchDocuments(serverUrl, p.id),
-                    8000,
-                    `fetchDocuments_${p.id}`,
-                ).catch(() => [] as ProcurementDocumentResult[]);
-                return [p.id, docs] as const;
-            }),
-        );
-        for (const [id, docs] of docResults) {
-            folderMap[id as string] = docs as FolderDoc[];
-        }
-
-        // Offline / Local documents merge
-        for (const p of procs) {
-            const localFiles = await loadLocalDocs(p.id);
-            if (localFiles.length > 0) {
-                folderMap[p.id] = mergeDocs(folderMap[p.id] || [], localFiles);
-            }
-        }
-
-        // Load standalone / Others documents
-        const othersDocs = await loadLocalDocs("others");
-        folderMap["others"] = othersDocs;
-
-        initialFolders.push({ id: "others", name: "others", docCount: othersDocs.length });
-        docsByFolder.set(folderMap);
-
-        // Update counts
-        folders.set(initialFolders.map((f) => ({
-            id: f.id,
-            name: f.name,
-            docCount: (folderMap[f.id] || []).length,
-        })));
+        // Hard ceiling: a slow/hung local read must never leave the page on
+        // its loading skeleton forever.
+        await withTimeout(loadAll(), 20_000, "loadDocuments");
     } catch (err: any) {
         error.set(err?.message || "Gagal memuat dokumen.");
     } finally {
         loading.set(false);
     }
+}
+
+async function loadAll(): Promise<void> {
+    const serverUrl = resolveServerUrl();
+    const procs = await withTimeout(
+        fetchProcurements(serverUrl),
+        10000,
+        "fetchProcurements",
+    ).catch(() => []);
+
+    const folderMap: Record<string, FolderDoc[]> = {};
+    const initialFolders: FilesFolder[] = procs.map((p) => ({ id: p.id, name: p.name, docCount: 0 }));
+
+    // Fetch documents per procurement in parallel, each with its own
+    // timeout, so one slow folder can never stall the whole page.
+    const docResults = await Promise.all(
+        procs.map(async (p) => {
+            if (!serverUrl) return [p.id, []] as const;
+            const docs = await withTimeout(
+                fetchDocuments(serverUrl, p.id),
+                8000,
+                `fetchDocuments_${p.id}`,
+            ).catch(() => [] as ProcurementDocumentResult[]);
+            return [p.id, docs] as const;
+        }),
+    );
+    for (const [id, docs] of docResults) {
+        folderMap[id as string] = docs as FolderDoc[];
+    }
+
+    // Offline / local documents merge. Reading the persisted `docs_*` values
+    // can be heavy (base64 files), so do it in parallel with a short cap
+    // instead of one blocking read per procurement.
+    const localResults = await Promise.all(
+        [...procs.map((p) => p.id), "others"].map(async (id) => {
+            const localFiles = await withTimeout(
+                loadLocalDocs(id),
+                4000,
+                `localDocs_${id}`,
+            ).catch(() => [] as FolderDoc[]);
+            return [id, localFiles] as const;
+        }),
+    );
+    for (const [id, localFiles] of localResults) {
+        if (localFiles.length === 0) continue;
+        folderMap[id] = mergeDocs(folderMap[id] || [], localFiles);
+    }
+
+    const othersDocs = folderMap["others"] || [];
+    // The "others" folder always exists, even when empty.
+    folderMap["others"] = othersDocs;
+    initialFolders.push({ id: "others", name: "others", docCount: othersDocs.length });
+    docsByFolder.set(folderMap);
+    // Data is on screen now: never leave the page on its skeleton, even if a
+    // later step of this load hangs.
+    loading.set(false);
+
+    // Update counts
+    folders.set(initialFolders.map((f) => ({
+        id: f.id,
+        name: f.name,
+        docCount: (folderMap[f.id] || []).length,
+    })));
 }
 
 /** Persist an uploaded file to the local "others" folder, then reload. */

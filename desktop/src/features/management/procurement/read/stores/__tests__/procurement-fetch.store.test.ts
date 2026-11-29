@@ -54,6 +54,8 @@ describe("ProcurementFetchStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     _resetTestInstance();
+    // These tests exercise the Tauri IPC path (invoke is mocked below the API).
+    (window as any).__TAURI_INTERNALS__ = {};
     mockServerUrl = "http://test:8000";
     // jsdom defaults to navigator.onLine = true, but most tests don't
     // set up the online sync path. Default to offline.

@@ -11,6 +11,12 @@ import {
 import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { FormStatus } from "@shared/type/response.type";
+import {
+  getProcurementLocal,
+  isTauriRuntime,
+  listProcurementsLocal,
+  upsertProcurementSnapshotLocal,
+} from "../../shared/services/local-procurement-store.util";
 
 /** Rows per `save_procurements_sync` IPC call (one SQLite transaction each). */
 const SYNC_BATCH_SIZE = 100;
@@ -66,7 +72,9 @@ function createProcurementFetchStoreInternal() {
     }));
     try {
       // 1. Fetch from internal SQLite DB first for immediate display
-      const localData = await invoke<Procurement[]>("list_procurements");
+      const localData = isTauriRuntime()
+        ? await invoke<Procurement[]>("list_procurements")
+        : listProcurementsLocal();
       state.update((s) => ({
         ...s,
         data: localData || [],
@@ -78,14 +86,20 @@ function createProcurementFetchStoreInternal() {
         const serverUrl = resolveServerUrl();
         const remoteData = await fetchProcurements(serverUrl);
         
-        // Save to SQLite in one transaction per batch, not per row.
-        for (let i = 0; i < remoteData.length; i += SYNC_BATCH_SIZE) {
-          const batch = remoteData.slice(i, i + SYNC_BATCH_SIZE);
-          await invoke("save_procurements_sync", { procurements: batch });
+        // Save locally: one SQLite transaction per batch, or localStorage rows.
+        if (isTauriRuntime()) {
+          for (let i = 0; i < remoteData.length; i += SYNC_BATCH_SIZE) {
+            const batch = remoteData.slice(i, i + SYNC_BATCH_SIZE);
+            await invoke("save_procurements_sync", { procurements: batch });
+          }
+        } else {
+          for (const procurement of remoteData) upsertProcurementSnapshotLocal(procurement);
         }
 
-        // Reload from SQLite to update state
-        const updatedLocalData = await invoke<Procurement[]>("list_procurements");
+        // Reload local data to update state
+        const updatedLocalData = isTauriRuntime()
+          ? await invoke<Procurement[]>("list_procurements")
+          : listProcurementsLocal();
         state.update((s) => ({
           ...s,
           data: updatedLocalData || [],
@@ -118,7 +132,9 @@ function createProcurementFetchStoreInternal() {
       let currentResult: Procurement | null = null;
 
       // 1. Fetch from internal SQLite DB first
-      const localDetail = await invoke<Procurement | null>("get_procurement", { id });
+      const localDetail = isTauriRuntime()
+        ? await invoke<Procurement | null>("get_procurement", { id })
+        : getProcurementLocal(id);
       if (localDetail) {
         currentResult = localDetail;
         state.update((s) => ({
@@ -132,12 +148,18 @@ function createProcurementFetchStoreInternal() {
       if (typeof navigator !== "undefined" && navigator.onLine) {
         const serverUrl = resolveServerUrl();
         const remoteDetail = await fetchProcurementById(serverUrl, id);
-        
-        // Save to SQLite
-        await invoke("save_procurement_sync", { procurement: remoteDetail });
 
-        // Reload from SQLite
-        const updatedDetail = await invoke<Procurement | null>("get_procurement", { id });
+        if (isTauriRuntime()) {
+          // Save to SQLite
+          await invoke("save_procurement_sync", { procurement: remoteDetail });
+        } else {
+          upsertProcurementSnapshotLocal(remoteDetail);
+        }
+
+        // Reload the local copy
+        const updatedDetail = isTauriRuntime()
+          ? await invoke<Procurement | null>("get_procurement", { id })
+          : getProcurementLocal(id);
         currentResult = updatedDetail || remoteDetail;
         
         state.update((s) => ({

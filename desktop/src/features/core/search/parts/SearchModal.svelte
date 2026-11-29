@@ -5,7 +5,7 @@
     import { invoke } from "@tauri-apps/api/core";
     import { t } from "$lib/utils/i18n";
     import { fade, scale } from "svelte/transition";
-    import { Input } from "$lib/components/atoms";
+    import { Input, Skeleton } from "$lib/components/atoms";
     import type { CompanySummary } from "@shared/services/dashboard-summary.service";
     import type { ProcurementSummary } from "../../../management/procurement/shared/types/procurement.type";
     import {
@@ -14,6 +14,12 @@
     } from "../services/search.service";
     import { navigationState } from "../stores/navigation.stores";
     import { keyboardState } from "../stores/keyboard.stores.svelte";
+    import { listCompanies } from "../../../management/company/shared/services/local-company-store.util";
+    import { listProcurementsLocal } from "../../../management/procurement/shared/services/local-procurement-store.util";
+    import {
+        searchLocalContent,
+        type ContentHit,
+    } from "../shared/utils/local-content-search.util";
 
     type LocalSearchResults = {
         companies: CompanySummary[];
@@ -42,7 +48,7 @@
         FileText,
         ChevronRight,
         Building,
-        LoaderCircle,
+        Calendar,
     } from "@lucide/svelte";
 
     let inputValue = $state("");
@@ -86,11 +92,51 @@
                 })
                 .catch(() => {
                     if (seq !== localSearchSeq) return;
-                    localCompanies = [];
-                    localProcurements = [];
+                    // No Tauri bridge (browser build): search the browser store.
+                    const needle = query.toLowerCase();
+                    localCompanies = listCompanies()
+                        .filter((entry) => entry.company.name.toLowerCase().includes(needle))
+                        .slice(0, 5)
+                        .map((entry) => ({
+                            id: entry.company.id,
+                            name: entry.company.name,
+                            code: entry.company.code ?? null,
+                            status: entry.company.status ?? null,
+                            logo: entry.company.logo ?? null,
+                        }));
+                    localProcurements = listProcurementsLocal()
+                        .filter((proc) => (proc.name || "").toLowerCase().includes(needle))
+                        .slice(0, 5)
+                        .map((proc) => ({
+                            id: proc.id,
+                            name: proc.name,
+                            code: proc.code,
+                            status: proc.status,
+                        }));
                 });
         }, 150);
 
+        return () => clearTimeout(timer);
+    });
+
+    // Documents and calendar events live in per-procurement preferences, not in
+    // a SQL table, so they are searched separately (and offline-first).
+    let contentHits = $state<ContentHit[]>([]);
+    let contentSeq = 0;
+
+    $effect(() => {
+        const query = searchQuery.trim();
+        if (query.length < 2) {
+            contentHits = [];
+            return;
+        }
+        const seq = ++contentSeq;
+        const timer = setTimeout(() => {
+            searchLocalContent(query, 5).then((hits) => {
+                if (seq !== contentSeq) return;
+                contentHits = hits;
+            });
+        }, 150);
         return () => clearTimeout(timer);
     });
 
@@ -147,6 +193,39 @@
                         });
                     },
                 });
+            }
+
+            // Documents + events (max 5 each)
+            for (const hit of contentHits) {
+                if (hit.kind === "document") {
+                    results.push({
+                        id: `document-${hit.id}`,
+                        name: hit.title,
+                        category: t("files.title") || "Dokumen",
+                        icon: "file",
+                        action: () => {
+                            openPage("files", {
+                                tabId: `preview-file-${hit.title}`,
+                                path: `/files?preview=${encodeURIComponent(hit.title)}`,
+                                title: hit.title,
+                            });
+                        },
+                    });
+                } else {
+                    results.push({
+                        id: `event-${hit.id}`,
+                        name: hit.title,
+                        category: t("events.title") || "Agenda",
+                        icon: "calendar",
+                        action: () => {
+                            openPage("procurement", {
+                                tabId: `procurement-${hit.projectId}`,
+                                path: `/procurement?id=${hit.projectId}`,
+                                title: hit.title,
+                            });
+                        },
+                    });
+                }
             }
         }
 
@@ -241,9 +320,16 @@
 
             <div class="max-h-[480px] overflow-y-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {#if isSearchingBackend && allResults.length === 0}
-                    <div class="flex items-center justify-center gap-2.5 p-5 text-[calc(13px*var(--text-scale))] font-bold text-[var(--text-dim)]">
-                        <LoaderCircle size="18" class="animate-spin" />
-                        <span>{t("search.searchingServer")}</span>
+                    <div class="flex flex-col gap-3 p-4" aria-busy="true" aria-label={t("search.searchingServer")}>
+                        {#each Array(4) as _}
+                            <div class="flex items-center gap-3">
+                                <Skeleton class="h-8 w-8 shrink-0" radius="8px" />
+                                <div class="flex-1 flex flex-col gap-2">
+                                    <Skeleton variant="text" class="w-1/2" />
+                                    <Skeleton variant="text" class="w-3/4" />
+                                </div>
+                            </div>
+                        {/each}
                     </div>
                 {/if}
 
@@ -287,6 +373,9 @@
                                     {#if result.icon === "file" || result.icon === "folder"}<FileText
                                             size="20"
                                         />{/if}
+                                    {#if result.icon === "calendar"}<Calendar
+                                            size="20"
+                                        />{/if}
                                 </div>
                                 <div class="flex-1 flex flex-col">
                                     <span class="text-[calc(16px*var(--text-scale))] font-bold text-[var(--text-main)] group-hover:text-white group-active:text-white" class:text-white={idx === keyboardState.activeIndex}>{result.name}</span>
@@ -299,9 +388,13 @@
                         {/each}
 
                         {#if isSearchingBackend && backendResults.length > 0}
-                            <div class="flex items-center justify-center gap-2.5 p-5 text-[calc(13px*var(--text-scale))] font-bold text-[var(--text-dim)]">
-                                <LoaderCircle size="14" class="animate-spin" />
-                                <span>{t("search.loadingMore")}</span>
+                            <div class="flex flex-col gap-2.5 px-1 py-3" aria-busy="true" aria-label={t("search.loadingMore")}>
+                                {#each Array(2) as _}
+                                    <div class="flex items-center gap-3">
+                                        <Skeleton class="h-8 w-8 shrink-0" radius="8px" />
+                                        <Skeleton variant="text" class="flex-1" />
+                                    </div>
+                                {/each}
                             </div>
                         {/if}
                     </div>

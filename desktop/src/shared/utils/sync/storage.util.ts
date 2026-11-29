@@ -28,8 +28,21 @@ export async function getLocalPreference(key: string): Promise<string | null> {
 
 export async function getAllLocalPreferences(): Promise<Record<string, string>> {
     try {
-        return await invoke<Record<string, string>>("get_all_preferences");
+        const all = await invoke<Record<string, string>>("get_all_preferences");
+        if (all) return all;
     } catch (e) {
-        return {};
+        // fall back to localStorage below
     }
+    const result: Record<string, string> = {};
+    if (typeof window !== "undefined") {
+        try {
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const key = localStorage.key(i);
+                if (!key) continue;
+                const value = localStorage.getItem(key);
+                if (value !== null) result[key] = value;
+            }
+        } catch {}
+    }
+    return result;
 }

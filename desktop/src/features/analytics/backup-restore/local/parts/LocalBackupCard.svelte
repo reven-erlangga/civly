@@ -15,6 +15,12 @@
   import { formatDate, formatSize } from "../../shared/utils/backup-format.util";
   import { localBackupState as state } from "../stores/local-backup.stores.svelte";
 
+  let {
+    showServerLink = true,
+    title = t("preferences.backupRestore"),
+    desc = t("preferences.backupRestoreDesc"),
+  }: { showServerLink?: boolean; title?: string; desc?: string } = $props();
+
   onMount(() => {
     state.loadHistory();
   });
@@ -27,9 +33,9 @@
     <div class="title-desc">
       <span class="label">
         <Archive size="15" />
-        {t("preferences.backupRestore")}
+        {title}
       </span>
-      <span class="desc">{t("preferences.backupRestoreDesc")}</span>
+      <span class="desc">{desc}</span>
     </div>
   </div>
 
@@ -38,7 +44,8 @@
       class="primary-btn"
       type="button"
       onclick={() => state.runBackup()}
-      disabled={state.busy || state.restoring}
+      disabled={!state.available || state.busy || state.restoring}
+      title={!state.available ? t("preferences.backupOnlyDesktop") : undefined}
     >
       {#if state.busy}
         <span class="spinner"></span>
@@ -53,7 +60,8 @@
       class="mini-btn"
       type="button"
       onclick={() => state.beginRestore()}
-      disabled={state.busy || state.restoring}
+      disabled={!state.available || state.busy || state.restoring}
+      title={!state.available ? t("preferences.backupOnlyDesktop") : undefined}
     >
       {#if state.restoring}
         <span class="spinner dark"></span>
@@ -87,6 +95,9 @@
   {#if state.notice}
     <div class="status-msg info">{state.notice}</div>
   {/if}
+  {#if !state.available}
+    <div class="status-msg info">{t("preferences.backupOnlyDesktop")}</div>
+  {/if}
   {#if state.error}
     <div class="status-msg error">{state.error}</div>
   {/if}
@@ -106,9 +117,11 @@
         >
           {t("preferences.refresh")}
         </button>
-        <a class="link-btn" href="/backup">
-          {t("preferences.backupOpenServerPage")}
-        </a>
+        {#if showServerLink}
+          <a class="link-btn" href="/backup">
+            {t("preferences.backupOpenServerPage")}
+          </a>
+        {/if}
       </div>
     </div>
 
@@ -233,11 +246,11 @@
 
 <style>
   .backup-card {
-    padding: 22px;
+    padding: 18px;
     border-radius: var(--radius-floating);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
   }
 

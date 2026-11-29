@@ -61,12 +61,24 @@ function createStickyNoteStoreInternal() {
         }));
         try {
             const serverUrl = resolveServerUrl();
-            const data = await fetchStickyNotes(serverUrl);
-            state.update((curr) => ({
-                ...curr,
-                notes: data,
-                meta: { loading: false, status: FormStatus.success, message: "" }
-            }));
+            // A slow backend must not leave the canvas loading forever.
+            const data = await Promise.race([
+                fetchStickyNotes(serverUrl),
+                new Promise<StickyNote[]>((_, reject) =>
+                    setTimeout(() => reject(new Error("Timed out loading notes")), 8000)
+                ),
+            ]);
+            state.update((curr) => {
+                // Keep notes created while this load was in flight (optimistic
+                // create would otherwise be wiped by the incoming snapshot).
+                const loadedIds = new Set(data.map((n) => n.id));
+                const pending = curr.notes.filter((n) => !loadedIds.has(n.id));
+                return {
+                    ...curr,
+                    notes: [...data, ...pending],
+                    meta: { loading: false, status: FormStatus.success, message: "" }
+                };
+            });
         } catch (error: any) {
             state.update((curr) => ({
                 ...curr,

@@ -7,11 +7,20 @@ import {
   syncMutation,
   enqueueAndSync,
 } from "@shared/utils/sync.util";
-import { LIST_PROCUREMENTS_QUERY } from "../../read/graphql/list-procurements.graphql";
-import { GET_PROCUREMENT_QUERY } from "../../read/graphql/get-procurement.graphql";
+import { LIST_PROCUREMENTS_QUERY } from "../../read/graphql/list-procurements.graphql";import { GET_PROCUREMENT_QUERY } from "../../read/graphql/get-procurement.graphql";
 import { CREATE_PROCUREMENT_MUTATION } from "../../create/graphql/create-procurement.graphql";
 import { UPDATE_PROCUREMENT_MUTATION } from "../../edit/graphql/update-procurement.graphql";
 import { DELETE_PROCUREMENT_MUTATION } from "../../remove/graphql/delete-procurement.graphql";
+import {
+  createProcurementLocal,
+  deleteProcurementLocal as deleteProcurementFallback,
+  getProcurementLocal,
+  isTauriRuntime,
+  listProcurementsLocal,
+  markProcurementStoredLocal,
+  updateProcurementLocal as updateProcurementFallback,
+  upsertProcurementSnapshotLocal,
+} from "./local-procurement-store.util";
 
 // Register mutations for offline queue processing
 registerSyncMutation("procurement", "create", CREATE_PROCUREMENT_MUTATION);
@@ -90,6 +99,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
 }
 
 export async function fetchProcurementsLocal(): Promise<Procurement[]> {
+  if (!isTauriRuntime()) return listProcurementsLocal();
   try {
     return await withTimeout(invoke<Procurement[]>("list_procurements"), 8000, "list_procurements");
   } catch (e) {
@@ -99,6 +109,7 @@ export async function fetchProcurementsLocal(): Promise<Procurement[]> {
 }
 
 export async function saveProcurementLocal(input: CreateProcurementInput): Promise<Procurement | null> {
+  if (!isTauriRuntime()) return createProcurementLocal(input);
   try {
     const payload = {
       name: input.name,
@@ -110,7 +121,7 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
       category: input.category || null,
       currency: input.currency || null,
       location: input.location || null,
-      progress: input.progress ?? 0,
+      progress: Number(input.progress ?? 0) || 0,
       serviceProvider: input.serviceProvider || null,
       clientId: input.clientId || null,
       officerName: input.officerName || null,
@@ -127,6 +138,10 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
 }
 
 export async function updateProcurementLocal(id: string, input: UpdateProcurementInput): Promise<void> {
+  if (!isTauriRuntime()) {
+    updateProcurementFallback(id, input);
+    return;
+  }
   try {
     const payload: any = {};
     if (input.name !== undefined) payload.name = input.name;
@@ -139,7 +154,7 @@ export async function updateProcurementLocal(id: string, input: UpdateProcuremen
     if (input.category !== undefined) payload.category = input.category;
     if (input.currency !== undefined) payload.currency = input.currency;
     if (input.location !== undefined) payload.location = input.location;
-    if (input.progress !== undefined) payload.progress = input.progress;
+    if (input.progress !== undefined) payload.progress = Number(input.progress) || 0;
     if (input.serviceProvider !== undefined) payload.serviceProvider = input.serviceProvider;
     if (input.officerName !== undefined) payload.officerName = input.officerName;
     if (input.officerTitle !== undefined) payload.officerTitle = input.officerTitle;
@@ -154,6 +169,10 @@ export async function updateProcurementLocal(id: string, input: UpdateProcuremen
 }
 
 export async function deleteProcurementLocal(id: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    deleteProcurementFallback(id);
+    return;
+  }
   try {
     await invoke("delete_procurement", { id });
   } catch (e) {
@@ -162,6 +181,10 @@ export async function deleteProcurementLocal(id: string): Promise<void> {
 }
 
 export async function markProcurementStored(id: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    markProcurementStoredLocal(id);
+    return;
+  }
   try {
     await invoke("mark_procurement_stored", { id });
   } catch (e) {
@@ -198,10 +221,15 @@ export async function fetchProcurements(
     const surviving = remoteData.filter((p) => !deletedIds.has(p.id));
     pruneDeletedIds(remoteData.map((p) => p.id));
 
-    // Save to SQLite in one transaction per batch instead of one IPC/commit per row.
-    for (let i = 0; i < surviving.length; i += SYNC_BATCH_SIZE) {
-      const batch = surviving.slice(i, i + SYNC_BATCH_SIZE);
-      await invoke("save_procurements_sync", { procurements: batch }).catch(() => {});
+    // Persist locally: one SQLite transaction per batch in Tauri, localStorage
+    // rows in the browser.
+    if (isTauriRuntime()) {
+      for (let i = 0; i < surviving.length; i += SYNC_BATCH_SIZE) {
+        const batch = surviving.slice(i, i + SYNC_BATCH_SIZE);
+        await invoke("save_procurements_sync", { procurements: batch }).catch(() => {});
+      }
+    } else {
+      for (const procurement of surviving) upsertProcurementSnapshotLocal(procurement);
     }
 
     // Reload merged from SQLite
@@ -239,10 +267,15 @@ export async function fetchProcurementById(
     }
 
     const remoteDetail = result.data.procurementDetail;
-    // Save to SQLite and reload
-    await invoke("save_procurement_sync", { procurement: remoteDetail }).catch(() => {});
-    const localDetail = await invoke<Procurement | null>("get_procurement", { id }).catch(() => null);
-    return localDetail || remoteDetail;
+    // Save locally, then return the local copy (SQLite in Tauri, localStorage
+    // in a plain browser).
+    if (isTauriRuntime()) {
+      await invoke("save_procurement_sync", { procurement: remoteDetail }).catch(() => {});
+      const localDetail = await invoke<Procurement | null>("get_procurement", { id }).catch(() => null);
+      return localDetail || remoteDetail;
+    }
+    upsertProcurementSnapshotLocal(remoteDetail);
+    return getProcurementLocal(id) || remoteDetail;
   } catch (error) {
     throw normalizeError(error, endpoint);
   }
@@ -299,7 +332,10 @@ export async function updateProcurement(
     }).catch(() => {});
   }
 
-  // 3. Reload from local SQLite for fresh data
+  // 3. Reload the local copy for fresh data
+  if (!isTauriRuntime()) {
+    return getProcurementLocal(id) ?? ({ id, ...input } as unknown as Procurement);
+  }
   try {
     const localDetail = await invoke<Procurement | null>("get_procurement", { id });
     if (localDetail) return localDetail;

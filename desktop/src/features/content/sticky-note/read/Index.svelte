@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
-    import { DynamicIcon } from "$lib/components/atoms";
+    import { DynamicIcon, Skeleton } from "$lib/components/atoms";
     import { createStickyNoteStore } from "./stores/sticky-note.stores";
     import { t } from "$lib/utils/i18n";
     import { clearSaveTimers } from "../edit/stores/edit-sticky-note.stores";
@@ -166,8 +166,11 @@
         <div class="absolute inset-0 bg-grid-pattern opacity-15 pointer-events-none"></div>
 
         {#if $isLoading}
-            <div class="flex items-center justify-center h-full text-[var(--text-dim)] font-medium">
-                Memuat Sticky Notes Board...
+            <!-- Shimmer skeleton: sticky-note cards on the canvas -->
+            <div class="relative w-full h-full p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 content-start" aria-busy="true" aria-label={t('common.loading')}>
+                {#each Array(6) as _}
+                    <Skeleton class="h-40 w-full" radius="14px" />
+                {/each}
             </div>
         {:else}
             {#each $filteredNotes as note, index (note.id)}

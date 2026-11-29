@@ -7,6 +7,11 @@ import {
 import { uiState } from "$lib/stores/ui/ui.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import type { Company } from "../../shared/types/company.type";
+import {
+    findCompany,
+    isTauriRuntime,
+    upsertCompany,
+} from "../../shared/services/local-company-store.util";
 
 /**
  * Detail-level data plumbing for the company detail view.
@@ -17,6 +22,12 @@ import type { Company } from "../../shared/types/company.type";
 /** Load one company from SQLite (instant local paint). */
 export async function loadCompanyLocal(companyId: string): Promise<Company | null> {
     const store = createCompanyStore();
+    // Browser build: the detail must resolve from the localStorage table too,
+    // otherwise clicking a company shows "Perusahaan tidak ditemukan".
+    if (!isTauriRuntime()) {
+        const local = findCompany(companyId);
+        return local ? store.mapCompanyFullToCompany(local) : null;
+    }
     const localFull = await invoke<any>("get_company", { id: companyId });
     return localFull ? store.mapCompanyFullToCompany(localFull) : null;
 }
@@ -27,10 +38,18 @@ export async function loadCompanyLocal(companyId: string): Promise<Company | nul
  */
 export async function syncCompanyRemote(companyId: string): Promise<Company | null> {
     if (typeof navigator === "undefined" || !navigator.onLine) return null;
-    const store = createCompanyStore();
     const serverUrl = resolveServerUrl();
+    if (!serverUrl) return null;
+    const store = createCompanyStore();
     const remote = await fetchCompanyById(serverUrl, companyId);
     const compFull = store.mapCompanyToCompanyFull(remote);
+
+    if (!isTauriRuntime()) {
+        upsertCompany(compFull as any);
+        const updated = findCompany(companyId);
+        return updated ? store.mapCompanyFullToCompany(updated) : remote;
+    }
+
     await invoke("save_company_sync", { company: compFull });
 
     const updated = await invoke<any>("get_company", { id: companyId });
@@ -69,6 +88,10 @@ export async function saveCompanyLogo(company: Company, file: File): Promise<Com
     store.updateCompanyInState(updated);
 
     const compFull = store.mapCompanyToCompanyFull(updated);
+    if (!isTauriRuntime()) {
+        upsertCompany(compFull as any);
+        return updated;
+    }
     await invoke("save_company_sync", { company: compFull });
     return updated;
 }

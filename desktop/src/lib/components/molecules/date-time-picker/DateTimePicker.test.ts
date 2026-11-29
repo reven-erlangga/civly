@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/svelte";
 import { tick } from "svelte";
 import DateTimePicker from "./Index.svelte";
@@ -113,16 +113,25 @@ describe("DateTimePicker", () => {
     expect(getByText("Bulan Ini")).toBeTruthy();
   });
 
-  it("shows time input in time mode", async () => {
+  it("shows the hour/minute selector (no native time input) in time mode", async () => {
+    const onSelect = vi.fn();
     const { container } = render(DateTimePicker, {
-      props: { mode: "time" },
+      props: { mode: "time", value: "15:00", onSelect },
     });
-    const trigger = container.querySelector("button")!;
-    await fireEvent.click(trigger);
+    await fireEvent.click(container.querySelector("button")!);
     await tick();
 
-    const timeInput = document.body.querySelector('input[type="time"]');
-    expect(timeInput).toBeTruthy();
+    // The native time input is gone; the selector lists hours and minutes.
+    expect(document.body.querySelector('input[type="time"]')).toBeNull();
+    expect(document.body.textContent).toContain("PILIH WAKTU");
+
+    const minutes = Array.from(document.body.querySelectorAll("button")).filter(
+      (b) => b.textContent?.trim() === "30",
+    );
+    expect(minutes.length).toBeGreaterThan(0);
+    await fireEvent.click(minutes[minutes.length - 1]);
+    await tick();
+    expect(onSelect).toHaveBeenCalledWith({ single: "15:30" });
   });
 
   it("disabled prop prevents opening", async () => {
@@ -144,5 +153,37 @@ describe("DateTimePicker", () => {
     });
     const triggerSpan = container.querySelector("button span");
     expect(triggerSpan?.textContent).toContain("2026-07-26");
+  });
+
+  it("keeps the picked day in the local timezone (regression: 30 stored as 29)", async () => {
+    const onSelect = vi.fn();
+    const { container } = render(DateTimePicker, {
+      props: { mode: "date", value: "2026-11-29", onSelect },
+    });
+    await fireEvent.click(container.querySelector("button")!);
+    await tick();
+
+    const day30 = Array.from(document.body.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "30" && b.className.includes("w-8 h-8"),
+    );
+    expect(day30).toBeTruthy();
+    await fireEvent.click(day30!);
+    await tick();
+
+    expect(onSelect).toHaveBeenLastCalledWith({ single: "2026-11-30" });
+  });
+
+  it("parses a date-only value as that same local calendar day", async () => {
+    const { container } = render(DateTimePicker, {
+      props: { mode: "date", value: "2026-11-29" },
+    });
+    await fireEvent.click(container.querySelector("button")!);
+    await tick();
+
+    const active = Array.from(document.body.querySelectorAll("button")).filter((b) =>
+      b.className.includes("bg-(--accent)"),
+    );
+    expect(active).toHaveLength(1);
+    expect(active[0].textContent?.trim()).toBe("29");
   });
 });

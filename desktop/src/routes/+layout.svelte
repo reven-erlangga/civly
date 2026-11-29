@@ -152,6 +152,14 @@
     bind:innerWidth={windowWidth}
     onclick={() => contextMenuState.close()}
     oncontextmenu={() => contextMenuState.close()}
+    onkeydown={(e) => {
+        // Command palette shortcut (the "⌘K" hint in the search field).
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            if (uiState.showSearch) uiState.closeSearch();
+            else uiState.openSearch();
+        }
+    }}
 />
 
 {#if showSplash}

@@ -5,14 +5,18 @@
   import { createBackupStore } from "../stores/backup.stores";
   import { t } from "$lib/utils/i18n";
   import { StatCard } from "$lib/components/molecules";
+  import { Skeleton } from "$lib/components/atoms";
   import TriggerBackup from "../../backup/Index.svelte";
   import RestoreBackup from "../../restore/Index.svelte";
   import DeleteBackup from "../../remove/Index.svelte";
+  import LocalBackupCard from "../../local/parts/LocalBackupCard.svelte";
   import { openConfirmRestore } from "../../restore/stores/restore-backup.stores";
   import { openConfirmDelete } from "../../remove/stores/delete-backup.stores";
   import { getStatusClass, formatDate, formatSize } from "../../shared/utils/backup-format.util";
+  import { uiState } from "$lib/stores/ui/ui.svelte";
 
   const backupStore = createBackupStore();
+  const serverConfigured = $derived(Boolean(uiState.serverUrl?.trim()));
 
   let {
     filteredBackups,
@@ -33,9 +37,16 @@
 </script>
 
 {#if $isLoading && $filteredBackups.length === 0}
-  <div class="loading-state">
-    <div class="spinner-lg"></div>
-    <p>{t('backup.loadingDesc')}</p>
+  <div class="skeleton-state" aria-busy="true" aria-label={t('backup.loadingDesc')}>
+    {#each Array(5) as _}
+      <div class="skeleton-row">
+        <Skeleton variant="circle" class="h-10 w-10 shrink-0" />
+        <div class="flex-1 flex flex-col gap-2">
+          <Skeleton variant="text" class="w-1/3" />
+          <Skeleton variant="text" class="w-2/3" />
+        </div>
+      </div>
+    {/each}
   </div>
 {:else}
   <div class="page-header">
@@ -43,12 +54,15 @@
       <h1>{t('backup.title')}</h1>
       <p>{t('backup.manageSnapshots')}</p>
     </div>
-    <div class="header-actions">
-      <button class="btn-refresh" onclick={() => loadBackups()} title={t('backup.refreshTitle')}>
-        <RefreshCw size="16" />
-      </button>
-      <TriggerBackup />
-    </div>
+  </div>
+
+  <!-- Local backup (.7z on disk): works with or without a backend. -->
+  <div class="local-section">
+    <LocalBackupCard
+      showServerLink={false}
+      title={t('backup.localTitle')}
+      desc={t('backup.localDesc')}
+    />
   </div>
 
   {#if $status === "error" && $message}
@@ -65,43 +79,64 @@
     </div>
   {/if}
 
-  <div class="backup-grid">
-    <!-- Stats Section -->
-    <div class="stats-row">
-      <StatCard
-        label={t('backup.totalSnapshots')}
-        value={String($filteredBackups.length)}
-        desc={`${t('backup.lastCreated')} ${$filteredBackups.length > 0 ? formatDate($filteredBackups[0].createdAt) : t('backup.never')}`}
-      />
-      <StatCard
-        label={t('backup.storageUsed')}
-        value={$storageUsed}
-        desc={t('backup.backupFiles')}
-      />
-      <StatCard
-        label={t('backup.autoBackup')}
-        value={$autoBackupStatus.enabled ? t('backup.autoBackupEnabled') : t('backup.autoBackupNA')}
-        desc={$autoBackupStatus.enabled ? `${$autoBackupStatus.count} ${t('backup.autoBackupCount')}` : t('backup.manualMode')}
-        color={$autoBackupStatus.enabled ? "var(--color-success)" : "var(--text-main)"}
-      />
+  <section class="server-section">
+    <div class="section-head">
+      <div class="section-title">
+        <h3>{t('backup.serverSection')}</h3>
+        <p>{t('backup.serverSectionDesc')}</p>
+      </div>
+      <div class="section-actions">
+        <button class="btn-refresh" onclick={() => loadBackups()} title={t('backup.refreshTitle')}>
+          <RefreshCw size="16" />
+        </button>
+        <TriggerBackup
+          disabled={!serverConfigured}
+          title={!serverConfigured ? t('backup.serverNotConfiguredShort') : undefined}
+        />
+      </div>
     </div>
 
-    <!-- Main History Table -->
-    <div class="history-card glass-card">
-      <div class="card-header">
-        <h3>{t('backup.snapshotHistory')}</h3>
-        <div class="filters">
-          <input
-            type="text"
-            placeholder={t('backup.searchPlaceholder')}
-            class="search-input"
-            bind:value={$searchQuery}
-            oninput={() => setSearchQuery($searchQuery)}
-          />
-        </div>
+    {#if !serverConfigured}
+      <div class="server-note">{t('backup.serverNotConfigured')}</div>
+    {/if}
+
+    <div class="backup-grid">
+      <!-- Stats Section -->
+      <div class="stats-row">
+        <StatCard
+          label={t('backup.totalSnapshots')}
+          value={String($filteredBackups.length)}
+          desc={`${t('backup.lastCreated')} ${$filteredBackups.length > 0 ? formatDate($filteredBackups[0].createdAt) : t('backup.never')}`}
+        />
+        <StatCard
+          label={t('backup.storageUsed')}
+          value={$storageUsed}
+          desc={t('backup.backupFiles')}
+        />
+        <StatCard
+          label={t('backup.autoBackup')}
+          value={$autoBackupStatus.enabled ? t('backup.autoBackupEnabled') : t('backup.autoBackupNA')}
+          desc={$autoBackupStatus.enabled ? `${$autoBackupStatus.count} ${t('backup.autoBackupCount')}` : t('backup.manualMode')}
+          color={$autoBackupStatus.enabled ? "var(--color-success)" : "var(--text-main)"}
+        />
       </div>
-      <div class="table-container">
-        <table>
+
+      <!-- Main History Table -->
+      <div class="history-card glass-card">
+        <div class="card-header">
+          <h3>{t('backup.snapshotHistory')}</h3>
+          <div class="filters">
+            <input
+              type="text"
+              placeholder={t('backup.searchPlaceholder')}
+              class="search-input"
+              bind:value={$searchQuery}
+              oninput={() => setSearchQuery($searchQuery)}
+            />
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
           <thead>
             <tr>
               <th>{t('backup.snapshotName')}</th>
@@ -161,9 +196,10 @@
             {/each}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 {/if}
 
 <RestoreBackup />
@@ -292,7 +328,8 @@
   .action-btn.icon.danger:hover { background: color-mix(in srgb, var(--color-danger) 15%, transparent); }
 
   .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
-  .spinner-lg { width: 32px; height: 32px; border: 3px solid var(--glass-border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  .skeleton-state { display: flex; flex-direction: column; gap: 18px; padding: 32px 0; }
+  .skeleton-row { display: flex; align-items: center; gap: 14px; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .loading-state {
@@ -317,6 +354,42 @@
   .alert-error { background: #f8d7da; color: #721c24; }
   .alert-success { background: #d4edda; color: #155724; }
   .alert-close { background: none; border: none; font-size: calc(20px*var(--text-scale)); cursor: pointer; color: inherit; padding: 0 4px; }
+
+  .local-section { margin-bottom: 24px; }
+
+  .server-section { display: flex; flex-direction: column; gap: 16px; }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .section-title h3 {
+    font-size: calc(15px*var(--text-scale));
+    font-weight: 900;
+    margin: 0;
+  }
+
+  .section-title p {
+    margin: 2px 0 0;
+    color: var(--text-dim);
+    font-size: calc(12px*var(--text-scale));
+  }
+
+  .section-actions { display: flex; gap: 10px; align-items: center; }
+
+  .server-note {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(94, 92, 230, 0.06);
+    border: 1px dashed var(--glass-border);
+    color: var(--text-dim);
+    font-size: calc(12.5px*var(--text-scale));
+    font-weight: 600;
+  }
 
   .empty-state {
     text-align: center;

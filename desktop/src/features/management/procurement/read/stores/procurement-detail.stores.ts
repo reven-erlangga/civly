@@ -65,44 +65,6 @@ export async function loadLocalExtras(
 ): Promise<{ assets: ProcurementAsset[] }> {
     let assets: ProcurementAsset[] = [];
     try {
-        let p = getLocalProject(projectId);
-        if (!p) {
-            p = {
-                id: projectId,
-                name: project?.name || "",
-                companyId: project?.clientId || "",
-                company: project?.client?.name || "-",
-                description: project?.description || "",
-                status: "In Progress",
-                priority: "Medium",
-                dueDate: project?.deadline || "-",
-                budget: project?.budget ? `Rp ${Number(project.budget).toLocaleString("id-ID")}` : "0",
-                manager: {
-                    name: project?.officer?.name || "-",
-                    role: project?.officer?.title || "-",
-                    email: project?.officer?.email?.censored || "",
-                    phone: project?.officer?.phone?.censored || "",
-                    nip: "",
-                    department: "",
-                    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${project?.officer?.name || 'Aria'}`
-                },
-                tasks: [],
-                assets: [],
-                files: [],
-                activities: [],
-                events: []
-            };
-            projectsState.projects.push(p);
-            projectsState.projects = [...projectsState.projects];
-        } else if (project && (!p.name || p.name === "")) {
-            p.name = project.name;
-            p.companyId = project.clientId || "";
-            p.company = project.client?.name || "-";
-            p.description = project.description || "";
-            p.dueDate = project.deadline || "-";
-            p.budget = project.budget ? `Rp ${Number(project.budget).toLocaleString("id-ID")}` : "0";
-        }
-
         const [storedTasks, storedDocs, storedEvents, storedActivities, storedAssets] = await Promise.all([
             getLocalPreference(`tasks_${projectId}`),
             getLocalPreference(`docs_${projectId}`),
@@ -111,18 +73,62 @@ export async function loadLocalExtras(
             getLocalPreference(`assets_${projectId}`),
         ]);
 
-        if (p) {
-            if (storedTasks) p.tasks = JSON.parse(storedTasks);
-            if (storedDocs) p.files = JSON.parse(storedDocs);
-            if (storedEvents) p.events = JSON.parse(storedEvents);
-            if (storedActivities) p.activities = JSON.parse(storedActivities);
-            projectsState.projects = [...projectsState.projects];
-        }
-        if (storedAssets) {
-            const parsed = JSON.parse(storedAssets);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                assets = parsed;
+        const parse = <T>(raw: string | null, fallback: T): T => {
+            if (!raw) return fallback;
+            try {
+                const value = JSON.parse(raw);
+                return (value ?? fallback) as T;
+            } catch {
+                return fallback;
             }
+        };
+
+        const existing = getLocalProject(projectId);
+        const budget = project?.budget
+            ? `Rp ${Number(project.budget).toLocaleString("id-ID")}`
+            : "0";
+        const manager = {
+            name: project?.officer?.name || "-",
+            role: project?.officer?.title || "-",
+            email: project?.officer?.email?.censored || "",
+            phone: project?.officer?.phone?.censored || "",
+            nip: "",
+            department: "",
+            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${project?.officer?.name || 'Aria'}`,
+        };
+
+        // Build the full record BEFORE it enters `$state`. Writing nested fields
+        // on the raw object after `push` bypasses Svelte's signal sources, so
+        // derived values (and the UI) kept showing empty task/doc/event lists.
+        const updated: Project = {
+            id: projectId,
+            name: existing?.name || project?.name || "",
+            companyId: existing?.companyId || project?.clientId || "",
+            company: existing?.company || project?.client?.name || "-",
+            description: existing?.description || project?.description || "",
+            status: existing?.status || "In Progress",
+            priority: existing?.priority || "Medium",
+            dueDate: existing?.dueDate || project?.deadline || "-",
+            budget: existing?.budget && existing.budget !== "0" ? existing.budget : budget,
+            manager: existing?.manager || manager,
+            tasks: parse(storedTasks, existing?.tasks ?? []),
+            files: parse(storedDocs, existing?.files ?? []),
+            events: parse(storedEvents, existing?.events ?? []),
+            activities: parse(storedActivities, existing?.activities ?? []),
+            assets: existing?.assets ?? [],
+        };
+
+        if (existing) {
+            projectsState.projects = projectsState.projects.map((item) =>
+                item.id === projectId ? updated : item,
+            );
+        } else {
+            projectsState.projects = [...projectsState.projects, updated];
+        }
+
+        const parsedAssets = parse<ProcurementAsset[]>(storedAssets, []);
+        if (Array.isArray(parsedAssets) && parsedAssets.length > 0) {
+            assets = parsedAssets;
         }
     } catch (e) {
         console.error("Failed to load local data from preferences:", e);
