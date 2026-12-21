@@ -113,10 +113,12 @@ jobs:
       - name: Assemble Pages site
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path site | Out-Null
           if (Test-Path "../pages-existing/.git") {
-            robocopy "../pages-existing" "site" /E /XD .git /NFL /NDL /NJH /NJS | Out-Null
-            if ($LASTEXITCODE -gt 7) { throw "robocopy failed with exit code $LASTEXITCODE" }
+            Get-ChildItem "../pages-existing" -Force |
+              Where-Object { $_.Name -ne '.git' } |
+              ForEach-Object { Copy-Item $_.FullName "site" -Recurse -Force }
           } else {
             @"
           <!doctype html>
