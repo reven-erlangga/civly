@@ -36,6 +36,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri
+          # Do not restore target/: a stale cached binary was once bundled
+          # into a release installer. Registry/index caching is still used.
+          cache-targets: false
 
       - name: Resolve version and channel
         shell: pwsh
@@ -71,6 +74,18 @@ jobs:
           releaseCommitish: ${{ github.sha }}
           args: ${{ env.CHANNEL == 'beta' && '--bundles nsis --config src-tauri/tauri.beta.conf.json' || '--bundles nsis' }}
 
+      - name: Verify bundled binary is freshly built
+        shell: pwsh
+        run: |
+          $mainExe = "src-tauri/target/release/asset-management-app.exe"
+          if (-not (Test-Path $mainExe)) { throw "Main binary not found after Tauri build." }
+          $bytes = [IO.File]::ReadAllBytes($mainExe)
+          $text = [Text.Encoding]::ASCII.GetString($bytes)
+          if (-not $text.Contains("get_hardware_profile")) {
+            throw "Built binary appears stale (missing get_hardware_profile command); refusing to publish."
+          }
+          Write-Host "Verified fresh binary at $mainExe ($((Get-Item $mainExe).Length) bytes)."
+
       - name: Prepare public updater channel files
         shell: pwsh
         run: |
@@ -99,8 +114,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path site | Out-Null
-          if (Test-Path "pages-existing/.git") {
-            robocopy "pages-existing" "site" /E /XD .git /NFL /NDL /NJH /NJS | Out-Null
+          if (Test-Path "../pages-existing/.git") {
+            robocopy "../pages-existing" "site" /E /XD .git /NFL /NDL /NJH /NJS | Out-Null
             if ($LASTEXITCODE -gt 7) { throw "robocopy failed with exit code $LASTEXITCODE" }
           } else {
             @"
@@ -119,7 +134,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: ./site
+          publish_dir: ./desktop/site
           user_name: github-actions[bot]
           user_email: 41898282+github-actions[bot]@users.noreply.github.com
 

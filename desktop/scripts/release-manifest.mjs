@@ -51,5 +51,6 @@ const manifest = {
 
 mkdirSync(outDir, { recursive: true });
 copyFileSync(exe, join(outDir, fileName));
+copyFileSync(sig, join(outDir, `${fileName}.sig`));
 writeFileSync(join(outDir, "latest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`Wrote ${join(outDir, "latest.json")} for ${version} (${channel}).`);
