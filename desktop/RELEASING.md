@@ -95,8 +95,10 @@ For each version tag, CI:
 3. Uses the beta config overlay for prerelease versions.
 4. Signs the updater artifact with `TAURI_SIGNING_PRIVATE_KEY`.
 5. Creates a GitHub Release (prerelease for beta/rc, latest for stable).
-6. Generates a channel `latest.json` pointing to the public Pages installer.
-7. Publishes the installer and manifest to GitHub Pages under
+6. Generates English release notes from the conventional commits since the
+   previous tag and attaches them to the GitHub Release.
+7. Generates a channel `latest.json` pointing to the public Pages installer.
+8. Publishes the installer and manifest to GitHub Pages under
    `beta/` or `stable/`.
 
 ## Client update flow
