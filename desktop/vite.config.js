@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -21,7 +22,12 @@ if (origTransform) {
 }
 
 // https://vite.dev/config/
-export default defineConfig(async ({ mode }) => ({
+export default defineConfig(async ({ mode }) => {
+  const appVersion = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+  return {
+  define: {
+    __APP_FALLBACK_VERSION__: JSON.stringify(appVersion),
+  },
   plugins: [
     tailwindPlugin,
     sveltekit(),
@@ -127,4 +133,5 @@ export default defineConfig(async ({ mode }) => ({
       ignored: ["**/src-tauri/**"],
     },
   },
-}));
+  };
+});

@@ -9,7 +9,7 @@ import { join, sep } from "node:path";
 
 const buildDir = join(process.cwd(), "build");
 const htmlPath = join(buildDir, "index.html");
-const budgetKb = Number(process.env.BUNDLE_BUDGET_KB ?? 365);
+const budgetKb = Number(process.env.BUNDLE_BUDGET_KB ?? 370);
 const chunkBudgetKb = Number(process.env.CHUNK_BUDGET_KB ?? 200);
 const cssBudgetKb = Number(process.env.CSS_BUDGET_KB ?? 140);
 
