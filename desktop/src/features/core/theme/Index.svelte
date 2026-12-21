@@ -1,5 +1,6 @@
 <script lang="ts">
     import { themeState } from "./stores/theme.svelte";
+    import { shouldUseViewTransition } from "$lib/utils/perf";
     import { Sun, Moon } from "@lucide/svelte";
 
     let { class: className = "" } = $props<{ class?: string }>();
@@ -173,6 +174,11 @@
     }
 
     async function handleToggle(e: MouseEvent) {
+        // Low/medium tiers skip the canvas sparkle + View Transition entirely.
+        if (!shouldUseViewTransition()) {
+            themeState.toggle();
+            return;
+        }
         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
         clickX = e.clientX || (rect.left + rect.width / 2);
         clickY = e.clientY || (rect.top + rect.height / 2);

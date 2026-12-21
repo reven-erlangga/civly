@@ -24,7 +24,7 @@ const SAFETY_TIMEOUT_MS = 4000;
  * Minimal display floor so the splash never flashes by too fast when all the
  * real work resolves from cache/SQLite in a few milliseconds.
  */
-const MIN_DISPLAY_MS = 350;
+const MIN_DISPLAY_MS = 120;
 
 function canUseBackend(): boolean {
     if (typeof navigator === "undefined" || !navigator.onLine) return false;

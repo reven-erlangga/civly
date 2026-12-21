@@ -18,3 +18,12 @@ pub fn local_search(
         procurements: state.db.search_procurements(&query, limit)?,
     })
 }
+
+#[tauri::command]
+pub fn local_content_search(
+    state: State<'_, AppState>,
+    query: String,
+    limit: Option<u32>,
+) -> Result<Vec<crate::repositories::local_db::LocalContentHit>, CommandError> {
+    state.db.search_local_content(&query, limit.unwrap_or(5))
+}

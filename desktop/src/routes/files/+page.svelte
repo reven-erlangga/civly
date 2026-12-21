@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { invoke } from "@tauri-apps/api/core";
     import { fade, fly } from "svelte/transition";
     import { DynamicIcon, Button, Modal, Textarea, Skeleton } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
@@ -58,12 +59,70 @@
             : null,
     );
 
+    function mimeFromName(name: string, type?: string): string {
+        if (type && type.includes("/")) return type;
+        const ext = fileExt(name).toLowerCase();
+        switch (ext) {
+            case "pdf": return "application/pdf";
+            case "png": return "image/png";
+            case "jpg":
+            case "jpeg": return "image/jpeg";
+            case "webp": return "image/webp";
+            case "gif": return "image/gif";
+            case "svg": return "image/svg+xml";
+            case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case "xls": return "application/vnd.ms-excel";
+            case "csv": return "text/csv";
+            case "md": return "text/markdown";
+            default: return "text/plain";
+        }
+    }
+
+    // Desktop uploads store only `storagePath`; read bytes on demand (never at boot).
+    let loadedPreview = $state<{ id: string; source: string } | null>(null);
+    let previewLoading = $state(false);
+
+    $effect(() => {
+        const doc = previewDoc;
+        if (!doc) {
+            loadedPreview = null;
+            previewLoading = false;
+            return;
+        }
+        const direct = doc.url || doc.content || "";
+        if (direct || !doc.storagePath) {
+            loadedPreview = null;
+            previewLoading = false;
+            return;
+        }
+        if (loadedPreview?.id === doc.id) return;
+        let cancelled = false;
+        previewLoading = true;
+        invoke<string>("read_attachment_local", { path: doc.storagePath })
+            .then((base64) => {
+                if (cancelled) return;
+                const mime = mimeFromName(docLabel(doc), doc.mimeType);
+                loadedPreview = { id: doc.id, source: `data:${mime};base64,${base64}` };
+            })
+            .catch(() => {
+                if (!cancelled) loadedPreview = null;
+            })
+            .finally(() => {
+                if (!cancelled) previewLoading = false;
+            });
+        return () => {
+            cancelled = true;
+        };
+    });
+
     const previewFile = $derived.by<ProjectFile | null>(() => {
         if (!previewDoc) return null;
         const fileName = docLabel(previewDoc);
-        // Remote docs carry `url`; local uploads may only have the data URL in
-        // `content`/`url`. Passing it through keeps the real PDF in the viewer.
-        const source = previewDoc.url || previewDoc.content || "";
+        const source =
+            previewDoc.url ||
+            previewDoc.content ||
+            (loadedPreview?.id === previewDoc.id ? loadedPreview.source : "");
+        if (!source) return null;
         return {
             name: fileName,
             size: previewDoc.fileSize ? `${(previewDoc.fileSize / 1024).toFixed(1)} KB` : "",
@@ -125,10 +184,22 @@
         }
     }
 
-    function downloadDoc(doc: FolderDoc) {
-        if (!doc.url) return;
+    async function downloadDoc(doc: FolderDoc) {
+        let source = doc.url || doc.content || "";
+        if (!source && doc.storagePath) {
+            try {
+                const base64 = await invoke<string>("read_attachment_local", {
+                    path: doc.storagePath,
+                });
+                const mime = mimeFromName(docLabel(doc), doc.mimeType);
+                source = `data:${mime};base64,${base64}`;
+            } catch {
+                return;
+            }
+        }
+        if (!source) return;
         const a = document.createElement("a");
-        a.href = doc.url;
+        a.href = source;
         a.download = docLabel(doc);
         document.body.appendChild(a);
         a.click();
@@ -149,6 +220,17 @@
             projectId={previewDoc?.procurementId ?? ""}
             onBack={closePreview}
         />
+    </div>
+{:else if previewDoc && previewLoading}
+    <div class="flex flex-1 items-center justify-center gap-2 text-(--text-dim)" aria-busy="true">
+        <DynamicIcon name="m-spin" size={18} />
+        <span class="text-[calc(13px*var(--text-scale))] font-bold">{t('common.loading')}</span>
+    </div>
+{:else if previewDoc && !previewFile}
+    <div class="flex flex-col flex-1 items-center justify-center gap-3 text-(--text-dim)">
+        <DynamicIcon name="m-alert" size={28} />
+        <span class="text-[calc(13px*var(--text-scale))] font-bold">Preview tidak dapat dimuat.</span>
+        <Button variant="secondary" size="sm" onclick={closePreview}>Kembali</Button>
     </div>
 {:else}
     <div class="flex flex-col h-full w-full p-6 animate-up overflow-auto" in:fade>
@@ -283,7 +365,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                             {#each visibleDocs as doc (doc.id)}
                                 <button
-                                    class="doc-card glass-card"
+                                    class="doc-card glass-card perf-lazy-item"
                                     onclick={() => openDocument(doc)}
                                     transition:fly={{ y: 8, duration: 180 }}
                                 >

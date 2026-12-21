@@ -330,6 +330,49 @@
                         {/each}
                     </div>
                 </div>
+                <!-- Performance Mode -->
+                <div class="sub-setting-row" style="flex-direction: column; gap: 12px;">
+                    <div class="sub-label">
+                        <span>{t('preferences.performanceMode')}</span>
+                        <span class="sub-desc">{t('preferences.performanceModeDesc')}</span>
+                    </div>
+                    <div class="tab-options">
+                        {#each [
+                            { id: "auto" as const, label: t('preferences.perfAuto') },
+                            { id: "low" as const, label: t('preferences.perfLow') },
+                            { id: "medium" as const, label: t('preferences.perfMedium') },
+                            { id: "high" as const, label: t('preferences.perfHigh') },
+                        ] as opt}
+                            <button
+                                class="tab-option"
+                                class:active={uiState.perfTierMode === opt.id}
+                                onclick={() => uiState.setPerfTierMode(opt.id)}
+                                >{opt.label}</button
+                            >
+                        {/each}
+                    </div>
+                    <div class="permission-meta-actions">
+                        <div class="meta-item">
+                            <span>
+                                {t('preferences.perfDetected')}:
+                                <strong>{uiState.perfTier.toUpperCase()}</strong>
+                            </span>
+                            {#if uiState.hardwareProfile}
+                                <span>
+                                    {uiState.hardwareProfile.cores ?? '-'} core
+                                    {#if uiState.hardwareProfile.ramGb}
+                                        · {uiState.hardwareProfile.ramGb} GB RAM
+                                    {/if}
+                                    · {uiState.hardwareProfile.gpuFlagsEnabled
+                                        ? t('preferences.perfGpuOn')
+                                        : t('preferences.perfGpuOff')}
+                                </span>
+                            {/if}
+                        </div>
+                        <span class="sub-desc">{t('preferences.perfRestartNote')}</span>
+                    </div>
+                </div>
+
                 <div class="sub-setting-row">
                     <div class="sub-label">
                         <span>{t('preferences.language')}</span>

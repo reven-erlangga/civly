@@ -39,7 +39,11 @@ export default defineConfig(async ({ mode }) => ({
 
   // https://vitest.dev/config/
   test: {
-    include: ["src/**/*.{test,spec}.{js,ts}", "tests/**/*.{test,spec}.{js,ts}"],
+    include: [
+      "src/**/*.{test,spec}.{js,ts}",
+      "tests/unit/**/*.{test,spec}.{js,ts}",
+      "tests/feature/**/*.{test,spec}.{js,ts}",
+    ],
     environment: "jsdom",
     setupFiles: ["src/shared/test/setup.ts"],
     resolve: {

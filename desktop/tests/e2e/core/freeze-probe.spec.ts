@@ -20,9 +20,17 @@ for (const scenario of ["A-no-server", "B-offline", "C-online-refused"] as const
         await page.goto("/");
         await expect(page.locator(".app-shell").first()).toBeVisible({ timeout: 20_000 });
 
-        if (scenario === "B-offline") await context.setOffline(true);
-        await openNav(page, "Pengadaan");
-        await page.getByRole("button", { name: /Buat Pengadaan/i }).first().click();
+        if (scenario === "B-offline") {
+            // Warm the lazy procurement route/wizard chunks before dropping the
+            // Vite dev server, then exercise the offline submit path.
+            await openNav(page, "Pengadaan");
+            await page.getByRole("button", { name: /Buat Pengadaan/i }).first().click();
+            await expect(page.locator("#proj-name")).toBeVisible({ timeout: 10_000 });
+            await context.setOffline(true);
+        } else {
+            await openNav(page, "Pengadaan");
+            await page.getByRole("button", { name: /Buat Pengadaan/i }).first().click();
+        }
         await page.locator("#proj-name").fill("Probe Pengadaan");
         await page.getByRole("button", { name: /Lanjut/i }).last().click();
         await page.locator("#proj-budget").fill("5000000");

@@ -5,6 +5,7 @@ import {
     escapeHtml,
     renderHighlights,
     formatTimeDisplay,
+    decodeTextContent,
 } from "./doc-viewer.util";
 
 describe("doc-viewer.util", () => {
@@ -43,5 +44,16 @@ describe("doc-viewer.util", () => {
         expect(formatTimeDisplay(0)).toBe("0:00");
         expect(formatTimeDisplay(NaN)).toBe("0:00");
         expect(formatTimeDisplay(Infinity)).toBe("0:00");
+    });
+
+    it("decodeTextContent decodes base64 data URLs instead of leaking raw payloads", () => {
+        const uri = `data:text/plain;base64,${Buffer.from("isi dokumen QA").toString("base64")}`;
+        expect(decodeTextContent(uri)).toBe("isi dokumen QA");
+        expect(decodeTextContent("plain text")).toBe("plain text");
+        expect(decodeTextContent(undefined)).toBe("");
+    });
+
+    it("decodeTextContent decodes percent-encoded data URLs", () => {
+        expect(decodeTextContent("data:text/plain,Halo%20Dunia")).toBe("Halo Dunia");
     });
 });

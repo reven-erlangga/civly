@@ -4,12 +4,14 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::error::CommandError;
 use crate::models::sync::SyncItem;
-use crate::models::system::{ComputerDetails, ComputerSummary};
+use crate::models::system::{ComputerDetails, ComputerSummary, HardwareProfile};
 use crate::state::app_state::AppState;
 
 #[tauri::command]
-pub fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+pub fn get_hardware_profile(
+    state: State<'_, AppState>,
+) -> Result<HardwareProfile, CommandError> {
+    Ok(state.current_hardware_profile())
 }
 
 #[tauri::command]
@@ -139,7 +141,7 @@ fn write_content_to_path(
 }
 
 #[tauri::command]
-pub fn save_attachment_local(
+pub async fn save_attachment_local(
     app: AppHandle,
     file_name: String,
     base64_content: Option<String>,
@@ -150,34 +152,45 @@ pub fn save_attachment_local(
         .app_data_dir()
         .map(|d| d.join("attachments"))
         .unwrap_or_else(|_| std::env::temp_dir().join("civly-attachments"));
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| CommandError(format!("Gagal membuat folder attachments: {}", e)))?;
-    let dest_path = get_unique_destination(&dir, &file_name);
-    write_content_to_path(&dest_path, &file_name, base64_content, text_content)?;
-    Ok(dest_path.to_string_lossy().to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| CommandError(format!("Gagal membuat folder attachments: {}", e)))?;
+        let dest_path = get_unique_destination(&dir, &file_name);
+        write_content_to_path(&dest_path, &file_name, base64_content, text_content)?;
+        Ok(dest_path.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|e| CommandError(format!("Gagal menyimpan lampiran: {}", e)))?
 }
 
 #[tauri::command]
-pub fn read_attachment_local(app: AppHandle, path: String) -> Result<String, CommandError> {
+pub async fn read_attachment_local(
+    app: AppHandle,
+    path: String,
+) -> Result<String, CommandError> {
     let attachments_dir = app
         .path()
         .app_data_dir()
         .map(|d| d.join("attachments"))
         .unwrap_or_else(|_| std::env::temp_dir().join("civly-attachments"));
-    // Path traversal guard: only files inside the attachments dir are readable.
-    let requested = std::fs::canonicalize(&path)
-        .map_err(|e| CommandError(format!("Lampiran tidak ditemukan: {}", e)))?;
-    let allowed = std::fs::canonicalize(&attachments_dir).unwrap_or(attachments_dir);
-    if !requested.starts_with(&allowed) {
-        return Err(CommandError("Path lampiran tidak diizinkan".into()));
-    }
-    let bytes = std::fs::read(&requested)
-        .map_err(|e| CommandError(format!("Gagal membaca lampiran: {}", e)))?;
-    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+    tauri::async_runtime::spawn_blocking(move || {
+        // Path traversal guard: only files inside the attachments dir are readable.
+        let requested = std::fs::canonicalize(&path)
+            .map_err(|e| CommandError(format!("Lampiran tidak ditemukan: {}", e)))?;
+        let allowed = std::fs::canonicalize(&attachments_dir).unwrap_or(attachments_dir);
+        if !requested.starts_with(&allowed) {
+            return Err(CommandError("Path lampiran tidak diizinkan".into()));
+        }
+        let bytes = std::fs::read(&requested)
+            .map_err(|e| CommandError(format!("Gagal membaca lampiran: {}", e)))?;
+        Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+    })
+    .await
+    .map_err(|e| CommandError(format!("Gagal membaca lampiran: {}", e)))?
 }
 
 #[tauri::command]
-pub fn save_file_to_downloads(
+pub async fn save_file_to_downloads(
     app: AppHandle,
     file_name: String,
     base64_content: Option<String>,
@@ -191,26 +204,30 @@ pub fn save_file_to_downloads(
         })
         .unwrap_or_else(|_| std::env::temp_dir());
 
-    std::fs::create_dir_all(&download_dir)
-        .map_err(|e| CommandError(format!("Gagal membuat folder Downloads: {}", e)))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::create_dir_all(&download_dir)
+            .map_err(|e| CommandError(format!("Gagal membuat folder Downloads: {}", e)))?;
 
-    let dest_path = get_unique_destination(&download_dir, &file_name);
+        let dest_path = get_unique_destination(&download_dir, &file_name);
 
-    write_content_to_path(&dest_path, &file_name, base64_content, text_content)?;
+        write_content_to_path(&dest_path, &file_name, base64_content, text_content)?;
 
-    #[cfg(target_os = "macos")]
-    {
-        let _ = std::process::Command::new("open")
-            .arg("-R")
-            .arg(&dest_path)
-            .spawn();
-    }
+        #[cfg(target_os = "macos")]
+        {
+            let _ = std::process::Command::new("open")
+                .arg("-R")
+                .arg(&dest_path)
+                .spawn();
+        }
 
-    Ok(dest_path.to_string_lossy().to_string())
+        Ok(dest_path.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|e| CommandError(format!("Gagal menyimpan berkas: {}", e)))?
 }
 
 #[tauri::command]
-pub fn print_document_native(
+pub async fn print_document_native(
     app: AppHandle,
     file_name: String,
     base64_content: Option<String>,
@@ -220,18 +237,23 @@ pub fn print_document_native(
         .path()
         .temp_dir()
         .unwrap_or_else(|_| std::env::temp_dir());
-    let dest_path = temp_dir.join(&file_name);
 
-    write_content_to_path(&dest_path, &file_name, base64_content, text_content)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let dest_path = temp_dir.join(&file_name);
 
-    #[cfg(target_os = "macos")]
-    {
-        let _ = std::process::Command::new("open")
-            .arg(&dest_path)
-            .spawn();
-    }
+        write_content_to_path(&dest_path, &file_name, base64_content, text_content)?;
 
-    Ok(())
+        #[cfg(target_os = "macos")]
+        {
+            let _ = std::process::Command::new("open")
+                .arg(&dest_path)
+                .spawn();
+        }
+
+        Ok(())
+    })
+    .await
+    .map_err(|e| CommandError(format!("Gagal mencetak dokumen: {}", e)))?
 }
 
 #[cfg(test)]

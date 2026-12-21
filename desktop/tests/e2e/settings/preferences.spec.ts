@@ -101,4 +101,24 @@ test.describe("preferences", () => {
             panel(page).getByRole("button", { name: /Reset Server/i }).first()
         ).toBeVisible();
     });
+
+    test("performance mode applies the tier immediately and persists", async ({ page }) => {
+        const p = panel(page);
+        const low = p.getByRole("button", { name: /^Hemat$/ }).first();
+        const auto = p.getByRole("button", { name: /^Otomatis$/ }).first();
+        await expect(low).toBeVisible();
+        await low.click();
+        await expect(page.evaluate(() => localStorage.getItem("pref_perf_tier"))).resolves.toBe(
+            "low",
+        );
+        await expect
+            .poll(() => page.evaluate(() => document.body.classList.contains("perf-low")))
+            .toBe(true);
+        await expect(p).toContainText(/Akselerasi GPU|GPU acceleration/i);
+
+        await auto.click();
+        await expect(page.evaluate(() => localStorage.getItem("pref_perf_tier"))).resolves.toBe(
+            "auto",
+        );
+    });
 });

@@ -100,6 +100,8 @@
                             <button
                                 class="nav-item"
                                 class:active={isNavActive(item)}
+                                aria-label={item.name}
+                                title={item.name}
                                 onclick={() => openPage(item.id)}
                                 onmouseenter={() => prefetchPageComponent(item.id)}
                                 onfocus={() => prefetchPageComponent(item.id)}

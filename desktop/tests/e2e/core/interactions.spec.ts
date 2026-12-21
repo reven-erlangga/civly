@@ -104,13 +104,13 @@ test.describe("in-page interactions", () => {
         await installTauriStub(page);
         await page.goto("/");
         await expect(page.locator(".app-shell").first()).toBeVisible({ timeout: 20_000 });
-        await context.setOffline(true);
-
+        // Warm the lazy route + wizard chunks before dropping the dev server.
         await openNav(page, "Pengadaan");
         await page.getByRole("button", { name: /Buat Pengadaan/i }).first().click();
-
         const nameInput = page.locator("#proj-name");
         await expect(nameInput).toBeVisible({ timeout: 10_000 });
+        await context.setOffline(true);
+
         await nameInput.fill("Pengadaan E2E Jembatan");
         // Step 2 requires budget > 0, step 3 requires an officer.
         await page.getByRole("button", { name: /Lanjut/i }).last().click();

@@ -21,8 +21,12 @@ test.describe("documents explorer", () => {
     });
 
     test("shows an empty state when there are no documents", async ({ page }) => {
-        const text = await activeTabText(page);
-        expect(text).toMatch(/belum ada dokumen|empty|no document/i);
+        // The explorer loads asynchronously (skeleton first), so wait for the
+        // empty state instead of reading the tab text immediately.
+        await expect(page.locator(".tab-instance").last()).toContainText(
+            /belum ada dokumen|empty|no document/i,
+            { timeout: 15_000 },
+        );
     });
 
     test("offers a call-to-action to open the procurement page", async ({ page }) => {

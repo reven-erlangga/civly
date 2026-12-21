@@ -94,12 +94,16 @@ pub fn run() {
             let db_path = app_dir.join("civly.db").to_string_lossy().to_string();
             app.manage(AppState::new(&db_path));
             // PRD Offline: crash-safe — reset `processing` items back to `pending`
-            {
+            let hardware_profile = {
                 let state = app.state::<AppState>();
                 let _ = state.db.requeue_processing_on_startup();
                 // FR-2: ensure local attachments dir exists
                 let _ = std::fs::create_dir_all(app_dir.join("attachments"));
-            }
+                // Resolve effective performance tier + dynamic GPU flags before
+                // the WebView environment exists (browser args are immutable
+                // once the WebView is created).
+                state.refresh_hardware_profile()
+            };
 
             // Pre-warm the fingerprint only (used by device headers on the
             // first sync). Computer details are deferred until the user opens
@@ -119,15 +123,51 @@ pub fn run() {
                 });
             }
 
+            eprintln!(
+                "[Civly] hardware tier={} (detected={}) cores={} ram_gb={:?} gpu_flags={}",
+                hardware_profile.tier,
+                hardware_profile.detected_tier,
+                hardware_profile.cores,
+                hardware_profile.ram_gb,
+                hardware_profile.gpu_flags_enabled
+            );
+
             #[cfg(any(windows, target_os = "linux"))]
             {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 let _ = app.deep_link().register_all();
             }
 
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
+            // Main window is declared with `create: false` in tauri.conf.json so
+            // we can pass hardware-dependent WebView2 arguments at runtime.
+            let window_config = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|w| w.label == "main")
+                .cloned()
+                .ok_or_else(|| "missing main window config".to_string())?;
+            let init_script =
+                services::system_info::profile::initialization_script(&hardware_profile);
+            let browser_args = services::system_info::profile::browser_args_for(
+                &hardware_profile.tier,
+                hardware_profile.gpu_flags_enabled,
+            );
+            #[allow(unused_mut)]
+            let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &window_config)?
+                .visible(false)
+                .initialization_script(init_script);
+            #[cfg(target_os = "windows")]
+            {
+                builder = builder.additional_browser_args(&browser_args);
             }
+            #[cfg(not(target_os = "windows"))]
+            {
+                let _ = browser_args;
+            }
+            let main_window = builder.build()?;
+            let _ = main_window.show();
 
             #[cfg(desktop)]
             build_app_menu(app)?;
@@ -137,7 +177,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::system::greet,
+            commands::system::get_hardware_profile,
             commands::system::get_computer_summary,
             commands::system::get_computer_details,
             commands::system::get_device_fingerprint,
@@ -161,6 +201,8 @@ pub fn run() {
             commands::preference::set_preference,
             commands::preference::get_preference,
             commands::preference::get_all_preferences,
+            commands::preference::get_preferences_by_prefix,
+            commands::local_search::local_content_search,
             commands::procurement::create_procurement,
             commands::procurement::list_procurements,
             commands::procurement::list_procurements_page,

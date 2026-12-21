@@ -250,8 +250,12 @@ impl LocalDb {
         // List filters and ordering used by the company/procurement pages.
         let _ = conn.execute_batch(
             "CREATE INDEX IF NOT EXISTS idx_companies_status ON companies(status);
+             CREATE INDEX IF NOT EXISTS idx_companies_code ON companies(code);
              CREATE INDEX IF NOT EXISTS idx_procurements_status ON procurements(status);
-             CREATE INDEX IF NOT EXISTS idx_procurements_created_at ON procurements(created_at DESC);",
+             CREATE INDEX IF NOT EXISTS idx_procurements_name ON procurements(name);
+             CREATE INDEX IF NOT EXISTS idx_procurements_client_id ON procurements(client_id);
+             CREATE INDEX IF NOT EXISTS idx_procurements_created_at ON procurements(created_at DESC);
+             CREATE INDEX IF NOT EXISTS idx_events_project_id ON events(project_id);",
         );
     }
 
@@ -398,6 +402,168 @@ impl LocalDb {
             map.insert(k, v);
         }
         Ok(map)
+    }
+
+    /// Fetch only keys starting with `prefix` (e.g. `pref_`) so boot does not
+    /// pull large document/event JSON blobs into JS memory.
+    pub fn get_preferences_by_prefix(
+        &self,
+        prefix: &str,
+    ) -> Result<std::collections::HashMap<String, String>, CommandError> {
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT key, value FROM preferences WHERE substr(key, 1, length(?1)) = ?1",
+        )?;
+        let rows = stmt.query_map(rusqlite::params![prefix], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        let mut map = std::collections::HashMap::new();
+        for row in rows {
+            let (k, v) = row?;
+            map.insert(k, v);
+        }
+        Ok(map)
+    }
+
+    /// Search document/event metadata stored under `docs_*`/`events_*`
+    /// preference keys. Runs in Rust so base64 blobs never cross IPC.
+    pub fn search_local_content(
+        &self,
+        query: &str,
+        limit: u32,
+    ) -> Result<Vec<LocalContentHit>, CommandError> {
+        let needle = query.trim().to_lowercase();
+        if needle.len() < 2 {
+            return Ok(Vec::new());
+        }
+        let limit = limit.clamp(1, 20) as usize;
+        let conn = self.conn.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT key, value FROM preferences WHERE key LIKE 'docs_%' OR key LIKE 'events_%'",
+        )?;
+        let rows: Vec<(String, String)> = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        let mut hits: Vec<LocalContentHit> = Vec::new();
+        // Match the frontend ordering: documents first, then events.
+        for (key, raw) in rows.iter().filter(|(k, _)| k.starts_with("docs_")) {
+            if hits.len() >= limit {
+                break;
+            }
+            let project_id = key.trim_start_matches("docs_");
+            let Ok(serde_json::Value::Array(docs)) = serde_json::from_str::<serde_json::Value>(raw)
+            else {
+                continue;
+            };
+            for doc in docs {
+                if hits.len() >= limit {
+                    break;
+                }
+                let name = doc
+                    .get("name")
+                    .or_else(|| doc.get("documentName"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if name.is_empty() {
+                    continue;
+                }
+                let notes = doc.get("notes").and_then(|v| v.as_str());
+                if !name.to_lowercase().contains(&needle)
+                    && !notes
+                        .map(|n| n.to_lowercase().contains(&needle))
+                        .unwrap_or(false)
+                {
+                    continue;
+                }
+                let subtitle = if let Some(n) = notes.filter(|n| !n.is_empty()) {
+                    n.to_string()
+                } else if project_id == "others" {
+                    "Dokumen".to_string()
+                } else {
+                    "Dokumen pengadaan".to_string()
+                };
+                hits.push(LocalContentHit {
+                    kind: "document".to_string(),
+                    id: format!("{}::{}", project_id, name),
+                    title: name,
+                    subtitle,
+                    project_id: if project_id == "others" {
+                        None
+                    } else {
+                        Some(project_id.to_string())
+                    },
+                });
+            }
+        }
+        for (key, raw) in rows.iter().filter(|(k, _)| k.starts_with("events_")) {
+            if hits.len() >= limit {
+                break;
+            }
+            let project_id = key.trim_start_matches("events_");
+            let Ok(serde_json::Value::Array(events)) =
+                serde_json::from_str::<serde_json::Value>(raw)
+            else {
+                continue;
+            };
+            for ev in events {
+                if hits.len() >= limit {
+                    break;
+                }
+                let title = ev
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if title.is_empty() {
+                    continue;
+                }
+                let desc = ev.get("description").and_then(|v| v.as_str());
+                let loc = ev.get("location").and_then(|v| v.as_str());
+                let matches = |v: Option<&str>| {
+                    v.map(|s| s.to_lowercase().contains(&needle))
+                        .unwrap_or(false)
+                };
+                if !title.to_lowercase().contains(&needle)
+                    && !matches(desc)
+                    && !matches(loc)
+                {
+                    continue;
+                }
+                let date = ["day", "month", "year"]
+                    .iter()
+                    .filter_map(|f| ev.get(*f))
+                    .filter(|v| !v.is_null() && v.as_str() != Some(""))
+                    .map(|v| match v {
+                        serde_json::Value::String(s) => s.clone(),
+                        other => other.to_string(),
+                    })
+                    .collect::<Vec<_>>()
+                    .join("/");
+                let start = ev.get("startTime").and_then(|v| v.as_str()).unwrap_or("");
+                let subtitle = [date.as_str(), start]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let event_id = ev
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(&title);
+                hits.push(LocalContentHit {
+                    kind: "event".to_string(),
+                    id: format!("{}::{}", project_id, event_id),
+                    title,
+                    subtitle,
+                    project_id: Some(project_id.to_string()),
+                });
+            }
+        }
+        Ok(hits)
     }
 
     // ---- Sticky Notes CRUD ---- //
@@ -680,4 +846,15 @@ pub struct SyncHistoryItem {
 pub struct SyncHistoryResponse {
     pub items: Vec<SyncHistoryItem>,
     pub total: u32,
+}
+
+#[derive(serde::Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalContentHit {
+    pub kind: String,
+    pub id: String,
+    pub title: String,
+    pub subtitle: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
 }

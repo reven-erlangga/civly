@@ -17,7 +17,18 @@ test.describe("offline mode", () => {
     });
 
     test("app stays interactive after network drop (Test-Offline-1 analogue)", async ({ page, context }) => {
+        // Warm the lazy route chunks while online: the Vite dev server serves
+        // them over HTTP on demand, unlike the bundled desktop shell. Wait for
+        // each tab's content so no dynamic import is still in flight when the
+        // network drops.
         await openNav(page, "Perusahaan");
+        await expect(page.locator(".tab-instance").last()).toContainText(/perusahaan/i, {
+            timeout: 15_000,
+        });
+        await openNav(page, "Pengadaan");
+        await expect(page.locator(".tab-instance").last()).toContainText(/pengadaan/i, {
+            timeout: 15_000,
+        });
         await context.setOffline(true);
 
         // Tab navigation is local: switching tabs must work with no network.
@@ -37,17 +48,27 @@ test.describe("offline mode", () => {
 
     test("zero backend traffic while offline and unlicensed", async ({ page, context }) => {
         const backendCalls: string[] = [];
+        // Only real backend GraphQL endpoints, not Vite module URLs whose
+        // path happens to contain a `graphql/` folder.
+        const isBackendGraphql = (url: string) => {
+            try {
+                return new URL(url).pathname.endsWith("/graphql");
+            } catch {
+                return false;
+            }
+        };
         page.on("request", (req) => {
-            if (/graphql/i.test(req.url())) backendCalls.push(req.url());
+            if (isBackendGraphql(req.url())) backendCalls.push(req.url());
         });
         page.on("requestfailed", (req) => {
-            if (/graphql/i.test(req.url())) backendCalls.push(`FAILED:${req.url()}`);
+            if (isBackendGraphql(req.url())) backendCalls.push(`FAILED:${req.url()}`);
         });
 
-        await context.setOffline(true);
         await openNav(page, "Perusahaan");
         await page.getByRole("button", { name: /Tambah Perusahaan/ }).first().click();
         await expect(page.locator("#company-name")).toBeVisible({ timeout: 10_000 });
+        // Load the lazy wizard chunk first, then drop the Vite dev server.
+        await context.setOffline(true);
         await page.fill("#company-name", "PT Offline Karya");
         // Fire the online/offline sync triggers; Basic tier must stay silent.
         await page.evaluate(() => window.dispatchEvent(new Event("online")));

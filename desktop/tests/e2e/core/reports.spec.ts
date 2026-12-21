@@ -8,10 +8,9 @@ import { prepareApp, waitForShell, openNav, activeTabText } from "../helpers";
  * actually renders its diagnostics — connection security, network status, the
  * latency probe, and the machine-spec block — not just the heading.
  *
- * KNOWN BUG (see the "documents known defects" test at the bottom): the
- * locale strings for `systemStats.bandwidth` / `systemStats.mbps` /
- * `systemStats.notTested` exist in id.json and en.json but are never rendered
- * by SystemStats.svelte, so there is no bandwidth card in the UI.
+ * The bandwidth diagnostic card renders the locale keys honestly (showing
+ * "Belum diuji" until a measurement exists), and the latency description has
+ * the resolved endpoint appended by the component without a raw placeholder.
  */
 
 test.describe("system stats report", () => {
@@ -80,27 +79,28 @@ test.describe("system stats report", () => {
         const text = await activeTabText(page);
         expect(text).not.toMatch(/undefined/i);
         expect(text).not.toMatch(/\(null\)/);
+        expect(text).not.toContain("{url}");
     });
 
     /**
-     * Documents the known defect instead of silently ignoring it. If someone
-     * implements the bandwidth card, this test fails and gets updated.
+     * Bandwidth locale keys are now rendered by an honest diagnostic card
+     * (it shows "Belum diuji" instead of fabricating a throughput number).
      */
-    test("documents known defect: bandwidth locale keys are never rendered", async ({ page }) => {
+    test("renders the bandwidth diagnostic card without fake measurements", async ({ page }) => {
         const text = await activeTabText(page);
-        // The subtitle advertises bandwidth…
         expect(text).toMatch(/bandwidth/i);
-        // …but no bandwidth card exists, so the Mbps unit never appears.
+        expect(text).toMatch(/belum diuji/i);
         expect(text).not.toMatch(/\d+\s*mbps/i);
     });
 
     /**
-     * Documents the known defect: `systemStats.latencyDesc` contains an
-     * `{url}` placeholder that `t()` never substitutes, so the raw token is
-     * visible to the user.
+     * `systemStats.latencyDesc` used to contain a raw `{url}` placeholder that
+     * `t()` never substituted; the component appends the resolved endpoint.
      */
-    test("documents known defect: latency description leaks the {url} placeholder", async ({ page }) => {
+    test("latency description resolves the server endpoint without a placeholder", async ({ page }) => {
         const text = await activeTabText(page);
-        expect(text).toContain("{url}");
+        expect(text).not.toContain("{url}");
+        expect(text).toMatch(/endpoint server api/i);
+        expect(text).toMatch(/\(server belum terkonfigurasi\)\./i);
     });
 });

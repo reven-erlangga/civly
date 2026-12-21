@@ -23,6 +23,16 @@ pub struct ComputerSummary {
     pub cores: usize,
 }
 
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct HardwareProfile {
+    pub tier: String,
+    pub detected_tier: String,
+    pub cores: usize,
+    pub ram_gb: Option<u64>,
+    pub gpu_flags_enabled: bool,
+}
+
 #[derive(Serialize, Clone)]
 pub struct ComputerDetails {
     pub computer_name: String,

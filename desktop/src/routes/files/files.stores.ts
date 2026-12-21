@@ -1,10 +1,15 @@
 import { writable, get } from "svelte/store";
+import { invoke } from "@tauri-apps/api/core";
 import { fetchProcurements } from "../../features/management/procurement/shared/services/procurement-repository.service";
 import { fetchDocuments, type ProcurementDocumentResult } from "../../features/management/procurement/shared/services/document.service";
 import { getLocalPreference, saveLocalOnly } from "../../shared/utils/sync.util";
 import { projectsState } from "$lib/stores/projects/projects.svelte";
 import { resolveServerUrl } from "@shared/utils/server-url.util";
 import { withTimeout, parseSizeToBytes, mergeDocs, fileToBase64, fileExt } from "./files.utils";
+
+function hasTauriBridge(): boolean {
+    return typeof window !== "undefined" && typeof (window as any).__TAURI_INTERNALS__ !== "undefined";
+}
 
 export interface FilesFolder {
     id: string;
@@ -26,9 +31,15 @@ export interface LocalDoc {
      * synthetic page instead of the real document.
      */
     content?: string;
+    storagePath?: string;
+    mimeType?: string;
 }
 
-export type FolderDoc = ProcurementDocumentResult & { notes?: string; content?: string };
+export type FolderDoc = ProcurementDocumentResult & {
+    notes?: string;
+    content?: string;
+    storagePath?: string;
+};
 
 /** State + data plumbing for the files explorer page (UI state stays in +page). */
 export const folders = writable<FilesFolder[]>([]);
@@ -48,6 +59,8 @@ async function loadLocalDocs(procurementId: string): Promise<FolderDoc[]> {
         notes: (f as any).notes,
         url: f.url,
         content: (f as any).content,
+        storagePath: (f as any).storagePath,
+        mimeType: (f as any).mimeType,
     }));
 
     // Also try persisted local preference
@@ -75,6 +88,8 @@ async function loadLocalDocs(procurementId: string): Promise<FolderDoc[]> {
             // `url` so previews/downloads use the real bytes.
             url: f.url || f.content || "",
             content: f.content || undefined,
+            storagePath: f.storagePath,
+            mimeType: f.mimeType || f.type,
             documentName: f.name,
             fileSize: f.size ? parseSizeToBytes(f.size) : undefined,
             notes: f.notes,
@@ -191,8 +206,23 @@ export async function saveDocument(file: File, notes: string): Promise<void> {
         type: fileExt(file.name),
         uploadedAt: new Date().toISOString(),
         notes: notes.trim() || undefined,
-        url: dataUrl,
+        mimeType: file.type || undefined,
     };
+
+    if (hasTauriBridge()) {
+        // Desktop: store bytes as a real file in the app-data attachments
+        // directory and keep only metadata in preferences. Boot/search then
+        // never load base64 blobs into JS memory; preview reads on demand.
+        const storagePath = await invoke<string>("save_attachment_local", {
+            fileName: file.name,
+            base64Content: dataUrl,
+            textContent: null,
+        });
+        newDoc.storagePath = storagePath;
+    } else {
+        // Browser fallback (dev/Playwright): keep data URL in localStorage.
+        newDoc.url = dataUrl;
+    }
 
     storedList.unshift(newDoc);
     await saveLocalOnly(`docs_${targetFolderId}`, JSON.stringify(storedList));

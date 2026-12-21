@@ -248,6 +248,13 @@ Create/update MUST use `Modal` + `WizardStep` components, **never** a separate p
 - Online: upload via REST `/api/upload` + save metadata (available to all tiers).
 - Delete via GraphQL `deleteProcurementDocument` mutation.
 
+### Performance / Low-Spec Guardrails
+- Effective perf tier is decided in Rust (`HardwareProfile`: CPU cores + RAM) and injected as `window.__CIVLY_HARDWARE__`; `perf.ts` reads it before paint. Persisted `pref_perf_tier` (`auto|low|medium|high`) overrides it; GPU flags change on next restart.
+- Dynamic WebView2 args live in Rust `services/system_info/profile.rs`; when passing `additional_browser_args` always keep wry defaults (`--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`). `CIVLY_GPU_FLAGS=0|1` is the diagnostic override.
+- Keep large data in Rust/SQLite: boot uses `get_preferences_by_prefix("pref_")`; document/event search uses `local_content_search`; uploaded docs store bytes in app-data attachments and only metadata (`storagePath`) in preferences.
+- Keep non-critical global overlays/listeners lazy/deferred; keep heavy features route-lazy; run `vite build && node scripts/check-bundle-budget.mjs` (total + per-chunk + CSS budgets).
+- Heavy Rust I/O (backup 7z, attachments, downloads, print) must run via `spawn_blocking`/async commands; list queries stay paginated.
+
 ### Testing
 - Backend: unit tests in `features/<name>/tests.rs` (run with `cargo test` in `app/`).
 - Frontend: Vitest colocated `*.test.ts` / `__tests__/` (run `pnpm test` in `desktop/`).

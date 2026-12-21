@@ -8,6 +8,8 @@ import {
     shouldUseTransitions,
     getAnimationDelayMultiplier,
     getBlurRadius,
+    getHardwareProfile,
+    getPerfTierMode,
 } from "./perf";
 
 describe("perf tier", () => {
@@ -63,5 +65,48 @@ describe("perf tier", () => {
         expect(shouldUseTransitions()).toBe(true);
         expect(getAnimationDelayMultiplier()).toBe(1);
         expect(getBlurRadius("strong")).toBe("30px");
+    });
+
+    it("uses the Rust-injected hardware profile when present", () => {
+        localStorage.removeItem("pref_perf_tier");
+        window.__CIVLY_HARDWARE__ = {
+            tier: "low",
+            detectedTier: "low",
+            cores: 2,
+            ramGb: 2,
+            gpuFlagsEnabled: false,
+        };
+        try {
+            expect(getHardwareProfile()?.tier).toBe("low");
+            expect(initPerfTier()).toBe("low");
+            expect(document.body.classList.contains("perf-low")).toBe(true);
+            expect(document.documentElement.classList.contains("perf-low")).toBe(true);
+        } finally {
+            delete window.__CIVLY_HARDWARE__;
+            document.documentElement.className = "";
+        }
+    });
+
+    it("persisted performance mode takes precedence and maps auto correctly", () => {
+        window.__CIVLY_HARDWARE__ = {
+            tier: "high",
+            detectedTier: "medium",
+            cores: 4,
+            ramGb: 4,
+            gpuFlagsEnabled: true,
+        };
+        try {
+            localStorage.setItem("pref_perf_tier", "high");
+            expect(getPerfTierMode()).toBe("high");
+            expect(initPerfTier()).toBe("high");
+
+            localStorage.setItem("pref_perf_tier", "auto");
+            expect(getPerfTierMode()).toBe("auto");
+            expect(initPerfTier()).toBe("medium");
+        } finally {
+            localStorage.removeItem("pref_perf_tier");
+            delete window.__CIVLY_HARDWARE__;
+            document.documentElement.className = "";
+        }
     });
 });

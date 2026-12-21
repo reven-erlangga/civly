@@ -259,8 +259,8 @@ function createCompanyStoreInternal() {
         meta: { loading: false, status: FormStatus.success, message: "" },
       }));
 
-      // 2. Sync from backend in background
-      if (typeof navigator !== "undefined" && navigator.onLine) {
+      // 2. Sync from backend in background only when a server is configured.
+      if (typeof navigator !== "undefined" && navigator.onLine && uiState.serverUrl?.trim()) {
         const serverUrl = resolveServerUrl();
         const remoteData = await fetchCompanies(serverUrl);
 
@@ -322,6 +322,7 @@ function createCompanyStoreInternal() {
    */
   async function syncFromRemote(): Promise<void> {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    if (!uiState.serverUrl?.trim()) return;
     const serverUrl = resolveServerUrl();
     if (!serverUrl) return;
     try {

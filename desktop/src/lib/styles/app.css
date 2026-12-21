@@ -105,13 +105,12 @@ button {
     -webkit-backdrop-filter: blur(12px);
 }
 /* Medium: override the dark-theme background gradient on .app-shell */
-.perf-medium.app-shell[data-theme="dark"]::before {
+.perf-medium .app-shell[data-theme="dark"]::before {
     background-image:
         radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 40%),
         radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 40%);
 }
-.app-shell.perf-medium .sidebar .nav-item,
-.perf-medium.app-shell .sidebar .nav-item {
+.perf-medium .app-shell .sidebar .nav-item {
     transition: background-color 0.1s, color 0.1s;
 }
 .perf-medium .modal-scroll {
@@ -137,13 +136,13 @@ button {
     -webkit-backdrop-filter: none !important;
 }
 /* Low: remove the dark-theme background gradient entirely */
-.perf-low.app-shell[data-theme="dark"]::before {
+.perf-low .app-shell[data-theme="dark"]::before {
     background-image: none;
 }
-.perf-low.app-shell .sidebar .logo-box {
+.perf-low .app-shell .sidebar .logo-box {
     box-shadow: none !important;
 }
-.perf-low.app-shell .sidebar .nav-item.active {
+.perf-low .app-shell .sidebar .nav-item.active {
     box-shadow: none !important;
 }
 

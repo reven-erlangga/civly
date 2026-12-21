@@ -1,15 +1,19 @@
 use std::sync::{Arc, OnceLock};
 
-use crate::models::system::{ComputerDetails, ComputerSummary};
+use crate::models::system::{ComputerDetails, ComputerSummary, HardwareProfile};
 
-pub mod windows;
-pub mod macos;
 pub mod linux;
+pub mod macos;
+pub mod profile;
+pub mod windows;
 
 #[derive(Clone)]
 pub struct SystemInfoService {
     details: Arc<OnceLock<ComputerDetails>>,
     fingerprint: Arc<OnceLock<String>>,
+    /// Base hardware values (cores, RAM). Cheap to compute once and reuse for
+    /// both the tier classifier and the profile command.
+    hardware_base: Arc<OnceLock<(usize, Option<u64>)>>,
     /// Cached platform probe. Both details and fingerprint need it, and the
     /// probe shells out to PowerShell on Windows, so it must run at most once.
     windows_info: Arc<OnceLock<Option<crate::models::system::WindowsSystemInfo>>>,
@@ -20,8 +24,24 @@ impl SystemInfoService {
         Self {
             details: Arc::new(OnceLock::new()),
             fingerprint: Arc::new(OnceLock::new()),
+            hardware_base: Arc::new(OnceLock::new()),
             windows_info: Arc::new(OnceLock::new()),
         }
+    }
+
+    /// Cheap hardware base (cores + total RAM) with no OS shell calls.
+    pub fn hardware_base(&self) -> (usize, Option<u64>) {
+        *self.hardware_base.get_or_init(|| {
+            let cores = std::thread::available_parallelism()
+                .map(|n| n.get())
+                .unwrap_or(1);
+            (cores, profile::detect_ram_gb())
+        })
+    }
+
+    pub fn hardware_profile(&self, tier_override: Option<&str>) -> HardwareProfile {
+        let (cores, ram_gb) = self.hardware_base();
+        profile::resolve_hardware_profile(cores, ram_gb, tier_override, profile::env_gpu_override())
     }
 
     /// Cheap summary (env vars + core count). No OS shell calls, so this is

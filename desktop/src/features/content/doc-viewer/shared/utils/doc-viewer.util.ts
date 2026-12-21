@@ -62,3 +62,28 @@ export function formatTimeDisplay(seconds: number): string {
     if (isNaN(seconds) || !isFinite(seconds)) return "0:00";
     return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
+
+/**
+ * Resolve the displayable text for a text-like document. Local uploads store
+ * their bytes as a `data:` URL, which must be decoded instead of rendering the
+ * raw `data:text/plain;base64,...` payload.
+ */
+export function decodeTextContent(source: string | undefined | null): string {
+    const value = source || "";
+    const match = /^data:([^,]*?),(.*)$/s.exec(value);
+    if (!match) return value;
+    const meta = match[1];
+    const payload = match[2];
+    try {
+        if (/(?:^|;)base64(?:;|$)/i.test(meta)) {
+            const binary = atob(payload.replace(/\s/g, ""));
+            const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+            const charsetMatch = /charset=([^;]+)/i.exec(meta);
+            const charset = charsetMatch?.[1]?.trim() || "utf-8";
+            return new TextDecoder(charset).decode(bytes);
+        }
+        return decodeURIComponent(payload);
+    } catch {
+        return value;
+    }
+}

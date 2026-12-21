@@ -80,6 +80,27 @@ export async function installTauriStub(page: Page): Promise<void> {
                     }
                     case "list_companies":
                         return read("e2e_companies", []);
+                    case "get_preferences_by_prefix": {
+                        const prefix = String(args.prefix ?? "");
+                        const result: Record<string, string> = {};
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const key = localStorage.key(i);
+                            if (!key || !key.startsWith(prefix)) continue;
+                            const value = localStorage.getItem(key);
+                            if (value !== null) result[key] = value;
+                        }
+                        return result;
+                    }
+                    case "list_companies_page": {
+                        const all = read("e2e_companies", []) as any[];
+                        const search = String(args.search ?? "").trim().toLowerCase();
+                        const filtered = search
+                            ? all.filter((e) => String(e?.company?.name ?? "").toLowerCase().includes(search))
+                            : all;
+                        const offset = Number(args.offset ?? 0);
+                        const limit = Number(args.limit ?? 50);
+                        return { items: filtered.slice(offset, offset + limit), total: filtered.length };
+                    }
                     case "create_procurement": {
                         const p = args.payload ?? {};
                         const entry = {
@@ -95,6 +116,27 @@ export async function installTauriStub(page: Page): Promise<void> {
                     }
                     case "list_procurements":
                         return read("e2e_procurements", []);
+                    case "list_procurements_page": {
+                        const all = read("e2e_procurements", []) as any[];
+                        const search = String(args.search ?? "").trim().toLowerCase();
+                        const status = String(args.status ?? "").trim();
+                        const filtered = all.filter((p) => {
+                            const matchesSearch =
+                                !search ||
+                                String(p?.name ?? "").toLowerCase().includes(search) ||
+                                String(p?.description ?? "").toLowerCase().includes(search);
+                            const matchesStatus = !status || p?.status === status;
+                            return matchesSearch && matchesStatus;
+                        });
+                        const offset = Number(args.offset ?? 0);
+                        const limit = Number(args.limit ?? 50);
+                        return {
+                            items: filtered.slice(offset, offset + limit),
+                            total: filtered.length,
+                            activeCount: all.filter((p) => p?.status === "Active").length,
+                            completedCount: all.filter((p) => p?.status === "Completed").length,
+                        };
+                    }
                     case "queue_offline_data": {
                         const q = read("e2e_queue", []) as Record<string, unknown>[];
                         q.push({

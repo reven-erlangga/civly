@@ -148,6 +148,50 @@ fn test_preferences_empty_db() {
 }
 
 #[test]
+fn test_preferences_by_prefix_skips_large_blobs() {
+    let db = in_memory_db();
+    db.set_preference("pref_language", "id").unwrap();
+    db.set_preference("pref_font_size", "small").unwrap();
+    db.set_preference("docs_others", r#"[{"name":"secret.pdf"}]"#).unwrap();
+    let pref = db.get_preferences_by_prefix("pref_").unwrap();
+    assert_eq!(pref.len(), 2);
+    assert_eq!(pref.get("pref_language").map(String::as_str), Some("id"));
+    assert!(!pref.contains_key("docs_others"));
+}
+
+#[test]
+fn test_search_local_content_metadata_only() {
+    let db = in_memory_db();
+    db.set_preference(
+        "docs_others",
+        r#"[{"name":"Survey Jembatan.pdf","notes":"catatan lapangan"},{"name":"Foto.png"}]"#,
+    )
+    .unwrap();
+    db.set_preference(
+        "events_proj-1",
+        r#"[{"id":"e1","title":"Rapat Koordinasi Jembatan","day":1,"month":12,"year":2026,"startTime":"09:00"}]"#,
+    )
+    .unwrap();
+    db.set_preference("pref_language", "id").unwrap();
+
+    let docs = db.search_local_content("jembatan", 5).unwrap();
+    assert_eq!(docs.len(), 2);
+    assert_eq!(docs[0].kind, "document");
+    assert_eq!(docs[0].title, "Survey Jembatan.pdf");
+    assert_eq!(docs[0].project_id, None);
+    assert_eq!(docs[1].kind, "event");
+    assert_eq!(docs[1].project_id.as_deref(), Some("proj-1"));
+
+    let notes = db.search_local_content("lapangan", 5).unwrap();
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].title, "Survey Jembatan.pdf");
+
+    assert!(db.search_local_content("x", 5).unwrap().is_empty());
+    let limited = db.search_local_content("jembatan", 1).unwrap();
+    assert_eq!(limited.len(), 1);
+}
+
+#[test]
 fn test_enqueue_large_payload() {
     let db = in_memory_db();
     let large = "x".repeat(100_000);

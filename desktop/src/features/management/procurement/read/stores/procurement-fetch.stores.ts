@@ -81,8 +81,11 @@ function createProcurementFetchStoreInternal() {
         meta: { loading: false, message: "", status: FormStatus.success },
       }));
 
-      // 2. If online, sync from backend GraphQL in background
-      if (typeof navigator !== "undefined" && navigator.onLine) {
+      // 2. If online AND a server is explicitly configured, sync from backend
+      // GraphQL in background. Unconfigured installs stay local-only (no probe
+      // to the dev fallback endpoint).
+      const configuredServer = uiState.serverUrl?.trim();
+      if (typeof navigator !== "undefined" && navigator.onLine && configuredServer) {
         const serverUrl = resolveServerUrl();
         const remoteData = await fetchProcurements(serverUrl);
         
@@ -144,8 +147,9 @@ function createProcurementFetchStoreInternal() {
         }));
       }
 
-      // 2. If online, sync detail from backend in background
-      if (typeof navigator !== "undefined" && navigator.onLine) {
+      // 2. If online AND a server is configured, sync detail from backend.
+      const configuredServer = uiState.serverUrl?.trim();
+      if (typeof navigator !== "undefined" && navigator.onLine && configuredServer) {
         const serverUrl = resolveServerUrl();
         const remoteDetail = await fetchProcurementById(serverUrl, id);
 

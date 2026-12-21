@@ -1,6 +1,6 @@
 <script lang="ts">
     import "$lib/styles/app.css";
-    import { onMount } from "svelte";
+    import { onMount, type Component } from "svelte";
 
     // Stores
     import { uiState } from "$lib/stores/ui/ui.svelte";
@@ -10,7 +10,6 @@
     // Layout partials
     import Sidebar from "$lib/layouts/partials/Sidebar.svelte";
     import Navbar from "$lib/layouts/partials/Navbar.svelte";
-    import GlobalContextMenu from "../features/core/context-menu/parts/GlobalContextMenu.svelte";
     import StatusBar from "$lib/layouts/partials/StatusBar.svelte";
     import WorkspaceArea from "$lib/layouts/WorkspaceArea.svelte";
 
@@ -19,11 +18,8 @@
     import SearchFeature from "../features/core/search/Index.svelte";
     // Direct component imports (not the barrels) so unused molecules stay in
     // their lazy page chunks instead of the preloaded startup bundle.
-    import { DropZone } from "$lib/components/organisms/drop-zone";
-    import { PermissionGateModal } from "$lib/components/organisms/permission-gate-modal";
-    import { ServerConfigModal } from "$lib/components/organisms/server-config-modal";
-    import { DragOverlay } from "$lib/components/molecules/drag-overlay";
     import { ConfirmDialog } from "$lib/components/molecules/confirm-dialog";
+    import { PermissionGateModal } from "$lib/components/organisms/permission-gate-modal";
     import { Toast } from "$lib/components/atoms/toast";
     import { toastState } from "$lib/stores/toast/toast.svelte";
     import SetupWizardFeature from "../features/core/setup-wizard/Lazy.svelte";
@@ -49,6 +45,13 @@
     let wizardFinished = $state(false);
     let onboardingDone = $state(false);
     let windowWidth = $state(typeof window !== "undefined" ? window.innerWidth : 1280);
+
+    // Non-critical overlays are loaded lazily after first paint so the initial
+    // preloaded bundle only carries the shell.
+    let GlobalContextMenuCmp = $state<Component<any> | null>(null);
+    let DropZoneCmp = $state<Component<any> | null>(null);
+    let DragOverlayCmp = $state<Component<any> | null>(null);
+    let ServerConfigModalCmp = $state<Component<any> | null>(null);
 
     // Boot sequence: splash runs the real init work, then first-run onboarding
     // (language wizard → permission gate) happens on its own screen. The main
@@ -98,16 +101,30 @@
     useDeepLink();
     const { isOnline, isSyncing, lastSynced } = useOnlineStatus();
 
-    // Backend connectivity check — determines whether online features are usable.
+    function scheduleIdle(fn: () => void) {
+        if (typeof window === "undefined") return;
+        const ric = (window as any).requestIdleCallback;
+        if (typeof ric === "function") {
+            ric(fn, { timeout: 300 });
+        } else {
+            setTimeout(fn, 0);
+        }
+    }
+
+    // Backend connectivity check — only meaningful when a server is configured.
     onMount(() => {
-        import("@shared/utils/connectivity.util").then(({ refreshBackendConnection }) => {
-            refreshBackendConnection().catch(() => {});
+        scheduleIdle(() => {
+            if (!uiState.serverUrl?.trim()) return;
+            import("@shared/utils/connectivity.util").then(({ refreshBackendConnection }) => {
+                refreshBackendConnection().catch(() => {});
+            });
         });
     });
 
     // Re-check backend connection whenever online status changes.
     $effect(() => {
         if (isOnline) {
+            if (!uiState.serverUrl?.trim()) return;
             import("@shared/utils/connectivity.util").then(({ refreshBackendConnection }) => {
                 refreshBackendConnection().catch(() => {});
             });
@@ -116,27 +133,40 @@
         }
     });
 
-    // Start sync queue listener — processes queued mutations when coming online
-    // Also process any queued items immediately if already online (e.g. after app restart)
+    // Defer non-critical global overlays + listeners until after first paint.
     onMount(() => {
-        import("@shared/utils/sync.util").then(({ startSyncListener, processSyncQueue }) => {
-            startSyncListener(() => uiState.serverUrl);
-            if (typeof navigator !== "undefined" && navigator.onLine) {
-                processSyncQueue(uiState.serverUrl).catch(() => {});
-            }
-        });
+        scheduleIdle(() => {
+            import("../features/core/context-menu/parts/GlobalContextMenu.svelte")
+                .then((m) => (GlobalContextMenuCmp = m.default)).catch(() => {});
+            import("$lib/components/organisms/drop-zone")
+                .then((m) => (DropZoneCmp = m.DropZone)).catch(() => {});
+            import("$lib/components/molecules/drag-overlay")
+                .then((m) => (DragOverlayCmp = m.DragOverlay)).catch(() => {});
+            import("$lib/components/organisms/server-config-modal")
+                .then((m) => (ServerConfigModalCmp = m.ServerConfigModal)).catch(() => {});
 
-        // Native menu bar events (macOS File/Edit/View/Window/Help)
-        import("@tauri-apps/api/event").then(({ listen }) => {
-            listen("menu:check-updates", () => updaterStore.openModal()).catch(() => {});
-            listen("menu:toggle-sidebar", () => {
-                isSidebarCollapsed = !isSidebarCollapsed;
+            // Native menu bar events (macOS File/Edit/View/Window/Help)
+            import("@tauri-apps/api/event").then(({ listen }) => {
+                listen("menu:check-updates", () => updaterStore.openModal()).catch(() => {});
+                listen("menu:toggle-sidebar", () => {
+                    isSidebarCollapsed = !isSidebarCollapsed;
+                }).catch(() => {});
             }).catch(() => {});
         });
 
-        // Start the task reminder scheduler (desktop notification before due).
-        import("../features/notifications/shared/utils/reminder-scheduler").then(({ startReminderScheduler }) => {
-            startReminderScheduler();
+        scheduleIdle(() => {
+            // Sync queue listener + queued mutation drain (only when configured).
+            import("@shared/utils/sync.util").then(({ startSyncListener, processSyncQueue }) => {
+                startSyncListener(() => uiState.serverUrl);
+                if (typeof navigator !== "undefined" && navigator.onLine && uiState.serverUrl?.trim()) {
+                    processSyncQueue(uiState.serverUrl).catch(() => {});
+                }
+            });
+
+            // Start the task reminder scheduler (desktop notification before due).
+            import("../features/notifications/shared/utils/reminder-scheduler").then(({ startReminderScheduler }) => {
+                startReminderScheduler();
+            }).catch(() => {});
         });
     });
     // Keep --text-scale in sync on :root so portaled UI (Modal, Toast,
@@ -181,11 +211,11 @@
     data-theme={themeState.theme}
 >
     <!-- Global overlays -->
-    <ServerConfigModal />
+    {#if ServerConfigModalCmp}<ServerConfigModalCmp />{/if}
     <SearchFeature />
-    <DropZone />
-    <DragOverlay />
-    <GlobalContextMenu />
+    {#if DropZoneCmp}<DropZoneCmp />{/if}
+    {#if DragOverlayCmp}<DragOverlayCmp />{/if}
+    {#if GlobalContextMenuCmp}<GlobalContextMenuCmp />{/if}
     <ConfirmDialog />
     <Toast
         message={toastState.message}

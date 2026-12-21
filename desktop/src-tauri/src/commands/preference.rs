@@ -27,3 +27,11 @@ pub fn get_all_preferences(
 ) -> Result<HashMap<String, String>, CommandError> {
     state.db.get_all_preferences()
 }
+
+#[tauri::command]
+pub fn get_preferences_by_prefix(
+    state: State<'_, AppState>,
+    prefix: String,
+) -> Result<HashMap<String, String>, CommandError> {
+    state.db.get_preferences_by_prefix(&prefix)
+}

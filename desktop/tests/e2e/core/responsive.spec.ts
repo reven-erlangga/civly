@@ -153,12 +153,10 @@ test.describe("responsive shell", () => {
     });
 
     /**
-     * Documents a real accessibility defect: `Sidebar.svelte` renders
-     * `.nav-item` with no `title` and no `aria-label`, and drops the
-     * `.item-name` span entirely when `collapsed`. Once the sidebar
-     * auto-compacts below 960px every nav button loses its accessible name.
+     * The visual label is dropped when collapsed, but every nav button keeps
+     * its accessible name via `aria-label`/`title` for assistive tech.
      */
-    test("documents known defect: collapsed sidebar nav buttons lose their accessible name", async ({ page }) => {
+    test("collapsed sidebar nav buttons keep an accessible name", async ({ page }) => {
         await page.setViewportSize({ width: 420, height: 780 });
         await prepareApp(page);
         await waitForShell(page);
@@ -167,7 +165,7 @@ test.describe("responsive shell", () => {
         // The visual label is gone…
         await expect(sidebar(page).locator(".item-name")).toHaveCount(0);
 
-        // …and nothing replaces it for assistive tech.
+        // …but the name is still exposed to assistive tech and as a tooltip.
         const names = await navItem(page, NAV_COMPANIES_INDEX).evaluate((el) => {
             const el_ = el as HTMLElement;
             return {
@@ -177,8 +175,11 @@ test.describe("responsive shell", () => {
             };
         });
         expect(names.text).toBe("");
-        expect(names.ariaLabel).toBeNull();
-        expect(names.title).toBeNull();
+        expect(names.ariaLabel).toBe("Perusahaan");
+        expect(names.title).toBe("Perusahaan");
+        await expect(
+            sidebar(page).getByRole("button", { name: "Perusahaan" }).first(),
+        ).toBeVisible();
     });
 
     test("wizard modal fits inside a narrow viewport", async ({ page }) => {

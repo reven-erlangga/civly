@@ -204,6 +204,14 @@
                             {/if}
                         </div>
                     </div>
+
+                    <!-- Bandwidth (honest: no fabricated measurement offline) -->
+                    <div class="diag-card glass-card">
+                        <span class="diag-title">{t('systemStats.bandwidth')}</span>
+                        <div class="diag-value-row">
+                            <span class="text gray">{t('systemStats.notTested')}</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 

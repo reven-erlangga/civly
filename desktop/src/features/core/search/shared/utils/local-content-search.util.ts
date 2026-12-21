@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getAllLocalPreferences } from "@shared/utils/sync.util";
 
 /**
@@ -108,6 +109,16 @@ export async function searchLocalContent(
 ): Promise<ContentHit[]> {
     const needle = query.trim().toLowerCase();
     if (needle.length < 2) return [];
+    // Desktop: search in Rust so base64 document blobs never cross IPC into JS.
+    try {
+        const hits = await invoke<ContentHit[]>("local_content_search", {
+            query: needle,
+            limit,
+        });
+        if (Array.isArray(hits)) return hits;
+    } catch {
+        // Browser fallback below.
+    }
     const prefs = await preferences();
     return [
         ...documentHits(prefs, needle, limit),

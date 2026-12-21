@@ -2,21 +2,40 @@
  * Performance Tier Detection
  *
  * Classifies the current device into one of three tiers based on hardware
- * capabilities. The tier controls which CSS classes are applied and which
- * animations/transitions are enabled.
+ * capabilities. In the Tauri desktop shell the effective tier is decided by
+ * Rust (`HardwareProfile`) and injected as `window.__CIVLY_HARDWARE__` before
+ * any page script runs. A persisted user preference (`pref_perf_tier`) or an
+ * explicit override takes precedence. The browser fallback uses Navigator APIs
+ * (Playwright/browser dev builds).
  *
  * Tier criteria:
- *   low    — < 4 CPU cores  OR  < 4 GB RAM
- *   medium — 4–7 CPU cores  AND  4–7 GB RAM  (or unknown RAM)
+ *   low    — < 4 CPU cores OR < 4 GB RAM
+ *   medium — 4–7 CPU cores AND 4–7 GB RAM (or unknown RAM)
  *   high   — ≥ 8 CPU cores AND ≥ 8 GB RAM
- *
- * The detection runs once at import time and is frozen for the session.
- * A user override can force a specific tier via the Preferences panel.
  */
 
 export type PerfTier = "low" | "medium" | "high";
+export type PerfTierMode = PerfTier | "auto";
 
-// ── Hardware detection ───────────────────────────────────────────────────
+export interface HardwareProfile {
+    tier: PerfTier;
+    detectedTier?: PerfTier;
+    cores?: number;
+    ramGb?: number | null;
+    gpuFlagsEnabled?: boolean;
+}
+
+declare global {
+    interface Window {
+        __CIVLY_HARDWARE__?: HardwareProfile;
+    }
+}
+
+const VALID_TIERS: PerfTier[] = ["low", "medium", "high"];
+
+export function isPerfTier(value: unknown): value is PerfTier {
+    return typeof value === "string" && VALID_TIERS.includes(value as PerfTier);
+}
 
 function detectHardwareTier(): PerfTier {
     if (typeof navigator === "undefined") return "high"; // SSR default
@@ -24,7 +43,7 @@ function detectHardwareTier(): PerfTier {
     const cores = navigator.hardwareConcurrency || 0;
     const ram = (navigator as any).deviceMemory || 0; // GB, may be 0 if unknown
 
-    // Unknown RAM → fall back to cores only
+    // Unknown RAM -> fall back to cores only
     if (ram === 0) {
         if (cores >= 8) return "high";
         if (cores >= 4) return "medium";
@@ -36,9 +55,32 @@ function detectHardwareTier(): PerfTier {
     return "low";
 }
 
-// ── Singleton ────────────────────────────────────────────────────────────
+/** Hardware profile injected by the Rust shell (null in browser builds). */
+export function getHardwareProfile(): HardwareProfile | null {
+    if (typeof window === "undefined") return null;
+    const injected = window.__CIVLY_HARDWARE__;
+    if (!injected || !isPerfTier(injected.tier)) return null;
+    return injected;
+}
 
-let currentTier: PerfTier = detectHardwareTier();
+function resolveTier(): PerfTier {
+    if (typeof localStorage !== "undefined") {
+        try {
+            const raw = localStorage.getItem("pref_perf_tier");
+            if (isPerfTier(raw)) return raw;
+            if (raw === "auto") {
+                const hw = getHardwareProfile();
+                if (hw) return hw.detectedTier ?? hw.tier;
+                return detectHardwareTier();
+            }
+        } catch {}
+    }
+    const hw = getHardwareProfile();
+    if (hw) return hw.tier;
+    return detectHardwareTier();
+}
+
+let currentTier: PerfTier = resolveTier();
 const listeners = new Set<(tier: PerfTier) => void>();
 
 /** Get the current performance tier (read-only). */
@@ -46,12 +88,24 @@ export function getPerfTier(): PerfTier {
     return currentTier;
 }
 
+/** Get the current persisted preference mode ("auto" when unset/invalid). */
+export function getPerfTierMode(): PerfTierMode {
+    if (typeof localStorage === "undefined") return "auto";
+    try {
+        const raw = localStorage.getItem("pref_perf_tier");
+        if (isPerfTier(raw)) return raw;
+        return "auto";
+    } catch {
+        return "auto";
+    }
+}
+
 /**
- * Force a tier override (e.g. from user preference).
- * Pass `null` to revert to auto-detection.
+ * Force a tier override (e.g. from user preference/tests).
+ * Pass `null` to revert to the injected/stored/auto-detected tier.
  */
 export function setPerfTierOverride(tier: PerfTier | null): void {
-    currentTier = tier ?? detectHardwareTier();
+    currentTier = tier ?? resolveTier();
     applyTierClass(currentTier);
     listeners.forEach((fn) => fn(currentTier));
 }
@@ -62,29 +116,27 @@ export function onPerfTierChange(fn: (tier: PerfTier) => void): () => void {
     return () => listeners.delete(fn);
 }
 
-// ── CSS class application ────────────────────────────────────────────────
-
 const TIER_CLASSES: PerfTier[] = ["low", "medium", "high"];
 
 function applyTierClass(tier: PerfTier): void {
     if (typeof document === "undefined") return;
-    const body = document.body;
-    // Remove all tier classes first
-    TIER_CLASSES.forEach((c) => body.classList.remove(`perf-${c}`));
-    // Apply the current one (skip "high" — that's the default, no class needed)
-    if (tier !== "high") {
-        body.classList.add(`perf-${tier}`);
+    const targets: Element[] = [document.body, document.documentElement];
+    for (const target of targets) {
+        if (!target) continue;
+        TIER_CLASSES.forEach((c) => target.classList.remove(`perf-${c}`));
+        // Apply the current one (skip "high" — that's the default, no class needed)
+        if (tier !== "high") {
+            target.classList.add(`perf-${tier}`);
+        }
     }
 }
 
 /** Call once on app startup to set the initial class. */
 export function initPerfTier(): PerfTier {
-    currentTier = detectHardwareTier();
+    currentTier = resolveTier();
     applyTierClass(currentTier);
     return currentTier;
 }
-
-// ── Tier-aware helpers ───────────────────────────────────────────────────
 
 /** Should we use backdrop-filter blur? (expensive on low-end GPUs) */
 export function shouldUseBlur(): boolean {

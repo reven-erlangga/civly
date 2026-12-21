@@ -89,4 +89,21 @@ test.describe("quick search covers all local content", () => {
         });
         await expect(page.locator("iframe").first()).toBeVisible({ timeout: 15_000 });
     });
+
+    test("results update when the query changes after the first search", async ({ page }) => {
+        test.setTimeout(90_000);
+        const input = await openPalette(page);
+        await input.fill("jembatan");
+        await expect(page.getByText("Survey Lokasi Jembatan.pdf").first()).toBeVisible({
+            timeout: 10_000,
+        });
+
+        // Regression: the debounce effect used to run only once on mount, so
+        // later edits kept showing the first query's stale results.
+        await input.fill("koordinasi");
+        await expect(page.getByText("Rapat Koordinasi Jembatan").first()).toBeVisible({
+            timeout: 10_000,
+        });
+        await expect(page.getByText("Survey Lokasi Jembatan.pdf").first()).toBeHidden();
+    });
 });

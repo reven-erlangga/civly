@@ -3,6 +3,7 @@
     import { Button, DynamicIcon } from "$lib/components/atoms";
     import { t } from "$lib/utils/i18n";
     import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
+    import { decodeTextContent } from "../shared/utils/doc-viewer.util";
 
     import { documentActionStore, shareDocumentWithFeedback } from "../stores/document-action.stores.svelte";
 
@@ -14,7 +15,11 @@
         onBack?: () => void;
     } = $props();
 
-    let textContent = $derived(file.content || file.ocrText || '');
+    // Local uploads may only carry a data: URL (`content`/`url`); decode it so
+    // the viewer shows the real text instead of the raw base64 payload.
+    const textContent = $derived(
+        decodeTextContent(file.content || file.url || file.ocrText || "")
+    );
 </script>
 
 <div class="flex-1 flex flex-col min-h-0 w-full h-full">

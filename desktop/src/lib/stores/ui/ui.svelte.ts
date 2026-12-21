@@ -1,5 +1,14 @@
-import { saveLocalOnly, getAllLocalPreferences } from "@shared/utils/sync.util";
-import { type PerfTier, initPerfTier } from "$lib/utils/perf";
+import { saveLocalOnly, getLocalPreferencesByPrefix } from "@shared/utils/sync.util";
+import {
+    type PerfTier,
+    type PerfTierMode,
+    type HardwareProfile,
+    initPerfTier,
+    getPerfTier,
+    getPerfTierMode,
+    getHardwareProfile,
+    setPerfTierOverride,
+} from "$lib/utils/perf";
 
 export type CalendarEventType = "Urgent" | "Standard" | "Milestone";
 
@@ -49,6 +58,8 @@ class UIState {
     language = $state("id");
     layout = $state<"full" | "center" | "left" | "right">("full");
     perfTier = $state<PerfTier>("high");
+    perfTierMode = $state<PerfTierMode>("auto");
+    hardwareProfile = $state<HardwareProfile | null>(null);
 
     constructor() {
         if (typeof window !== "undefined") {
@@ -140,8 +151,10 @@ class UIState {
                 } catch {}
             }
 
-            // Performance tier detection
+            // Performance tier detection (Rust-injected profile in Tauri)
+            this.hardwareProfile = getHardwareProfile();
             this.perfTier = initPerfTier();
+            this.perfTierMode = getPerfTierMode();
 
             this.initAsyncPreferences();
         }
@@ -149,7 +162,9 @@ class UIState {
 
     private async initAsyncPreferences() {
         try {
-            const prefs = await getAllLocalPreferences();
+            // Only pref_* keys: document/event JSON blobs must never be loaded
+            // into JS memory at boot.
+            const prefs = await getLocalPreferencesByPrefix("pref_");
             if (Object.keys(prefs).length > 0) {
                 if (prefs.pref_notifications_enabled !== undefined) {
                     this.notificationsEnabled = prefs.pref_notifications_enabled === "true";
@@ -178,6 +193,13 @@ class UIState {
                 if (prefs.pref_file_pin_enabled !== undefined) {
                     this.filePinEnabled = prefs.pref_file_pin_enabled === "true";
                 }
+                if (prefs.pref_perf_tier) {
+                    const mode = prefs.pref_perf_tier;
+                    if (mode === "auto" || mode === "low" || mode === "medium" || mode === "high") {
+                        this.perfTierMode = mode;
+                        this.applyPerfTierMode(mode, false);
+                    }
+                }
             } else {
                 // Seed existing preferences into SQLite DB if empty
                 this.savePreferences();
@@ -188,7 +210,16 @@ class UIState {
                 saveLocalOnly("pref_font_size", this.fontSize);
                 saveLocalOnly("pref_language", this.language);
                 saveLocalOnly("pref_layout", this.layout);
+                saveLocalOnly("pref_perf_tier", this.perfTierMode);
             }
+            // SQLite may already hold both permission decisions while
+            // localStorage was empty at boot (e.g. cleared/upgraded webview).
+            // The constructor only read localStorage, so re-evaluate the gate
+            // once the async preferences arrive; otherwise the gate stays open
+            // with both rows disabled and blocks the shell forever.
+            this.showPermissionGate =
+                this.notificationPermissionDecision === null ||
+                this.microphonePermissionDecision === null;
         } catch (e) {
             console.warn("Failed to load async preferences from SQLite:", e);
         }
@@ -318,6 +349,30 @@ class UIState {
             localStorage.setItem("pref_layout", layout);
         }
         saveLocalOnly("pref_layout", layout);
+    }
+
+    /**
+     * Performance mode preference. Visual tier applies immediately; GPU flags
+     * are chosen by Rust before the WebView is created and therefore change on
+     * the next restart.
+     */
+    applyPerfTierMode(mode: PerfTierMode, persist = true) {
+        this.perfTierMode = mode;
+        if (persist && typeof window !== "undefined") {
+            localStorage.setItem("pref_perf_tier", mode);
+            saveLocalOnly("pref_perf_tier", mode);
+        }
+        if (mode === "auto") {
+            const hw = getHardwareProfile();
+            setPerfTierOverride(hw ? (hw.detectedTier ?? hw.tier) : null);
+        } else {
+            setPerfTierOverride(mode);
+        }
+        this.perfTier = getPerfTier();
+    }
+
+    setPerfTierMode(mode: PerfTierMode) {
+        this.applyPerfTierMode(mode, true);
     }
 
     setFilePinEnabled(enabled: boolean) {

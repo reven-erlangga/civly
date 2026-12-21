@@ -13,4 +13,5 @@ export {
   saveLocalOnly,
   getLocalPreference,
   getAllLocalPreferences,
+  getLocalPreferencesByPrefix,
 } from "./sync/index";

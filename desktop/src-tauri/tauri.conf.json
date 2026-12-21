@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "dragDropEnabled": false,
         "title": "Civly Management",
         "width": 1280,
@@ -20,8 +21,7 @@
         "minWidth": 900,
         "minHeight": 600,
         "resizable": true,
-        "visible": true,
-        "additionalBrowserArgs": "--enable-gpu-rasterization --enable-zero-copy"
+        "visible": true
       }
     ],
     "security": {
