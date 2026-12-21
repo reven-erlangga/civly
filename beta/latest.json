@@ -1,11 +1,11 @@
 {
-  "version": "0.2.0-beta.4",
-  "notes": "Civly 0.2.0-beta.4",
-  "pub_date": "2026-12-21T20:02:16.866Z",
+  "version": "0.2.0-beta.5",
+  "notes": "Civly 0.2.0-beta.5",
+  "pub_date": "2026-12-21T20:13:45.192Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZ0FKSm1TOTY3Wm9McmRoblcwY2JVVEhET3lwd0ZyaEhQSFVzN3BiSWNobEI2VjFpRUdxTmt0QVdQaC84Z0IySDhvbDhYSC9FQ0dwcGFjT3FpWnZkWVliNGoxY2IrVmdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODgzMzMxCWZpbGU6Q2l2bHkgTWFuYWdlbWVudF8wLjIuMC1iZXRhLjRfeDY0LXNldHVwLmV4ZQpDbnZ5QWgzMG9EUXRBRjJ2L2ZpTXJ0bklKdHY2bHNacHlsUW9NNUlIT3ZVZzJIU1FmdVdQUXdSZC9GekV5OE9OVkxIZXZrNkZ6NFFxeFN6eTdLbkFEQT09Cg==",
-      "url": "https://reven-erlangga.github.io/civly/beta/Civly Management_0.2.0-beta.4_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZ0FKSm1TOTY3WnFYeHRwU2I4QnhUckNYVHExeC9uTVUwMUZpNlRJY0pROW5jazBBTEFneTFhdWJmKyswMzFPcGZBWlJXaWZaZGcyT1lGRThjaWhqU1BDQ0p0WTUvb2c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODg0MDE4CWZpbGU6Q2l2bHkgTWFuYWdlbWVudF8wLjIuMC1iZXRhLjVfeDY0LXNldHVwLmV4ZQo3QXhvTlp5MTluVHdXQTlFdWs3UUI1SWFiWWxIN3VpUkRwNjlteVAyT0ovWkZ0UWlFeXhCV1k3NTJla1FseEYxOXBLbzVjOWNBNytCeHduakRxemlBdz09Cg==",
+      "url": "https://reven-erlangga.github.io/civly/beta/Civly Management_0.2.0-beta.5_x64-setup.exe"
     }
   }
 }
