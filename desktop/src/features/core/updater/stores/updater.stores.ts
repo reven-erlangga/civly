@@ -21,9 +21,11 @@ function createUpdaterStore() {
   const isDownloading = derived(state, ($s) => $s.status === "downloading");
 
   async function checkForUpdates(): Promise<void> {
+    const current = get(state);
+    if (current.status === "checking" || current.status === "downloading" || current.status === "installing") return;
     state.set({ status: "checking" });
     try {
-      const update = await check();
+      const update = await check({ timeout: 15000, allowDowngrades: false });
       if (!update) {
         state.set({ status: "up-to-date" });
         return;

@@ -7,7 +7,7 @@
 
     let backend = $state<"tauri" | "web" | "unsupported">("unsupported");
     let lastSynced = $state("Never");
-    let clientVersion = $state("v0.1.0-alpha");
+    let clientVersion = $state("…");
 
     // Computer / Windows specs
     let computerDetails = $state({
@@ -72,8 +72,14 @@
 
         // Real app version from the Tauri runtime (fallback for web preview)
         try {
-            const { getVersion } = await import("@tauri-apps/api/app");
-            clientVersion = `v${await getVersion()}`;
+            const [
+                { getVersion },
+                { loadAppVersion, formatAppVersion },
+            ] = await Promise.all([
+                import("@tauri-apps/api/app"),
+                import("$lib/utils/app-version"),
+            ]);
+            clientVersion = formatAppVersion(await getVersion().catch(() => loadAppVersion()));
         } catch {
             // keep fallback
         }

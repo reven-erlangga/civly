@@ -52,6 +52,7 @@
     let DropZoneCmp = $state<Component<any> | null>(null);
     let DragOverlayCmp = $state<Component<any> | null>(null);
     let ServerConfigModalCmp = $state<Component<any> | null>(null);
+    let UpdateCheckerCmp = $state<Component<any> | null>(null);
 
     // Boot sequence: splash runs the real init work, then first-run onboarding
     // (language wizard → permission gate) happens on its own screen. The main
@@ -144,6 +145,8 @@
                 .then((m) => (DragOverlayCmp = m.DragOverlay)).catch(() => {});
             import("$lib/components/organisms/server-config-modal")
                 .then((m) => (ServerConfigModalCmp = m.ServerConfigModal)).catch(() => {});
+            import("../features/core/updater/Index.svelte")
+                .then((m) => (UpdateCheckerCmp = m.default)).catch(() => {});
 
             // Native menu bar events (macOS File/Edit/View/Window/Help)
             import("@tauri-apps/api/event").then(({ listen }) => {
@@ -212,6 +215,7 @@
 >
     <!-- Global overlays -->
     {#if ServerConfigModalCmp}<ServerConfigModalCmp />{/if}
+    {#if UpdateCheckerCmp}<UpdateCheckerCmp />{/if}
     <SearchFeature />
     {#if DropZoneCmp}<DropZoneCmp />{/if}
     {#if DragOverlayCmp}<DragOverlayCmp />{/if}

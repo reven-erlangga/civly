@@ -3,6 +3,7 @@
     import { fade, scale } from "svelte/transition";
     import { themeState } from "../../theme/stores/theme.svelte";
     import { runBootstrap } from "../services/bootstrap.service";
+    import { formatAppVersion, getCachedAppVersion } from "$lib/utils/app-version";
 
     let { onComplete } = $props<{ onComplete: () => void }>();
 
@@ -85,7 +86,7 @@
         </div>
 
         <div class="splash__footer">
-            <span>Powered by Civly Engine v0.1.0</span>
+            <span>Powered by Civly Engine {formatAppVersion(getCachedAppVersion())}</span>
         </div>
     </div>
 {/if}

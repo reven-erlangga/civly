@@ -1,6 +1,6 @@
 {
   "name": "asset-management-app",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.1",
   "description": "",
   "type": "module",
   "engines": {
@@ -30,7 +30,9 @@
     "test:all": "vitest run && playwright test && e2e run",
     "tauri": "tauri",
     "analyze": "vite build --mode analyze",
-    "check:bundle": "node scripts/check-bundle-budget.mjs"
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
+    "version:set": "node scripts/set-version.mjs",
+    "version:check": "node scripts/set-version.mjs --check"
   },
   "license": "MIT",
   "dependencies": {

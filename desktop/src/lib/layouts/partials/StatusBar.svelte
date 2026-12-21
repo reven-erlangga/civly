@@ -10,9 +10,14 @@
     }>();
 
     let BannerFeature = $state<any>(null);
+    let appVersion = $state("…");
     onMount(async () => {
-        const b = await import("../../../features/content/banner/read/parts/BannerFooter.svelte");
-        BannerFeature = b.default;
+        const [{ default: Banner }, { loadAppVersion, formatAppVersion }] = await Promise.all([
+            import("../../../features/content/banner/read/parts/BannerFooter.svelte"),
+            import("$lib/utils/app-version"),
+        ]);
+        BannerFeature = Banner;
+        appVersion = formatAppVersion(await loadAppVersion());
     });
 </script>
 
@@ -47,6 +52,6 @@
 
     <!-- Right: version -->
     <div class="flex items-center justify-end min-w-fit">
-        <span>v0.1.0-alpha</span>
+        <span>{appVersion}</span>
     </div>
 </footer>

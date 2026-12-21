@@ -1,0 +1,9 @@
+{
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://reven-erlangga.github.io/civly/beta/latest.json"
+      ]
+    }
+  }
+}

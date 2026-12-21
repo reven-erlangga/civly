@@ -1,6 +1,7 @@
 <script lang="ts">
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { onMount } from "svelte";
+    import { formatAppVersion, loadAppVersion } from "$lib/utils/app-version";
     import { fade } from "svelte/transition";
     import { t, setLanguage } from "$lib/utils/i18n";
     import { Bell, BellRing, Send } from "@lucide/svelte";
@@ -22,7 +23,7 @@
     let pinStatus = $state("");
     let localServerUrl = $state(uiState.serverUrl);
     let serverStatus = $state("");
-    const CLIENT_VERSION = "0.1.0";
+    let CLIENT_VERSION = $state("…");
 
     function saveServerUrl() {
         serverStatus = "";
@@ -83,6 +84,7 @@
 
     onMount(async () => {
         localServerUrl = uiState.serverUrl;
+        CLIENT_VERSION = await loadAppVersion();
         await resolveNotificationBackend();
         await refreshStatuses();
     });
@@ -401,7 +403,7 @@
                     <div class="title-desc">
                         <span class="label">{t('preferences.update')}</span>
                         <span class="desc"
-                            >{t('preferences.clientVersion')}: <strong>v{CLIENT_VERSION}</strong>.
+                            >{t('preferences.clientVersion')}: <strong>{formatAppVersion(CLIENT_VERSION)}</strong>.
                             {t('preferences.checkPatch')}</span
                         >
                     </div>

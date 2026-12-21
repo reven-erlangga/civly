@@ -1,0 +1,133 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Resolve version and channel
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?$') {
+            throw "Tag '${{ github.ref_name }}' is not valid SemVer (expected vMAJOR.MINOR.PATCH[-prerelease])."
+          }
+          $channel = if ($version -match '-') { 'beta' } else { 'stable' }
+          $prerelease = ($channel -eq 'beta').ToString().ToLower()
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CHANNEL=$channel" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PRERELEASE=$prerelease" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          node scripts/set-version.mjs --check $version
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check:bundle
+
+      - name: Build, sign, and publish GitHub Release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: "Civly ${{ github.ref_name }}"
+          releaseBody: "Civly desktop ${{ github.ref_name }} (${{ env.CHANNEL }} channel)."
+          releaseDraft: false
+          prerelease: ${{ env.CHANNEL == 'beta' }}
+          releaseCommitish: ${{ github.sha }}
+          args: ${{ env.CHANNEL == 'beta' && '--bundles nsis --config src-tauri/tauri.beta.conf.json' || '--bundles nsis' }}
+
+      - name: Prepare public updater channel files
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" |
+            Where-Object { $_.Name -notmatch '\.sig$' } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $exe) { throw "NSIS installer not found after Tauri build." }
+          $sig = Get-Item "$($exe.FullName).sig" -ErrorAction Stop
+          node scripts/release-manifest.mjs `
+            --version $env:VERSION `
+            --channel $env:CHANNEL `
+            --exe $exe.FullName `
+            --sig $sig.FullName `
+            --out "dist-updater/$env:CHANNEL" `
+            --base-url "https://reven-erlangga.github.io/civly/$env:CHANNEL"
+
+      - name: Check out existing Pages branch (if any)
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: pages-existing
+
+      - name: Assemble Pages site
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path site | Out-Null
+          if (Test-Path "pages-existing/.git") {
+            robocopy "pages-existing" "site" /E /XD .git /NFL /NDL /NJH /NJS | Out-Null
+            if ($LASTEXITCODE -gt 7) { throw "robocopy failed with exit code $LASTEXITCODE" }
+          } else {
+            @"
+          <!doctype html>
+          <html lang="en">
+            <head><meta charset="utf-8"><title>Civly Updates</title></head>
+            <body><h1>Civly Updates</h1><p>Desktop update manifests are published under /beta/ and /stable/.</p></body>
+          </html>
+          "@ | Set-Content -Path "site/index.html" -Encoding utf8
+          }
+          New-Item -ItemType Directory -Force -Path "site/$env:CHANNEL" | Out-Null
+          Copy-Item "dist-updater/$env:CHANNEL/*" "site/$env:CHANNEL/" -Force
+
+      - name: Publish updater channel to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./site
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: civly-windows-${{ env.VERSION }}
+          path: |
+            desktop/dist-updater/**/*.exe
+            desktop/dist-updater/**/latest.json
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/nsis/*.exe.sig
