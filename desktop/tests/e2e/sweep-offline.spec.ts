@@ -97,7 +97,7 @@ test.describe("sweep offline: navigasi + tab + interaksi", () => {
     test("search, quick-create, tema (soft check)", async ({ page }) => {
         await expect.soft(page.getByPlaceholder("Pencarian Cepat")).toBeVisible({ timeout: 8_000 });
         await page.locator('header [title="Quick Actions"]').first().click({ force: true });
-        await expect.soft(page.locator("text=Create Project")).toBeVisible({ timeout: 5_000 });
+        await expect.soft(page.locator("text=Buat Pengadaan")).toBeVisible({ timeout: 5_000 });
         await page.keyboard.press("Escape").catch(() => {});
         const themeBtn = page.locator('header [title="Ganti Tema"]').first();
         if (await themeBtn.isVisible().catch(() => false)) {
