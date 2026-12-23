@@ -1,0 +1,535 @@
+scalar UUID
+scalar DateTime
+scalar NaiveDate
+scalar JSON
+
+enum BackupStatus { Success Failed Restored }
+enum ProcurementStatus { Draft Active Completed Cancelled }
+enum ProcurementPriority { Low Medium High }
+enum ContactType { Email Phone Fax }
+
+type Activity {
+  id: UUID!
+  entityId: UUID!
+  entityType: String!
+  action: String!
+  description: String!
+  procurementId: UUID
+  createdAt: DateTime
+}
+input ActivityFilterInput {
+  action: String
+  entityType: String
+  createdAfter: DateTime
+  createdBefore: DateTime
+}
+
+type Backup {
+  id: UUID!
+  filename: String!
+  filePath: String!
+  fileSize: Int!
+  status: BackupStatus!
+  meta: JSON!
+  remoteUrl: String
+  createdAt: DateTime
+  restoredAt: DateTime
+}
+
+type Banner {
+  id: UUID!
+  title: String!
+  content: String!
+  isActive: Boolean!
+  meta: JSON!
+  startAt: DateTime
+  endAt: DateTime
+  createdAt: DateTime
+  updatedAt: DateTime
+  deletedAt: DateTime
+}
+input CreateBannerInput {
+  title: String!
+  content: String!
+  isActive: Boolean
+  meta: JSON
+  startAt: DateTime
+  endAt: DateTime
+}
+input UpdateBannerInput {
+  title: String
+  content: String
+  isActive: Boolean
+  meta: JSON
+  startAt: DateTime
+  endAt: DateTime
+}
+
+type Contact {
+  id: UUID!
+  censored: String
+  encrypted: String
+  type: ContactType!
+  createdAt: DateTime
+}
+
+type Company {
+  id: UUID!
+  code: String
+  name: String!
+  fullAddress: String
+  emailContactId: UUID
+  phoneContactId: UUID
+  faxContactId: UUID
+  website: String
+  industry: String
+  city: String
+  province: String
+  country: String
+  postalCode: String
+  legalEntity: String
+  foundedYear: Int
+  employeesCount: Int
+  status: String
+  description: String
+  logo: String
+  taxId: String
+  createdAt: DateTime
+  updatedAt: DateTime
+  email: Contact
+  phone: Contact
+  fax: Contact
+}
+input CreateCompanyInput {
+  code: String
+  name: String!
+  fullAddress: String
+  email: String
+  phone: String
+  fax: String
+  website: String
+  industry: String
+  city: String
+  province: String
+  country: String
+  postalCode: String
+  legalEntity: String
+  foundedYear: Int
+  employeesCount: Int
+  status: String
+  description: String
+  logo: String
+  taxId: String
+}
+input UpdateCompanyInput {
+  code: String
+  name: String
+  fullAddress: String
+  email: String
+  phone: String
+  fax: String
+  website: String
+  industry: String
+  city: String
+  province: String
+  country: String
+  postalCode: String
+  legalEntity: String
+  foundedYear: Int
+  employeesCount: Int
+  status: String
+  description: String
+  logo: String
+  taxId: String
+}
+
+type Document {
+  id: UUID!
+  fileId: String
+  fileName: String!
+  filePath: String!
+  fileUrl: String!
+  fileSize: Int!
+  fileType: String!
+  extractedText: String
+  createdAt: DateTime
+}
+input CreateDocumentInput {
+  fileId: String
+  fileName: String!
+  filePath: String!
+  fileUrl: String!
+  fileSize: Int!
+  fileType: String
+}
+
+type Event {
+  id: UUID!
+  title: String!
+  description: String
+  eventDate: DateTime!
+  projectId: UUID
+  createdAt: DateTime
+}
+input CreateEventInput {
+  id: UUID
+  title: String!
+  description: String
+  eventDate: DateTime!
+  projectId: UUID
+}
+input UpdateEventInput {
+  title: String
+  description: String
+  eventDate: DateTime
+  projectId: UUID
+}
+
+type SystemMetrics { memoryMb: Float! }
+
+type ClientType { id: UUID! name: String! description: String createdAt: DateTime }
+input CreateClientTypeInput { name: String! description: String }
+type Client { id: UUID! name: String! clientTypeId: UUID createdAt: DateTime }
+input CreateClientInput { name: String! clientTypeId: UUID }
+type ProcurementType { id: UUID! name: String! codePrefix: String! description: String createdAt: DateTime }
+input CreateProcurementTypeInput { name: String! codePrefix: String! description: String }
+type ProcurementForm { id: UUID! name: String! procurementTypeId: UUID schema: JSON! createdAt: DateTime }
+input CreateProcurementFormInput { name: String! procurementTypeId: UUID! schema: JSON! }
+
+type Officer {
+  id: UUID!
+  name: String!
+  title: String
+  division: String
+  nipIdentifierId: UUID
+  createdAt: DateTime
+  email: Contact
+  phone: Contact
+}
+input CreateOfficerInput {
+  name: String!
+  title: String
+  division: String
+  email: String
+  phone: String
+  nip: String
+}
+
+type Material { name: String! quantity: Int! unit: String! price: Float! }
+input MaterialInput { name: String! quantity: Int! unit: String! price: Float! }
+type Milestone {
+  name: String!
+  description: String
+  targetDate: NaiveDate!
+  actualDate: NaiveDate
+  progress: Int!
+  status: String!
+}
+input MilestoneInput {
+  name: String!
+  description: String
+  targetDate: NaiveDate!
+  actualDate: NaiveDate
+  progress: Int!
+  status: String!
+}
+
+type Procurement {
+  id: UUID!
+  code: String!
+  serviceProvider: String
+  name: String!
+  description: String
+  budget: Float!
+  deadline: NaiveDate
+  status: ProcurementStatus!
+  priority: ProcurementPriority!
+  startDate: NaiveDate
+  category: String
+  currency: String
+  location: String
+  progress: Int
+  officerId: UUID
+  createdAt: DateTime
+  updatedAt: DateTime
+  clientId: UUID
+  procurementTypeId: UUID
+  procurementFormId: UUID
+  notes: String
+  deletedAt: DateTime
+  materials: [Material!]!
+  upcomingEventIds: [UUID!]!
+  administrationDocumentIds: [UUID!]!
+  milestones: [Milestone!]!
+  settings: JSON!
+  officer: Officer
+  client: Client
+}
+input CreateProcurementInput {
+  serviceProvider: String
+  name: String!
+  description: String
+  budget: Float!
+  deadline: NaiveDate
+  startDate: NaiveDate
+  priority: ProcurementPriority
+  status: ProcurementStatus
+  category: String
+  currency: String
+  location: String
+  progress: Int
+  materials: [MaterialInput]
+  upcomingEventIds: [UUID]
+  administrationDocumentIds: [UUID]
+  milestones: [MilestoneInput]
+  officerId: UUID
+  officerName: String
+  officerTitle: String
+  officerPhone: String
+  officerEmail: String
+  clientId: UUID
+  procurementTypeId: UUID
+  procurementFormId: UUID
+  settings: JSON
+  notes: String
+}
+input UpdateProcurementInput {
+  serviceProvider: String
+  name: String
+  description: String
+  budget: Float
+  deadline: NaiveDate
+  startDate: NaiveDate
+  status: ProcurementStatus
+  category: String
+  currency: String
+  location: String
+  progress: Int
+  materials: [MaterialInput]
+  upcomingEventIds: [UUID]
+  administrationDocumentIds: [UUID]
+  milestones: [MilestoneInput]
+  priority: ProcurementPriority
+  officerId: UUID
+  officerName: String
+  officerTitle: String
+  officerPhone: String
+  officerEmail: String
+  procurementTypeId: UUID
+  procurementFormId: UUID
+  settings: JSON
+  notes: String
+}
+
+type ProcurementDocument {
+  id: UUID!
+  procurementId: UUID!
+  identity: String
+  url: String!
+  createdAt: DateTime
+  meta: JSON!
+  documentName: String
+  fileSize: Int
+  mimeType: String
+}
+input CreateProcurementDocumentInput { identity: String url: String! meta: JSON! }
+
+type ProcurementMilestone {
+  id: UUID!
+  procurementId: UUID!
+  name: String!
+  description: String
+  targetDate: NaiveDate
+  actualDate: NaiveDate
+  progress: Int
+  status: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+input CreateProcurementMilestoneInput {
+  name: String!
+  description: String
+  targetDate: NaiveDate
+  actualDate: NaiveDate
+  progress: Int
+  status: String
+}
+input UpdateProcurementMilestoneInput {
+  name: String
+  description: String
+  targetDate: NaiveDate
+  actualDate: NaiveDate
+  progress: Int
+  status: String
+}
+
+type ProcurementAsset {
+  id: UUID!
+  procurementId: UUID!
+  assetName: String!
+  specification: String
+  quantity: Int
+  unit: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+input CreateProcurementAssetInput {
+  assetName: String!
+  specification: String
+  quantity: Int
+  unit: String
+}
+input UpdateProcurementAssetInput {
+  assetName: String
+  specification: String
+  quantity: Int
+  unit: String
+}
+
+type SearchResult {
+  id: String!
+  title: String!
+  subtitle: String
+  category: String!
+  icon: String!
+  path: String!
+}
+input SmartSearchInput { query: String! limitPerCategory: Int }
+
+type StickyNote {
+  id: UUID!
+  pcFingerprint: String!
+  title: String!
+  content: String!
+  color: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+input CreateStickyNoteInput { id: UUID title: String! content: String! color: String }
+input UpdateStickyNoteInput { id: UUID! title: String content: String color: String }
+
+type TrashItem {
+  id: String!
+  type: String!
+  originalId: UUID!
+  name: String!
+  deletedAt: DateTime!
+}
+
+type Release {
+  id: UUID!
+  version: String!
+  notes: String
+  platform: String!
+  url: String!
+  signature: String!
+  isActive: Boolean!
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+input CreateReleaseInput {
+  version: String!
+  notes: String
+  platform: String!
+  url: String!
+  signature: String!
+  isActive: Boolean
+}
+
+type Asset {
+  id: UUID!
+  name: String!
+  filePath: String!
+  fileSize: Int!
+  mimeType: String!
+  url: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+type ImageKitAuth { token: String! expire: Int! signature: String! publicKey: String! }
+input UploadFileInput { fileBase64: String! fileName: String! mimeType: String! }
+
+type Query {
+  activities(entityId: UUID!, entityType: String!): [Activity!]!
+  activitiesByProcurement(procurementId: UUID!): [Activity!]!
+  allActivities(limit: Int = 50, offset: Int = 0): [Activity!]!
+  allActivitiesFiltered(filter: ActivityFilterInput!, limit: Int = 50, offset: Int = 0): [Activity!]!
+  backups: [Backup!]!
+  banners(isActive: Boolean, search: String): [Banner!]!
+  banner(id: UUID!): Banner!
+  activeBanners: [Banner!]!
+  companies: [Company!]!
+  company(id: UUID!): Company!
+  companiesSearch(query: String!): [Company!]!
+  documentsByIds(ids: [UUID!]!): [Document!]!
+  events(month: Int, year: Int): [Event!]!
+  eventsByIds(ids: [UUID!]!): [Event!]!
+  logs: [String!]!
+  metrics: SystemMetrics!
+  clientTypes: [ClientType!]!
+  clients: [Client!]!
+  procurementTypes: [ProcurementType!]!
+  procurementForms: [ProcurementForm!]!
+  procurements: [Procurement!]!
+  procurementDetail(id: UUID!): Procurement!
+  officers: [Officer!]!
+  officerDetail(id: UUID!): Officer!
+  procurementDocuments(procurementId: UUID!): [ProcurementDocument!]!
+  procurementMilestones(procurementId: UUID!): [ProcurementMilestone!]!
+  procurementAssets(procurementId: UUID!): [ProcurementAsset!]!
+  procurementActivities(procurementId: UUID!): [Activity!]!
+  smartSearch(input: SmartSearchInput!): [SearchResult!]!
+  listAllStickyNotes: [StickyNote!]!
+  listStickyNotes(limit: Int!): [StickyNote!]!
+  trashItems: [TrashItem!]!
+  releases: [Release!]!
+  uploadAuth: ImageKitAuth!
+}
+
+type Mutation {
+  triggerBackup: Backup!
+  restoreBackup(id: UUID!): Boolean!
+  deleteBackup(id: UUID!): Boolean!
+  createBanner(input: CreateBannerInput!): Banner!
+  updateBanner(id: UUID!, input: UpdateBannerInput!): Banner!
+  deleteBanner(id: UUID!): Boolean!
+  toggleBannerActive(id: UUID!, isActive: Boolean!): Banner!
+  markBannerViewed(bannerId: UUID!): Boolean!
+  createCompany(companyData: CreateCompanyInput!): Company!
+  updateCompany(id: UUID!, companyData: UpdateCompanyInput!): Company!
+  deleteCompany(id: UUID!): Boolean!
+  createDocument(input: CreateDocumentInput!): Document!
+  createEvent(input: CreateEventInput!): Event!
+  updateEvent(id: UUID!, input: UpdateEventInput!): Event!
+  deleteEvent(id: UUID!): Boolean!
+  createClientType(input: CreateClientTypeInput!): ClientType!
+  createClient(input: CreateClientInput!): Client!
+  createProcurementType(input: CreateProcurementTypeInput!): ProcurementType!
+  createProcurementForm(input: CreateProcurementFormInput!): ProcurementForm!
+  createOfficer(input: CreateOfficerInput!): Officer!
+  createProcurement(input: CreateProcurementInput!): Procurement!
+  updateProcurement(id: UUID!, input: UpdateProcurementInput!): Procurement!
+  deleteProcurement(id: UUID!): Procurement!
+  addProcurementDocument(procurementId: UUID!, input: CreateProcurementDocumentInput!): ProcurementDocument!
+  deleteProcurementDocument(id: UUID!): Boolean!
+  addProcurementMilestone(procurementId: UUID!, input: CreateProcurementMilestoneInput!): ProcurementMilestone!
+  updateProcurementMilestone(id: UUID!, input: UpdateProcurementMilestoneInput!): ProcurementMilestone!
+  deleteProcurementMilestone(id: UUID!): Boolean!
+  addProcurementAsset(procurementId: UUID!, input: CreateProcurementAssetInput!): ProcurementAsset!
+  updateProcurementAsset(id: UUID!, input: UpdateProcurementAssetInput!): ProcurementAsset!
+  deleteProcurementAsset(id: UUID!): Boolean!
+  createStickyNote(input: CreateStickyNoteInput!): StickyNote!
+  updateStickyNote(input: UpdateStickyNoteInput!): StickyNote!
+  deleteStickyNote(id: UUID!): Boolean!
+  deleteAllStickyNotes: Boolean!
+  restoreFromTrash(id: String!): TrashItem!
+  permanentlyDelete(id: String!): Boolean!
+  createRelease(input: CreateReleaseInput!): Release!
+  deleteRelease(id: UUID!): Boolean!
+  compressPdf(pdfBase64: String!): String!
+  uploadFile(input: UploadFileInput!): Asset!
+}
+
+type Subscription {
+  bannersStream(isActive: Boolean): [Banner!]!
+}
