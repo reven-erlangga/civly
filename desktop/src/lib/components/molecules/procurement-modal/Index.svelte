@@ -4,6 +4,7 @@
     import type { Procurement } from "../../../../features/management/procurement/shared/types/procurement.type";
     import type { Company } from "../../../../features/management/company/shared/types/company.type";
     import { fetchCompanies } from "../../../../features/management/company/shared/services/company-repository.service";
+    import { companiesState } from "$lib/stores/companies/companies.svelte";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { resolveServerUrl } from "@shared/utils/server-url.util";
     import { FormStatus } from "@shared/type/response.type";
@@ -36,11 +37,22 @@
 
     $effect(() => {
         if (show) {
+            companiesState.load(true).then(() => {
+                if (companiesState.companies.length > 0 && companies.length === 0) {
+                    companies = companiesState.companies as any;
+                }
+            });
             const serverUrl = resolveServerUrl();
             fetchCompanies(serverUrl).then((list) => {
-                companies = list || [];
+                if (list && list.length > 0) {
+                    companies = list;
+                } else if (companiesState.companies.length > 0) {
+                    companies = companiesState.companies as any;
+                } else {
+                    companies = list || [];
+                }
             }).catch(() => {
-                companies = [];
+                companies = (companiesState.companies as any) || [];
             });
         }
     });
@@ -145,9 +157,12 @@
                             <Select
                                 id="proj-company"
                                 label="Perusahaan Pelaksana"
-                                value={$data.clientId || ""}
+                                value={$data.companyId || $data.clientId || ""}
                                 disabled={$isLoading}
-                                onchange={(val) => formStore.updateField("clientId", val)}
+                                onchange={(val) => {
+                                    formStore.updateField("companyId", val);
+                                    formStore.updateField("clientId", val);
+                                }}
                                 options={companyOptions}
                             />
                         </div>

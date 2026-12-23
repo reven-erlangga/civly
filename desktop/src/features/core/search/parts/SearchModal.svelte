@@ -59,6 +59,7 @@
     let inputComponent = $state<any>(null);
 
     $effect(() => {
+        const val = inputValue;
         if (debounceTimer) clearTimeout(debounceTimer);
         // Read synchronously so the effect tracks `inputValue`; reading it only
         // inside the timeout made the effect run once on mount, so later

@@ -39,8 +39,8 @@ class CompaniesState {
      * The constructor and the splash bootstrap both call this; sharing the
      * in-flight promise avoids two `list_companies` queries at startup.
      */
-    async load() {
-        if (this.loaded) return;
+    async load(force = false) {
+        if (this.loaded && !force) return;
         if (this.loadPromise) return this.loadPromise;
 
         this.loadPromise = this.loadFromSqlite().finally(() => {
@@ -52,17 +52,20 @@ class CompaniesState {
     private async loadFromSqlite() {
         try {
             const items = await invoke<CompanyFull[]>("list_companies");
-            this.companies = (items || []).map((cf) => ({
-                id: cf.company.id,
-                name: cf.company.name,
-                description: cf.company.description || undefined,
-                pic: cf.company.pic || undefined,
-                status: cf.company.status || undefined,
-                logo: cf.company.logo || undefined,
-                is_store: cf.company.is_store,
-                created_at: cf.company.created_at || undefined,
-                updated_at: cf.company.updated_at || undefined,
-            }));
+            this.companies = (items || []).map((cf: any) => {
+                const c = cf?.company || cf || {};
+                return {
+                    id: c.id,
+                    name: c.name,
+                    description: c.description || undefined,
+                    pic: c.pic || undefined,
+                    status: c.status || undefined,
+                    logo: c.logo || undefined,
+                    is_store: c.is_store,
+                    created_at: c.created_at || undefined,
+                    updated_at: c.updated_at || undefined,
+                };
+            });
             this.loaded = true;
         } catch (e) {
             console.warn("Failed to load companies from SQLite:", e);
@@ -71,7 +74,10 @@ class CompaniesState {
 
     getCompanyName(id: string | null | undefined, fallback?: string) {
         if (!id) return fallback ?? "Unknown";
-        return this.companies.find((c) => c.id === id)?.name ?? fallback ?? "Unknown";
+        const found = this.companies.find((c) => c.id === id);
+        if (found) return found.name;
+        this.load(true).catch(() => {});
+        return fallback ?? "Unknown";
     }
 
     addCompany(input: Omit<Company, "id">) {

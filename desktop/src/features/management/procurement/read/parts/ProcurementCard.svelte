@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Card } from "$lib/components/atoms";
     import { badges, colors, text } from "$lib/guidelines";
+    import { companiesState } from "$lib/stores/companies.svelte";
     import type { Procurement } from "../../shared/types/procurement.type";
 
     let {
@@ -65,7 +66,7 @@
                     </p>
                 </div>
                 <div class="flex items-center justify-between {text.label}">
-                    <span class="truncate">{project.company?.name || "-"}</span>
+                    <span class="truncate">{project.company?.name || project.client?.name || companiesState.getCompanyName(project.companyId || project.clientId, "-")}</span>
                     <span class="shrink-0">{project.deadline || "-"}</span>
                 </div>
                 <div class="flex items-center gap-2 justify-between pt-2 border-t border-(--glass-border)">

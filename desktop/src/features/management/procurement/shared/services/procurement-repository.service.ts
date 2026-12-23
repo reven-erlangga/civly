@@ -123,7 +123,8 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
       location: input.location || null,
       progress: Number(input.progress ?? 0) || 0,
       serviceProvider: input.serviceProvider || null,
-      clientId: input.clientId || null,
+      clientId: input.clientId || input.companyId || null,
+      companyId: input.companyId || input.clientId || null,
       officerName: input.officerName || null,
       officerTitle: input.officerTitle || null,
       officerPhone: input.officerPhone || null,
@@ -162,6 +163,9 @@ export async function updateProcurementLocal(id: string, input: UpdateProcuremen
     if (input.officerEmail !== undefined) payload.officerEmail = input.officerEmail;
     if (input.notes !== undefined) payload.notes = input.notes;
     if (input.clientId !== undefined) payload.clientId = input.clientId;
+    if (input.companyId !== undefined) payload.companyId = input.companyId;
+    if (input.companyId !== undefined && input.clientId === undefined) payload.clientId = input.companyId;
+    if (input.clientId !== undefined && input.companyId === undefined) payload.companyId = input.clientId;
     await invoke("update_procurement", { id, payload });
   } catch (e) {
     console.warn("updateProcurementLocal failed:", e);

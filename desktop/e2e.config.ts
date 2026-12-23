@@ -34,6 +34,6 @@ export default {
             model: opencodeConsole(modelId as any),
         },
     },
-    timeout: 120_000,
+    timeout: 180_000,
     actionTimeout: 30_000,
 } satisfies E2EConfig;

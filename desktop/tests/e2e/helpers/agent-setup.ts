@@ -54,12 +54,20 @@ export async function setupAgentTest(browser: { addInitScript: (fn: any, arg?: a
                         return read("e2e_companies", []);
                     case "create_procurement": {
                         const p = args.payload ?? {};
+                        const companyId = p.companyId || p.clientId || null;
+                        const companies = read("e2e_companies", [] as any[]);
+                        const matchingCompany = companies.find((c: any) => (c.company?.id === companyId || c.id === companyId));
+                        const compObj = matchingCompany ? (matchingCompany.company || matchingCompany) : null;
                         const entry = {
                             id: crypto.randomUUID(),
                             name: p.name ?? "",
                             status: p.status ?? "Draft",
                             budget: p.budget ?? 0,
                             ...p,
+                            companyId: companyId,
+                            clientId: companyId,
+                            company: compObj ? { id: compObj.id, name: compObj.name } : null,
+                            client: compObj ? { id: compObj.id, name: compObj.name } : null,
                         };
                         const db = read("e2e_procurements", [] as unknown[]);
                         (db as unknown[]).push(entry);
@@ -68,6 +76,21 @@ export async function setupAgentTest(browser: { addInitScript: (fn: any, arg?: a
                     }
                     case "list_procurements":
                         return read("e2e_procurements", []);
+                    case "get_procurement": {
+                        const db = read("e2e_procurements", [] as any[]);
+                        return db.find((item: any) => item.id === args.id) ?? null;
+                    }
+                    case "save_procurement_sync": {
+                        const proc = args.procurement;
+                        if (proc?.id) {
+                            const db = read("e2e_procurements", [] as any[]);
+                            const idx = db.findIndex((item: any) => item.id === proc.id);
+                            if (idx !== -1) db[idx] = proc;
+                            else db.push(proc);
+                            write("e2e_procurements", db);
+                        }
+                        return null;
+                    }
                     case "set_preference": {
                         localStorage.setItem(`pref_${args.key}`, String(args.value));
                         return null;
@@ -115,6 +138,43 @@ export async function setupAgentTest(browser: { addInitScript: (fn: any, arg?: a
                     }
                     case "delete_all_sticky_notes": {
                         write("e2e_sticky_notes", []);
+                        return null;
+                    }
+                    case "list_events": {
+                        return read("e2e_events", []);
+                    }
+                    case "save_event": {
+                        const p = args.payload ?? {};
+                        const ev = {
+                            id: p.id || crypto.randomUUID(),
+                            title: p.title || "",
+                            description: p.description || "",
+                            event_date: p.eventDate || p.event_date || new Date().toISOString(),
+                            project_id: p.projectId || p.project_id || null,
+                            created_at: new Date().toISOString(),
+                            is_store: 0,
+                        };
+                        const list = read("e2e_events", [] as any[]);
+                        const idx = list.findIndex((item: any) => item.id === ev.id);
+                        if (idx !== -1) list[idx] = ev;
+                        else list.push(ev);
+                        write("e2e_events", list);
+                        return ev;
+                    }
+                    case "save_event_sync": {
+                        const ev = args.event;
+                        if (ev?.id) {
+                            const list = read("e2e_events", [] as any[]);
+                            const idx = list.findIndex((item: any) => item.id === ev.id);
+                            if (idx !== -1) list[idx] = ev;
+                            else list.push(ev);
+                            write("e2e_events", list);
+                        }
+                        return null;
+                    }
+                    case "delete_event": {
+                        const list = read("e2e_events", [] as any[]).filter((item: any) => item.id !== args.id);
+                        write("e2e_events", list);
                         return null;
                     }
                     default:

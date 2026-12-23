@@ -27,6 +27,7 @@ import { ArrowLeft } from "@lucide/svelte";
     import { FileUploader } from "$lib/components/organisms";
     import { TimelineFeed } from "$lib/components/organisms";
     import { projectsState } from "$lib/stores/projects/projects.svelte";
+    import { companiesState } from "$lib/stores/companies/companies.svelte";
     import { scheduleTaskReminderCheck } from "../../../../notifications/shared/utils/reminder-scheduler";
     import { contextMenuState } from "../../../../core/context-menu/stores/context-menu.stores.svelte";
     import { askConfirm } from "$lib/stores/confirm/confirm.svelte";
@@ -978,7 +979,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                     >
                     <span
                         class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-main)"
-                        >{project.client?.name || "-"}</span
+                        >{project.company?.name || project.client?.name || companiesState.getCompanyName(project.companyId || project.clientId, "-")}</span
                     >
                 </div>
             </div>
