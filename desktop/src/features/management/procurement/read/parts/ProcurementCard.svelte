@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Card } from "$lib/components/atoms";
     import { badges, colors, text } from "$lib/guidelines";
-    import { companiesState } from "$lib/stores/companies.svelte";
+    import { companiesState } from "$lib/stores/companies/companies.svelte";
     import type { Procurement } from "../../shared/types/procurement.type";
 
     let {
