@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/utils/i18n";
     import { BellRing, Monitor, RotateCcw } from "@lucide/svelte";
     import { notificationPreferencesState } from "../shared/stores/notification-preferences.store.svelte.js";
     import { hasLead } from "../shared/utils/notification-format.util";
@@ -37,7 +38,7 @@
                         <span class="text-[calc(13px*var(--text-scale))] font-extrabold text-(--text-main)">{rule.label}</span>
                         <span class="text-[calc(11px*var(--text-scale))] text-(--text-dim)">{rule.description}</span>
                     </div>
-                    <label class="switch" title="Enable this notification type">
+                    <label class="switch" title={t('notifications.enableTypeTitle')}>
                         <input
                             type="checkbox"
                             checked={rule.enabled}
@@ -53,7 +54,7 @@
                             <Monitor size="14" class="text-(--text-dim)" />
                             <span class="text-[calc(11.5px*var(--text-scale))] font-bold text-(--text-main)">Desktop (macOS / Windows)</span>
                         </div>
-                        <label class="switch switch-sm" title="Deliver this type as a desktop notification">
+                        <label class="switch switch-sm" title={t('notifications.deliverTypeTitle')}>
                             <input
                                 type="checkbox"
                                 checked={rule.desktopEnabled}

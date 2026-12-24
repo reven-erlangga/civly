@@ -30,7 +30,7 @@ import { Download, Copy } from "@lucide/svelte";
                     variant="ghost"
                     size="sm"
                     onclick={() => documentActionStore.downloadFile(file)}
-                    title="Unduh Dokumen"
+                    title={t('docViewer.downloadDocument')}
                 >
                     <DynamicIcon name="m-download" size={14} />
                 </Button>
@@ -38,7 +38,7 @@ import { Download, Copy } from "@lucide/svelte";
                     variant="ghost"
                     size="sm"
                     onclick={() => documentActionStore.printDocument(file)}
-                    title="Cetak Dokumen"
+                    title={t('docViewer.printDocument')}
                 >
                     <DynamicIcon name="m-print" size={14} />
                 </Button>
@@ -46,7 +46,7 @@ import { Download, Copy } from "@lucide/svelte";
                     variant="ghost"
                     size="sm"
                     onclick={() => shareDocumentWithFeedback(file)}
-                    title="Bagikan Dokumen"
+                    title={t('docViewer.shareDocument')}
                 >
                     <DynamicIcon name="m-share" size={14} />
                 </Button>
@@ -56,7 +56,7 @@ import { Download, Copy } from "@lucide/svelte";
                 <div class="w-[1px] h-[18px] bg-(--glass-border) mx-1"></div>
                 <Button variant="primary" size="sm" onclick={onBack}>
                     <DynamicIcon name="m-arrow-left" size={14} />
-                    <span>Kembali</span>
+                    <span>{t('common.back')}</span>
                 </Button>
             {/if}
         {/snippet}
@@ -66,7 +66,7 @@ import { Download, Copy } from "@lucide/svelte";
         {#if file.url || file.content}
             <img src={file.url || file.content} alt={file.name} class="max-w-full max-h-[70vh] rounded-[12px] object-contain shadow-sm" />
         {:else}
-            <img src="https://images.unsplash.com/photo-1586075010923-2dd4570fb338?q=80&w=1200&auto=format&fit=crop" alt="Dokumen Preview" class="max-w-full max-h-[70vh] rounded-[12px]" />
+            <img src="https://images.unsplash.com/photo-1586075010923-2dd4570fb338?q=80&w=1200&auto=format&fit=crop" alt={t('docViewer.documentPreviewAlt')} class="max-w-full max-h-[70vh] rounded-[12px]" />
         {/if}
         {#if file.ocrText}
             <div class="w-full max-w-[800px] mt-4 glass-card p-4 rounded-[16px]" in:slide>

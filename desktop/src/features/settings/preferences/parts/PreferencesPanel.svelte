@@ -24,24 +24,28 @@
     let localServerUrl = $state(uiState.serverUrl);
     let localBackendApiKey = $state(uiState.backendApiKey);
     let serverStatus = $state("");
+    let serverStatusKind = $state<"success" | "error">("error");
     let CLIENT_VERSION = $state("…");
 
     function saveServerUrl() {
         serverStatus = "";
         const trimmed = localServerUrl.trim();
         if (!trimmed) {
-            serverStatus = "URL Server tidak boleh kosong.";
+            serverStatusKind = "error";
+            serverStatus = t('preferences.serverEmpty');
             return;
         }
         try {
             new URL(trimmed);
             uiState.saveServerConfig(trimmed);
             uiState.saveBackendApiKey(localBackendApiKey.trim());
-            serverStatus = "URL Server berhasil disimpan.";
+            serverStatusKind = "success";
+            serverStatus = t('preferences.serverSaved');
             setTimeout(() => (serverStatus = ""), 2500);
         } catch {
+            serverStatusKind = "error";
             serverStatus =
-                "Format URL tidak valid. Contoh: https://api.civly.id";
+                t('preferences.serverInvalid');
         }
     }
 
@@ -96,7 +100,7 @@
         statusText = "";
 
         if (!uiState.notificationsEnabled) {
-            statusText = "Aktifkan preferensi notifikasi dulu.";
+            statusText = t('preferences.enableNotificationsFirst');
             return false;
         }
 
@@ -255,15 +259,13 @@
                     <input
                         type="password"
                         class="settings-input"
-                        placeholder="Backend API Key (opsional, dari admin instansi)"
+                        placeholder={t('preferences.backendApiKeyPlaceholder')}
                         bind:value={localBackendApiKey}
                     />
                 </div>
                 {#if serverStatus}
                     <div
-                        class="status-msg {serverStatus.includes('berhasil')
-                            ? 'success'
-                            : 'error'}"
+                        class="status-msg {serverStatusKind}"
                     >
                         {serverStatus}
                     </div>
@@ -599,7 +601,7 @@
                 <div class="card-header mb-12">
                     <div class="title-desc">
                         <span class="label"><BellRing size="15" /> Notification Rules</span>
-                        <span class="desc">Choose which notification types are delivered as desktop (macOS / Windows) alerts.</span>
+                        <span class="desc">{t('preferences.notificationsDesc')}</span>
                     </div>
                 </div>
                 <RulesPanel />

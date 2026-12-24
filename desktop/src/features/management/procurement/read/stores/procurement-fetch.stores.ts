@@ -1,4 +1,5 @@
 import { derived, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   Procurement,
@@ -113,10 +114,10 @@ function createProcurementFetchStoreInternal() {
         ...s,
         meta: {
           loading: false,
-          message: err.message || "Gagal memuat data.",
+          message: err.message || t('procurement.loadDataFailed'),
           status: FormStatus.error,
         },
-        error: err.message || "Gagal memuat data.",
+        error: err.message || t('procurement.loadDataFailed'),
       }));
     }
   }
@@ -179,10 +180,10 @@ function createProcurementFetchStoreInternal() {
         ...s,
         meta: {
           loading: false,
-          message: err.message || "Gagal memuat detail.",
+          message: err.message || t('procurement.loadDetailFailed'),
           status: FormStatus.error,
         },
-        error: err.message || "Gagal memuat detail.",
+        error: err.message || t('procurement.loadDetailFailed'),
       }));
       return null;
     }

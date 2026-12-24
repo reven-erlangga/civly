@@ -91,9 +91,7 @@
                     size="md"
                     onclick={() => store.openModal()}
                     class="h-10 px-4 rounded-xl font-bold text-[calc(12px*var(--text-scale))] shrink-0 shadow-(--shadow-accent-sm) hover:opacity-90 hover:-translate-y-[1px] transition-all"
-                >
-                    Tambah Perusahaan
-                </Button>
+                >{t('company.addCompany')}</Button>
             </div>
         </div>
 
@@ -122,9 +120,7 @@
                         {$searchQuery ? t('company.noSearchResults') : t('company.noData')}
                     </p>
                     {#if !$searchQuery}
-                        <Button variant="primary" size="sm" onclick={() => store.openModal()} class="mt-2 rounded-xl">
-                            Tambah Perusahaan Pertama
-                        </Button>
+                        <Button variant="primary" size="sm" onclick={() => store.openModal()} class="mt-2 rounded-xl">{t('company.addFirstCompany')}</Button>
                     {/if}
                 </div>
             {:else}

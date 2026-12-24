@@ -1,7 +1,7 @@
 <script lang="ts">
     import { scale } from "svelte/transition";
     import { DynamicIcon } from "$lib/components/atoms";
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import type { StickyNote } from "../shared/types/sticky-note.type";
     import {
         showColorPicker,
@@ -43,12 +43,12 @@
             oninput={(e) => handleTitleInput(note.id, e.currentTarget.value)}
             onblur={() => handleBlur(note)}
             class="bg-transparent font-extrabold text-[calc(15px*var(--text-scale))] outline-none w-full {isDark ? 'text-white' : 'text-[#1c1c1e]'} note-font"
-            placeholder="Judul Note..."
+            placeholder={t('stickyNote.titlePlaceholder')}
         />
         <!-- Color picker trigger -->
         <button
             type="button"
-            title="Ganti Warna"
+            title={t('sticky.changeColor')}
             onclick={() => toggleColorPicker(note.id)}
             class="p-1.5 rounded-lg shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-110 {isDark ? 'bg-white/10 hover:bg-white/25 text-amber-300' : 'bg-black/5 hover:bg-black/15 text-indigo-600'}"
         >
@@ -57,7 +57,7 @@
         <!-- Delete button -->
         <button
             type="button"
-            title="Hapus Note"
+            title={t('sticky.deleteNote')}
             onclick={() => removeNote(note.id)}
             disabled={$removingIds.includes(note.id)}
             class="p-1.5 rounded-lg shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-110 disabled:opacity-40 {isDark ? 'bg-white/10 hover:bg-red-500/30 text-rose-400' : 'bg-black/5 hover:bg-red-500/20 text-rose-600'}"
@@ -78,12 +78,12 @@
         onblur={() => handleBlur(note)}
         class="w-full flex-1 bg-transparent resize-none outline-none text-[calc(14px*var(--text-scale))] font-normal leading-relaxed mt-1.5 scrollbar-none note-font {isDark ? 'text-white/90' : 'text-[#2c2c2e]'}"
         rows="5"
-        placeholder="Tuliskan catatan langsung di sini..."
+        placeholder={t('sticky.writeHere')}
     ></textarea>
 
     <!-- Footer -->
     <div class="flex items-center justify-between text-[calc(9.5px*var(--text-scale))] font-bold shrink-0 pt-1 {isDark ? 'text-white/50' : 'text-black/50'}">
-        <span>{note.createdAt ? new Date(note.createdAt).toLocaleDateString("id-ID") : "Baru"}</span>
+        <span>{note.createdAt ? new Date(note.createdAt).toLocaleDateString(getLocaleTag()) : t('common.new')}</span>
         <span class="uppercase tracking-widest text-[calc(8.5px*var(--text-scale))]">{t('stickyNote.sticky')}</span>
     </div>
 </div>

@@ -1,4 +1,5 @@
 import { derived, get, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { Backup } from "../../shared/types/backup.type";
 import { deleteBackupNow } from "../services/delete-backup.service";
 import { createBackupStore } from "../../read/stores/backup.stores";
@@ -47,11 +48,11 @@ export async function confirmDelete(): Promise<boolean> {
             state.set({ ...initialState });
             await createBackupStore().loadBackups();
         } else {
-            state.update((s) => ({ ...s, busy: false, error: "Gagal menghapus backup." }));
+            state.update((s) => ({ ...s, busy: false, error: t('backup.deleteFailed') }));
         }
         return ok;
     } catch (e: any) {
-        state.update((s) => ({ ...s, busy: false, error: e?.message || "Gagal menghapus backup." }));
+        state.update((s) => ({ ...s, busy: false, error: e?.message || t('backup.deleteFailed') }));
         return false;
     }
 }

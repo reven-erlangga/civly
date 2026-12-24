@@ -31,7 +31,7 @@
                     variant="ghost"
                     size="sm"
                     onclick={() => documentActionStore.downloadFile(file)}
-                    title="Unduh Dokumen"
+                    title={t('docViewer.downloadDocument')}
                 >
                     <DynamicIcon name="m-download" size={14} />
                 </Button>
@@ -39,7 +39,7 @@
                     variant="ghost"
                     size="sm"
                     onclick={() => documentActionStore.printDocument(file)}
-                    title="Cetak Dokumen"
+                    title={t('docViewer.printDocument')}
                 >
                     <DynamicIcon name="m-print" size={14} />
                 </Button>
@@ -47,7 +47,7 @@
                     variant="ghost"
                     size="sm"
                     onclick={() => shareDocumentWithFeedback(file)}
-                    title="Bagikan Dokumen"
+                    title={t('docViewer.shareDocument')}
                 >
                     <DynamicIcon name="m-share" size={14} />
                 </Button>
@@ -57,7 +57,7 @@
                 <div class="w-[1px] h-[18px] bg-(--glass-border) mx-1"></div>
                 <Button variant="primary" size="sm" onclick={onBack}>
                     <DynamicIcon name="m-arrow-left" size={14} />
-                    <span>Kembali</span>
+                    <span>{t('common.back')}</span>
                 </Button>
             {/if}
         {/snippet}

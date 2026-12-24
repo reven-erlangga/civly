@@ -3,6 +3,7 @@
     import { activityState } from "../stores/activity-indicator.stores.svelte";
     import { AlertCircle, RotateCw } from "@lucide/svelte";
     import { Skeleton } from "$lib/components/atoms";
+    import { t } from "$lib/utils/i18n";
 
     const count = $derived(activityState.pending);
 </script>
@@ -12,7 +13,7 @@
         class="w-[38px] h-[38px] flex items-center justify-center text-[var(--text-muted)] rounded-xl transition-all duration-200 bg-transparent border border-transparent outline-none cursor-pointer hover:bg-[var(--bg-card)] hover:text-[var(--accent)]"
         class:bg-[var(--accent-dim)]={uiState.showActivityPanel}
         class:text-[var(--accent)]={uiState.showActivityPanel}
-        title="{count} item pending"
+        title={t('activity.pendingItems', { count: String(count) })}
         aria-label="Activity Sync"
         onclick={() => uiState.toggleActivityPanel()}
     >

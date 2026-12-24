@@ -41,7 +41,7 @@ let {
 <div class="w-[300px] shrink-0 border-l border-(--glass-border) flex flex-col overflow-hidden">
     <div class="px-4 py-3 border-b border-(--glass-border) shrink-0">
         <h3 class="text-[calc(14px*var(--text-scale))] font-black text-(--text-main) m-0">{t('docViewer.commentSection').replace('{count}', String(highlights.length))}</h3>
-        <p class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim) m-0 mt-0.5">Pilih teks untuk memberi highlight.</p>
+        <p class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim) m-0 mt-0.5">{t('docViewer.selectTextHint')}</p>
     </div>
     <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
         {#each highlights as hl (hl.id)}
@@ -49,7 +49,7 @@ let {
                 <div class="flex items-center gap-2 mb-1.5">
                     <span class="w-[22px] h-[22px] rounded-full bg-(--accent) text-white text-[calc(9px*var(--text-scale))] font-extrabold flex items-center justify-center shrink-0">FR</span>
                     <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim)">{new Date(hl.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>
-                    <button onclick={(e) => { e.stopPropagation(); onRemove(hl.id); }} aria-label="Hapus komentar" title="Hapus" class="ml-auto p-0.5 rounded-[4px] border-none bg-transparent text-(--text-dim) cursor-pointer hover:text-(--color-danger) transition-colors">
+                    <button onclick={(e) => { e.stopPropagation(); onRemove(hl.id); }} aria-label={t('docViewer.deleteComment')} title={t('common.delete')} class="ml-auto p-0.5 rounded-[4px] border-none bg-transparent text-(--text-dim) cursor-pointer hover:text-(--color-danger) transition-colors">
                         <X size={12} stroke-width={2.5} />
                     </button>
                 </div>

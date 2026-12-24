@@ -1,4 +1,5 @@
 import { writable, get, derived } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { StickyNote, StickyNoteFormState, CreateStickyNoteInput } from "../../features/content/sticky-note/shared/types/sticky-note.type";
 import { createStickyNote, updateStickyNote } from "../../features/content/sticky-note/shared/services/sticky-note-repository.service";
 import { stickyNoteFormSchema } from "../../features/content/sticky-note/shared/schemas/sticky-note.schema";
@@ -91,7 +92,7 @@ export function createStickyNoteFormStore(mainStore: any) {
                 meta: {
                     ...curr.meta,
                     status: FormStatus.error,
-                    message: "Mohon periksa kembali inputan formulir Anda."
+                    message: t('companyForm.checkInput')
                 }
             }));
             return false;
@@ -131,7 +132,7 @@ export function createStickyNoteFormStore(mainStore: any) {
                 meta: {
                     loading: false,
                     status: FormStatus.success,
-                    message: "Catatan berhasil disimpan!"
+                    message: t('stickyForm.saved')
                 }
             }));
             return true;
@@ -141,7 +142,7 @@ export function createStickyNoteFormStore(mainStore: any) {
                 meta: {
                     loading: false,
                     status: FormStatus.error,
-                    message: error.message || "Gagal menyimpan catatan."
+                    message: error.message || t('stickyForm.saveFailed')
                 }
             }));
             return false;

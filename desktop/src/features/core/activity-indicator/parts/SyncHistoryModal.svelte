@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { invoke } from "@tauri-apps/api/core";
     import { Button, Modal, Skeleton } from "$lib/components/atoms";
     import { onMount } from "svelte";
@@ -68,7 +69,7 @@
         try {
             // Local DB returns UTC time or simple date string, format it nicely
             const date = new Date(isoStr.replace(' ', 'T') + 'Z');
-            return date.toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' }) + ' ' + date.toLocaleDateString("id-ID", { day: '2-digit', month: 'short' });
+            return date.toLocaleTimeString(getLocaleTag(), { hour: '2-digit', minute: '2-digit' }) + ' ' + date.toLocaleDateString(getLocaleTag(), { day: '2-digit', month: 'short' });
         } catch {
             return isoStr;
         }
@@ -109,7 +110,7 @@
                             {/each}
                         {:else if items.length === 0}
                             <tr>
-                                <td colspan="5" class="p-8 text-center text-(--text-dim) font-bold">Belum ada riwayat sinkronisasi.</td>
+                                <td colspan="5" class="p-8 text-center text-(--text-dim) font-bold">{t('sync.historyEmpty')}</td>
                             </tr>
                         {:else}
                             {#each items as item (item.id)}
@@ -141,18 +142,14 @@
                         size="sm"
                         disabled={currentPage <= 1 || loading}
                         onclick={() => loadHistory(currentPage - 1)}
-                    >
-                        Sebelumnya
-                    </Button>
+                    >{t('common.previous')}</Button>
                     <span class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-main)">Halaman {currentPage} / {totalPages}</span>
                     <Button
                         variant="secondary"
                         size="sm"
                         disabled={currentPage >= totalPages || loading}
                         onclick={() => loadHistory(currentPage + 1)}
-                    >
-                        Berikutnya
-                    </Button>
+                    >{t('common.next')}</Button>
                 </div>
             </div>
         </div>

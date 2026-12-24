@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { fly } from "svelte/transition";
     import { cubicOut } from "svelte/easing";
     import { DynamicIcon } from "$lib/components/atoms";
@@ -130,7 +130,7 @@
         }
         if (mode === "datetime" && value) {
             const d = new Date(value);
-            return `${d.toLocaleDateString("id-ID")} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            return `${d.toLocaleDateString(getLocaleTag())} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         }
         if (mode === "time" && value) {
             return value;
@@ -271,7 +271,7 @@
                     <!-- Embedded Time Picker (DateTime Mode only) -->
                     {#if mode === "datetime" || mode === "datetimerange"}
                         <div class="flex items-center justify-between gap-3 pt-3 border-t border-(--glass-border) mt-1">
-                            <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
+                            <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">{t('common.pickTime')}</span>
                             {@render timeSelector()}
                         </div>
                     {/if}
@@ -279,7 +279,7 @@
             {:else}
                 <!-- Time Mode only Panel -->
                 <div class="flex flex-col items-center gap-3">
-                    <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">PILIH WAKTU</span>
+                    <span class="text-[calc(11px*var(--text-scale))] font-extrabold text-(--text-dim)">{t('common.pickTime')}</span>
                     {@render timeSelector()}
                 </div>
             {/if}

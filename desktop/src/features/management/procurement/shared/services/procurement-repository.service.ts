@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "$lib/utils/i18n";
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
 import {
   formatGraphqlUrl,
@@ -134,7 +135,7 @@ export async function saveProcurementLocal(input: CreateProcurementInput): Promi
   } catch (e: any) {
     const msg = e?.message || String(e);
     console.warn("saveProcurementLocal failed:", e);
-    throw new Error(`Gagal menyimpan pengadaan ke penyimpanan lokal: ${msg}`);
+    throw new Error(t('procurement.saveToLocalFailedMsg', { reason: msg }));
   }
 }
 
@@ -249,8 +250,8 @@ export async function fetchProcurementById(
   id: string,
 ): Promise<Procurement> {
   if (!serverUrl || !id)
-    throw new Error("URL Server dan ID Pengadaan wajib diisi.");
-  if (getDeletedIds().has(id)) throw new Error("Pengadaan tidak ditemukan.");
+    throw new Error(t('procurement.serverAndIdRequired'));
+  if (getDeletedIds().has(id)) throw new Error(t('procurement.notFoundPeriod'));
   const endpoint = formatGraphqlUrl(serverUrl);
   const headers = await getDeviceHeaders();
   const client = getApolloClient(endpoint, headers);
@@ -267,7 +268,7 @@ export async function fetchProcurementById(
     });
 
     if (!result.data?.procurementDetail) {
-      throw new Error("Pengadaan tidak ditemukan.");
+      throw new Error(t('procurement.notFoundPeriod'));
     }
 
     const remoteDetail = result.data.procurementDetail;
@@ -292,7 +293,7 @@ export async function createProcurement(
 ): Promise<Procurement> {
   // 1. Save to local SQLite first
   const localProcurement = await saveProcurementLocal(input);
-  if (!localProcurement) throw new Error("Gagal menyimpan pengadaan ke penyimpanan lokal.");
+  if (!localProcurement) throw new Error(t('procurement.saveLocalFailed'));
 
   // 2. Queue sync to backend (fire-and-forget)
   if (serverUrl) {

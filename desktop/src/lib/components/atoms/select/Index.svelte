@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/utils/i18n";
     import { Check, ChevronDown } from "@lucide/svelte";
     import { fly } from "svelte/transition";
     import { portal } from "$lib/utils/portal";
@@ -106,9 +107,7 @@
             role="listbox"
         >
             {#if options.length === 0}
-                <div class="px-3 py-2 text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] text-center font-medium">
-                    Tidak ada opsi
-                </div>
+                <div class="px-3 py-2 text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] text-center font-medium">{t('common.noOptions')}</div>
             {:else}
                 {#each options as opt}
                     {@const isSelected = String(opt.value) === String(value)}

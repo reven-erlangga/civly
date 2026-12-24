@@ -1,4 +1,5 @@
 import { projectsState } from "$lib/stores/projects/projects.svelte";
+import { t } from "$lib/utils/i18n";
 import { getLocalProject, saveLocalExtras } from "./procurement-detail.stores";
 
 /** Local (offline-first) document mutations for one procurement. */
@@ -29,7 +30,7 @@ export async function uploadFilesLocal(projectId: string | null, files: File[]):
         projectsState.addActivity(
             projectId,
             "Dokumen Baru Diunggah",
-            `Dokumen "${f.name}" telah diunggah ke lampiran pengadaan.`,
+            t('procurement.docUploadedNamed', { name: f.name }),
             "User",
             "success"
         );
@@ -46,8 +47,8 @@ export async function deleteFileLocal(projectId: string | null, fileName: string
     projectsState.projects = [...projectsState.projects];
     projectsState.addActivity(
         projectId,
-        "Dokumen Dihapus",
-        `Dokumen "${fileName}" telah dihapus dari lampiran pengadaan.`,
+        t('procurement.docDeleted'),
+        t('procurement.docDeletedNamed', { name: fileName }),
         "User",
         "warning"
     );

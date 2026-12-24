@@ -94,7 +94,7 @@
 <Modal
     bind:open={show}
     title={editProcurement ? "Edit Pengadaan" : "Buat Pengadaan Baru"}
-    subtitle="Lengkapi data pengadaan dan informasi pejabat terkait."
+    subtitle={t('procurement.formSubtitleTitle')}
     {onClose}
     maxWidth="640px"
     panelPadding="24px"
@@ -133,7 +133,7 @@
                     <div class="flex flex-col gap-4">
                         <div class={forms.fieldGroup}>
                             <label for="proj-name"
-                                >Nama Pengadaan <span class={forms.required}>*</span></label
+                                >{t('procurement.nameLabel')}<span class={forms.required}>*</span></label
                             >
                             <input
                                 id="proj-name"
@@ -156,7 +156,7 @@
                         <div class={forms.fieldGroup}>
                             <Select
                                 id="proj-company"
-                                label="Perusahaan Pelaksana"
+                                label={t('procurement.implementingCompany')}
                                 value={$data.companyId || $data.clientId || ""}
                                 disabled={$isLoading}
                                 onchange={(val) => {
@@ -168,7 +168,7 @@
                         </div>
 
                         <div class={forms.fieldGroup}>
-                        <Textarea label={t('procurement.detailProject')} rows={3} placeholder="Deskripsi pengadaan..." value={$data.description} oninput={(e) => formStore.updateField("description", (e.target as HTMLTextAreaElement).value)} disabled={$isLoading} />
+                        <Textarea label={t('procurement.detailProject')} rows={3} placeholder={t('procurement.descriptionPlaceholder2')} value={$data.description} oninput={(e) => formStore.updateField("description", (e.target as HTMLTextAreaElement).value)} disabled={$isLoading} />
                     </div>
                         <div class={forms.fieldGroup}>
                         <Input label="Nama Pemberi Tugas" placeholder="Contoh: PT. Adhi Karya" value={$data.serviceProvider} oninput={(e) => formStore.updateField("serviceProvider", (e.target as HTMLInputElement).value)} disabled={$isLoading} />
@@ -282,7 +282,7 @@
                     <div class="flex flex-col gap-4">
                         <div class={forms.fieldGroup}>
                             <label for="off-name"
-                                >Nama Pejabat <span class={forms.required}>*</span></label
+                                >{t('procurement.officerNameLabel')}<span class={forms.required}>*</span></label
                             >
                             <input
                                 id="off-name"
@@ -333,7 +333,7 @@
                     </div>                        </div>
 
                         <div class={forms.fieldGroup}>
-                        <Textarea label="Catatan" rows={3} placeholder="Catatan tambahan pengadaan..." value={$data.notes} oninput={(e) => formStore.updateField("notes", (e.target as HTMLTextAreaElement).value)} disabled={$isLoading} />
+                        <Textarea label={t('procurement.notes')} rows={3} placeholder={t('procurement.notesPlaceholder2')} value={$data.notes} oninput={(e) => formStore.updateField("notes", (e.target as HTMLTextAreaElement).value)} disabled={$isLoading} />
                     </div>
                     </div>
                 {/if}

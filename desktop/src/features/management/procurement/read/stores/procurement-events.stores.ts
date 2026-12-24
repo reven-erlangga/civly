@@ -1,4 +1,5 @@
 import { projectsState } from "$lib/stores/projects/projects.svelte";
+import { t } from "$lib/utils/i18n";
 import { uiState } from "$lib/stores/ui/ui.svelte";
 import { getLocalPreference, saveLocalOnly } from "@shared/utils/sync.util";
 import { getLocalProject, saveLocalExtras } from "./procurement-detail.stores";
@@ -204,8 +205,8 @@ export async function submitEventLocal(
         }
         projectsState.addActivity(
             projectId,
-            "Event Diperbarui",
-            `Event "${input.title.trim()}" telah diubah jadwalnya menjadi ${input.dateStr} pukul ${input.time}.`,
+            t('procurement.eventUpdated'),
+            t('procurement.eventRescheduledNamed', { name: input.title.trim(), date: input.dateStr, time: input.time }),
             "User",
             "info"
         );
@@ -224,8 +225,8 @@ export async function submitEventLocal(
         await mirrorEvent(created, projectId, false);
         projectsState.addActivity(
             projectId,
-            "Event Baru Ditambahkan",
-            `Event "${input.title.trim()}" telah dijadwalkan pada ${input.dateStr} pukul ${input.time}.`,
+            t('procurement.eventAdded'),
+            t('procurement.eventScheduledNamed', { name: input.title.trim(), date: input.dateStr, time: input.time }),
             "User",
             "info"
         );
@@ -250,8 +251,8 @@ export async function deleteEventLocal(projectId: string | null, eventId: string
     projectsState.projects = [...projectsState.projects];
     projectsState.addActivity(
         projectId,
-        "Event Dihapus",
-        `Event "${target.title}" telah dihapus dari jadwal.`,
+        t('procurement.eventDeletedTitle'),
+        t('procurement.eventDeletedNamed', { name: target.title }),
         "User",
         "warning"
     );

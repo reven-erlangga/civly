@@ -1,5 +1,6 @@
 import { check, Update } from "@tauri-apps/plugin-updater";
 import { writable, derived, get } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 
 export type UpdateState =
   | { status: "idle" }
@@ -32,7 +33,7 @@ function createUpdaterStore() {
       }
       state.set({ status: "available", update });
     } catch (error: any) {
-      state.set({ status: "error", message: error?.message ?? "Gagal memeriksa update." });
+      state.set({ status: "error", message: error?.message ?? t('updater.checkFailed') });
     }
   }
 
@@ -61,7 +62,7 @@ function createUpdaterStore() {
       state.set({ status: "installing" });
       // The updater relaunches the app after install completes.
     } catch (error: any) {
-      state.set({ status: "error", message: error?.message ?? "Gagal mengunduh update." });
+      state.set({ status: "error", message: error?.message ?? t('updater.downloadFailed') });
     }
   }
 

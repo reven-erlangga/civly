@@ -1,3 +1,4 @@
+import { getLocaleTag } from "$lib/utils/i18n";
 import { projectsState, type Project } from "$lib/stores/projects/projects.svelte";
 import type {
     Procurement,
@@ -85,7 +86,7 @@ export async function loadLocalExtras(
 
         const existing = getLocalProject(projectId);
         const budget = project?.budget
-            ? `Rp ${Number(project.budget).toLocaleString("id-ID")}`
+            ? `Rp ${Number(project.budget).toLocaleString(getLocaleTag())}`
             : "0";
         const manager = {
             name: project?.officer?.name || "-",

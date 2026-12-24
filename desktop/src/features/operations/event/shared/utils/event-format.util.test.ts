@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { setLanguage } from "$lib/utils/i18n";
 import {
     getEventDateParts,
     formatEventTime,
@@ -19,8 +20,13 @@ describe("event-format.util", () => {
         });
     });
 
-    it("formatEventTime renders a short time", () => {
-        expect(formatEventTime("2026-08-29T10:00:00")).toMatch(/10:00/);
+    it("formatEventTime renders a short time (en locale)", () => {
+        setLanguage("en");
+        try {
+            expect(formatEventTime("2026-08-29T10:00:00")).toMatch(/10:00/);
+        } finally {
+            setLanguage("id");
+        }
     });
 
     it("formatEventDateTime renders a long date", () => {

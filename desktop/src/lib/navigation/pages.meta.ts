@@ -1,3 +1,4 @@
+import { t } from "$lib/utils/i18n";
 /**
  * Navigation metadata — single source of truth for every page/tab in the app.
  *
@@ -139,7 +140,7 @@ export const PAGES: readonly PageMeta[] = [
         id: "events",
         path: "/events",
         titleKey: "navbar.events",
-        fallbackTitle: "Events",
+        fallbackTitle: t('events.title'),
         icon: "m-calendar",
         group: "utility",
         order: 20,

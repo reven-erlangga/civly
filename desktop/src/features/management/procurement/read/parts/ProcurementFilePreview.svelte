@@ -111,7 +111,7 @@ import { Delete } from "@lucide/svelte";
     async function verifyPin() {
         if (!project || !file || !projectId) return;
         const pin = pinEntry.trim();
-        if (!isValidPin(pin)) { pinError = "PIN harus 6 digit."; pinEntry = ""; return; }
+        if (!isValidPin(pin)) { pinError = t('procurement.pinMust6'); pinEntry = ""; return; }
         decrypting = true;
         pinError = "";
         try {

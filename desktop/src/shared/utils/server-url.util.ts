@@ -1,4 +1,5 @@
 import { uiState } from "$lib/stores/ui/ui.svelte";
+import { t } from "$lib/utils/i18n";
 
 /**
  * Resolve the backend GraphQL URL from the configured server URL.
@@ -12,7 +13,7 @@ export function resolveServerUrl(options?: { strict?: boolean }): string {
     if (options?.strict) {
         if (!url) {
             throw new Error(
-                "Server backend belum dikonfigurasi. Buka Settings untuk mengatur alamat server.",
+                t('sync.serverNotConfigured'),
             );
         }
         return url;

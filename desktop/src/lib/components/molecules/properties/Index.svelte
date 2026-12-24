@@ -82,9 +82,7 @@
                     Ubah Atribut
                 </button>
                 <button class="w-full flex items-center gap-2.5 p-3 bg-(--bg-card) border border-(--glass-border) rounded-[10px] text-[calc(13px*var(--text-scale))] font-semibold text-(--text-main) text-left transition-all hover:bg-black/5 hover:-translate-y-[1px] cursor-pointer">
-                    <DynamicIcon name="m-chart" size={14} />
-                    Lihat Audit Log
-                </button>
+                    <DynamicIcon name="m-chart" size={14} />{t('properties.viewAuditLog')}</button>
                 <button class="w-full flex items-center gap-2.5 p-3 bg-(--bg-card) border border-red-500/20 rounded-[10px] text-[calc(13px*var(--text-scale))] font-semibold text-red-500 text-left transition-all hover:bg-red-500/5 hover:-translate-y-[1px] cursor-pointer">
                     <DynamicIcon name="m-trash" size={14} />
                     {t('properties.decommission')}
@@ -95,6 +93,6 @@
 {:else}
     <div class="h-full flex flex-col items-center justify-center gap-5 text-(--text-dim) text-center p-10">
         <DynamicIcon name="m-info" size={48} />
-        <p class="{text.body} leading-relaxed">Pilih item atau pengadaan untuk melihat propertinya.</p>
+        <p class="{text.body} leading-relaxed">{t('properties.selectItemHint')}</p>
     </div>
 {/if}

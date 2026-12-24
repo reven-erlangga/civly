@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "$lib/utils/i18n";
 import { createCompanyStore } from "./company.stores";
 import {
     fetchCompanyById,
@@ -23,7 +24,7 @@ import {
 export async function loadCompanyLocal(companyId: string): Promise<Company | null> {
     const store = createCompanyStore();
     // Browser build: the detail must resolve from the localStorage table too,
-    // otherwise clicking a company shows "Perusahaan tidak ditemukan".
+    // otherwise clicking a company shows t('company.notFound').
     if (!isTauriRuntime()) {
         const local = findCompany(companyId);
         return local ? store.mapCompanyFullToCompany(local) : null;

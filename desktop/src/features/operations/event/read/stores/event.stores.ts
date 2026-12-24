@@ -1,4 +1,5 @@
 import { derived, get, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { Event, EventDateParts, EventView, CreateEventInput, UpdateEventInput } from "../../shared/types/event.type";
 import {
   fetchEvents,
@@ -182,7 +183,7 @@ function createEventStoreInternal() {
       const data = await fetchEvents(serverUrl, month, year);
       events.set(data);
     } catch (error: any) {
-      errorMessage.set(error.message || "Gagal memuat event.");
+      errorMessage.set(error.message || t('event.loadFailed'));
     } finally {
       isLoading.set(false);
     }
@@ -200,7 +201,7 @@ function createEventStoreInternal() {
       closeEditor();
       return true;
     } catch (error: any) {
-      errorMessage.set(error.message || "Gagal membuat event.");
+      errorMessage.set(error.message || t('event.createFailed'));
       return false;
     } finally {
       isLoading.set(false);
@@ -222,7 +223,7 @@ function createEventStoreInternal() {
       closeEditor();
       return true;
     } catch (error: any) {
-      errorMessage.set(error.message || "Gagal memperbarui event.");
+      errorMessage.set(error.message || t('event.updateFailed'));
       return false;
     } finally {
       isLoading.set(false);

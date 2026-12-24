@@ -1,4 +1,5 @@
 import { derived, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { Backup, BackupState } from "../../shared/types/backup.type";
 import { fetchBackups } from "../../shared/services/backup-repository.service";
 import { FormStatus } from "@shared/type/response.type";
@@ -90,7 +91,7 @@ function createBackupStoreInternal() {
         meta: {
           loading: false,
           status: FormStatus.error,
-          message: error.message || "Gagal memuat daftar backup.",
+          message: error.message || t('backup.listFailed'),
         },
       }));
     }

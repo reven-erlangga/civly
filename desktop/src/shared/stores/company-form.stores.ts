@@ -1,4 +1,5 @@
 import { writable, get, derived } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type {
   Company,
   CompanyFormState,
@@ -140,7 +141,7 @@ export function createCompanyFormStore(mainStore: any) {
         ...curr,
         errors: fieldErrors,
         status: FormStatus.error,
-        message: "Mohon periksa kembali inputan formulir Anda.",
+        message: t('companyForm.checkInput'),
       }));
       return false;
     }
@@ -148,7 +149,7 @@ export function createCompanyFormStore(mainStore: any) {
     state.update((curr) => ({
       ...curr,
       status: FormStatus.loading,
-      message: "Menyimpan data perusahaan...",
+      message: t('companyForm.saving'),
     }));
 
     try {
@@ -213,15 +214,15 @@ export function createCompanyFormStore(mainStore: any) {
         ...curr,
         status: FormStatus.success,
         message: isEditing
-          ? "Profil perusahaan berhasil diperbarui!"
-          : "Profil perusahaan berhasil dibuat!",
+          ? t('companyForm.updated')
+          : t('companyForm.created'),
       }));
       return true;
     } catch (error: any) {
       state.update((curr) => ({
         ...curr,
         status: FormStatus.error,
-        message: error.message || "Gagal menyimpan data perusahaan.",
+        message: error.message || t('companyForm.saveFailed'),
       }));
       return false;
     }

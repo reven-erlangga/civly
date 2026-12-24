@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { getLocaleTag } from "$lib/utils/i18n";
     import { Card } from "$lib/components/atoms";
     import { badges, colors, text } from "$lib/guidelines";
     import { companiesState } from "$lib/stores/companies/companies.svelte";
@@ -71,7 +72,7 @@
                 </div>
                 <div class="flex items-center gap-2 justify-between pt-2 border-t border-(--glass-border)">
                     <span class="{text.label}">{project.code}</span>
-                    <span class="{text.badge} text-(--text-muted)">{project.currency || "IDR"} {Number(project.budget || 0).toLocaleString("id-ID")}</span>
+                    <span class="{text.badge} text-(--text-muted)">{project.currency || "IDR"} {Number(project.budget || 0).toLocaleString(getLocaleTag())}</span>
                 </div>
             </div>
         {/snippet}

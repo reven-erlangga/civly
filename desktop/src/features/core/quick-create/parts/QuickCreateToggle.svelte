@@ -49,7 +49,7 @@
                     <Package size="15" />
                 </div>
                 <span class="flex-1 text-[calc(12px*var(--text-scale))] font-semibold"
-                    >Buat Pengadaan</span
+                    >{t('quickCreate.createProcurement')}</span
                 >
             </button>
             <button

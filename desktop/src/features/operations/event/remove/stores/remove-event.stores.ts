@@ -1,4 +1,5 @@
 import { derived, get, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { Event } from "../../shared/types/event.type";
 import { deleteEventRemote } from "../services/remove-event.service";
 
@@ -48,7 +49,7 @@ export async function confirmDelete(): Promise<boolean> {
         state.update((s) => ({
             ...s,
             deleting: false,
-            error: error?.message || "Gagal menghapus event.",
+            error: error?.message || t('event.deleteFailed'),
         }));
         return false;
     }

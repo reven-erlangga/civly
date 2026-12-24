@@ -65,9 +65,7 @@
     <div class="step-actions">
         <div>
             {#if !isFirst}
-                <Button variant="ghost" size="md" onclick={onback} disabled={isSubmitting}>
-                    Kembali
-                </Button>
+                <Button variant="ghost" size="md" onclick={onback} disabled={isSubmitting}>{t('common.back')}</Button>
             {/if}
         </div>
         <div>
@@ -93,9 +91,7 @@
                     size="md"
                     onclick={onnext}
                     disabled={!canNext}
-                >
-                    Lanjut
-                </Button>
+                >{t('common.continue')}</Button>
             {/if}
         </div>
     </div>

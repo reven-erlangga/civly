@@ -18,7 +18,7 @@
         onShareFile = (_file: FileItem) => {},
         onPrintFile = (_file: FileItem) => {},
         onDeleteFile = (_file: FileItem) => {},
-        title = "Dokumen & Berkas",
+        title = t('fileUploader.documentsAndFiles'),
         class: className = "",
         accept = "",
         multiple = true,

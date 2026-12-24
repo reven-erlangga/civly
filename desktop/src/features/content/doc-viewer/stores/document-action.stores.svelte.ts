@@ -2,6 +2,7 @@ import type { BaseResponse } from "@shared/type/response.type";
 import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { toastState } from "$lib/stores/toast/toast.svelte";
+import { t } from "$lib/utils/i18n";
 
 export interface DocumentActionRequest {
     fileName?: string;
@@ -68,7 +69,7 @@ export class DocumentActionStore {
                         a.click();
                         document.body.removeChild(a);
                         setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-                        this.response.meta = { loading: false, status: "success", message: `Berhasil mengunduh ${file.name}` };
+                        this.response.meta = { loading: false, status: "success", message: t('docViewer.downloadedNamed', { name: file.name }) };
                         return;
                     }
                 } catch {
@@ -76,7 +77,7 @@ export class DocumentActionStore {
                 }
             }
 
-            const rawContent = file.content || file.ocrText || `Dokumen: ${file.name}\nUkuran: ${file.size || 'N/A'}\nDiunggah: ${file.uploadedAt || ''}`;
+            const rawContent = file.content || file.ocrText || `Dokumen: ${file.name}\n${t('docViewer.shareSize')}: ${file.size || 'N/A'}\n${t('docViewer.shareUploaded')}: ${file.uploadedAt || ''}`;
             let blob: Blob;
 
             if (typeof rawContent === "string" && rawContent.startsWith("data:")) {
@@ -108,12 +109,12 @@ export class DocumentActionStore {
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 2000);
-            this.response.meta = { loading: false, status: "success", message: `Berhasil mengunduh ${file.name}` };
+            this.response.meta = { loading: false, status: "success", message: t('docViewer.downloadedNamed', { name: file.name }) };
         } catch {
             if (file.url) {
                 this.openExternal(file.url);
             }
-            this.response.meta = { loading: false, status: "error", message: `Gagal mengunduh berkas.` };
+            this.response.meta = { loading: false, status: "error", message: t('docViewer.downloadFailed') };
         } finally {
             if (this.response.data) this.response.data.isDownloading = false;
         }
@@ -161,7 +162,7 @@ export class DocumentActionStore {
                 bodyContent = `
                     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; color: #111;">
                         <h2 style="margin: 0 0 6px; border-bottom: 2px solid #111; padding-bottom: 8px;">${file.name}</h2>
-                        <p style="font-size: 12px; color: #666; margin: 0 0 20px;">Tipe: ${file.type || ext} • Ukuran: ${file.size || 'N/A'} • Diunggah: ${file.uploadedAt || '-'}</p>
+                        <p style="font-size: 12px; color: #666; margin: 0 0 20px;">${t('docViewer.shareType')}: ${file.type || ext} • ${t('docViewer.shareSize')}: ${file.size || 'N/A'} • ${t('docViewer.shareUploaded')}: ${file.uploadedAt || '-'}</p>
                         <div style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: #222;">${content}</div>
                     </div>
                 `;
@@ -177,8 +178,8 @@ export class DocumentActionStore {
                 bodyContent = `
                     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; color: #111;">
                         <h2 style="margin: 0 0 6px; border-bottom: 2px solid #111; padding-bottom: 8px;">${file.name}</h2>
-                        <p style="font-size: 12px; color: #666; margin: 0 0 20px;">Tipe: ${file.type || ext} • Ukuran: ${file.size || 'N/A'} • Diunggah: ${file.uploadedAt || '-'}</p>
-                        <p style="font-size: 13px; color: #444;">Dokumen lampiran pengadaan Civly.</p>
+                        <p style="font-size: 12px; color: #666; margin: 0 0 20px;">${t('docViewer.shareType')}: ${file.type || ext} • ${t('docViewer.shareSize')}: ${file.size || 'N/A'} • ${t('docViewer.shareUploaded')}: ${file.uploadedAt || '-'}</p>
+                        <p style="font-size: 13px; color: #444;">${t('docViewer.shareCaption')}</p>
                     </div>
                 `;
             }
@@ -232,7 +233,7 @@ export class DocumentActionStore {
         if (navigator.share) {
             try {
                 await navigator.share(shareData);
-                this.response.meta = { loading: false, status: "success", message: "Berhasil dibagikan." };
+                this.response.meta = { loading: false, status: "success", message: t('docViewer.shared') };
             } catch {
                 this.response.meta = { loading: false, status: "idle", message: "Batal membagikan." };
             }
@@ -240,9 +241,9 @@ export class DocumentActionStore {
             try {
                 await navigator.clipboard.writeText(shareUrl);
                 this.response.data.shareUrl = shareUrl;
-                this.response.meta = { loading: false, status: "success", message: "Tautan dokumen berhasil disalin ke clipboard." };
+                this.response.meta = { loading: false, status: "success", message: t('docViewer.linkCopied') };
             } catch {
-                this.response.meta = { loading: false, status: "error", message: "Gagal menyalin tautan." };
+                this.response.meta = { loading: false, status: "error", message: t('docViewer.copyLinkFailed') };
             }
         }
         this.response.data.isSharing = false;

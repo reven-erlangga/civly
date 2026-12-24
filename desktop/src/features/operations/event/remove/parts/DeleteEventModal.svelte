@@ -47,11 +47,11 @@
                 </h3>
             </div>
             <p class="{text.subtitle} m-0">
-                Apakah Anda yakin ingin menghapus event "
+                {t('event.deleteConfirmPrefix')} "
                 <span class="font-bold text-[var(--text-main)]">
                     {$removeTarget?.title || ''}
                 </span>
-                "? Tindakan ini tidak bisa dibatalkan.
+                "? {t('common.cannotBeUndone')}
             </p>
             {#if $removeError}
                 <p class="{text.dangerMessage} m-0">

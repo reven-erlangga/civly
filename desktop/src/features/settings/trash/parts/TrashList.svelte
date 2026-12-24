@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { fade, fly } from "svelte/transition";
     import { Trash2, RotateCcw } from "@lucide/svelte";
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { trashStore, trashItems } from "../stores/trash.stores";
     import { typeIcon, typeLabel } from "../shared/utils/trash-format.util";
 
@@ -59,13 +59,13 @@
                                 </div>
                             </td>
                             <td><span class="type-badge">{typeLabel(item.type)}</span></td>
-                            <td>{new Date(item.deletedAt).toLocaleString("id-ID")}</td>
+                            <td>{new Date(item.deletedAt).toLocaleString(getLocaleTag())}</td>
                             <td class="actions right-align">
                                 <button class="action-btn restore" disabled={$trashStore.isBusy} onclick={() => trashStore.restoreTrashItem(item.id)}>
                                     <RotateCcw size="13" />
                                     {t('trash.restore')}
                                 </button>
-                                <button class="action-btn delete" disabled={$trashStore.isBusy} onclick={() => trashStore.deleteTrashItemPermanently(item.id)} aria-label="Delete permanently">
+                                <button class="action-btn delete" disabled={$trashStore.isBusy} onclick={() => trashStore.deleteTrashItemPermanently(item.id)} aria-label={t('trash.deletePermanentlyAria')}>
                                     <Trash2 size="14" />
                                 </button>
                             </td>

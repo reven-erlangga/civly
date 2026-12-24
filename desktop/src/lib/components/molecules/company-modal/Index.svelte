@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/utils/i18n";
     import { WizardStep } from "$lib/components/molecules/wizard-step";
     import { Alert, Modal, Select } from "$lib/components/atoms";
     import { forms } from "$lib/guidelines";
@@ -108,8 +109,7 @@
                         <label
                             for="company-name"
                             class="{forms.label} flex items-center gap-1"
-                        >
-                            Nama Perusahaan <span class="text-red-500">*</span>
+                        >{t('company.name')}<span class="text-red-500">*</span>
                         </label>
                         <input
                             id="company-name"
@@ -136,9 +136,7 @@
                         <label
                             for="company-code"
                             class={forms.label}
-                        >
-                            Kode Perusahaan
-                        </label>
+                        >{t('company.code')}</label>
                         <input
                             id="company-code"
                             type="text"
@@ -163,12 +161,12 @@
                     <Select
                         id="company-legal-entity"
                         label="Bentuk Usaha"
-                        placeholder="Pilih bentuk usaha"
+                        placeholder={t('company.legalEntityPlaceholder')}
                         value={$data.legalEntity}
                         disabled={$isLoading}
                         onchange={(val) => formStore.updateField("legalEntity", val)}
                         options={[
-                            { value: "", label: "Pilih bentuk usaha" },
+                            { value: "", label: t('company.legalEntityPlaceholder') },
                             { value: "PT", label: "PT (Perseroan Terbatas)" },
                             { value: "CV", label: "CV (Commanditaire Vennootschap)" },
                             { value: "Firma", label: "Firma" },
@@ -470,9 +468,7 @@
 
                 <!-- Employees Count -->
                 <div class="flex flex-col gap-1.5">
-                    <label for="company-employees" class={forms.label}>
-                        Jumlah Karyawan
-                    </label>
+                    <label for="company-employees" class={forms.label}>{t('company.employeeCount')}</label>
                     <input
                         id="company-employees"
                         type="number"
@@ -523,7 +519,7 @@
                         id="company-desc"
                         rows="2"
                         class={forms.textArea}
-                        placeholder="Deskripsi singkat perusahaan..."
+                        placeholder={t('company.descriptionPlaceholder')}
                         value={$data.description}
                         oninput={(e: Event) =>
                             formStore.updateField(

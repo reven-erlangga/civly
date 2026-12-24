@@ -1,3 +1,4 @@
+import { getLocaleTag } from "$lib/utils/i18n";
 import type { EventDateParts } from "../types/event.type";
 
 /** Pure date/format helpers for the event calendar (no state). */
@@ -11,13 +12,13 @@ export function getEventDateParts(event: { eventDate: string }): EventDateParts 
 /** Short time for list rows, e.g. "10:00 AM". */
 export function formatEventTime(isoString: string): string {
     const d = new Date(isoString);
-    return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString(getLocaleTag(), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** Long date-time for the detail view. */
 export function formatEventDateTime(isoString: string): string {
     const d = new Date(isoString);
-    return d.toLocaleDateString("en-US", {
+    return d.toLocaleDateString(getLocaleTag(), {
         weekday: "long",
         year: "numeric",
         month: "long",

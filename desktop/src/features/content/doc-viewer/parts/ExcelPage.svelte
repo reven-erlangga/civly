@@ -66,7 +66,7 @@ import { Search } from "@lucide/svelte";
         e.preventDefault(); e.stopPropagation();
         selectedCell = { rowIndex, colIndex };
         const cellId = `cell-${excelSheets[excelActiveSheetIndex].name}-${rowIndex}-${colIndex}`;
-        currentSelectionRange = { paraId: cellId, startOffset: 0, endOffset: 0, text: `Sel ${getColumnLabel(colIndex)}${rowIndex + 1}: ${cellValue || '(Kosong)'}` };
+        currentSelectionRange = { paraId: cellId, startOffset: 0, endOffset: 0, text: `Sel ${getColumnLabel(colIndex)}${rowIndex + 1}: ${cellValue || t('docViewer.emptyCell')}` };
         contextMenuState.show(e, null, [
             { label: 'Salin Nilai Sel', icon: 'm-copy', action: () => navigator.clipboard.writeText(cellValue || "") },
             { label: 'Highlight Kuning', icon: '<span style="color:#fbc02d;">&#128156;</span>', action: () => { if (currentSelectionRange) highlightState.addHighlight({ projectId, fileName: file.name, paraId: currentSelectionRange.paraId, startOffset: 0, endOffset: 0, text: currentSelectionRange.text, color: 'yellow' }); clearSelection(); } },
@@ -88,7 +88,7 @@ import { Search } from "@lucide/svelte";
                     variant="ghost"
                     size="sm"
                     onclick={() => documentActionStore.downloadFile(file)}
-                    title="Unduh Dokumen"
+                    title={t('docViewer.downloadDocument')}
                 >
                     <DynamicIcon name="m-download" size={14} />
                 </Button>
@@ -96,7 +96,7 @@ import { Search } from "@lucide/svelte";
                     variant="ghost"
                     size="sm"
                     onclick={() => documentActionStore.printDocument(file)}
-                    title="Cetak Dokumen"
+                    title={t('docViewer.printDocument')}
                 >
                     <DynamicIcon name="m-print" size={14} />
                 </Button>
@@ -104,7 +104,7 @@ import { Search } from "@lucide/svelte";
                     variant="ghost"
                     size="sm"
                     onclick={() => shareDocumentWithFeedback(file)}
-                    title="Bagikan Dokumen"
+                    title={t('docViewer.shareDocument')}
                 >
                     <DynamicIcon name="m-share" size={14} />
                 </Button>
@@ -114,7 +114,7 @@ import { Search } from "@lucide/svelte";
                 <div class="w-[1px] h-[18px] bg-(--glass-border) mx-1"></div>
                 <Button variant="primary" size="sm" onclick={onBack}>
                     <DynamicIcon name="m-arrow-left" size={14} />
-                    <span>Kembali</span>
+                    <span>{t('common.back')}</span>
                 </Button>
             {/if}
         {/snippet}

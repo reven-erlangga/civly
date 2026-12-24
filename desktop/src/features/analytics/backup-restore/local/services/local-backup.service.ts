@@ -1,3 +1,4 @@
+import { t } from "$lib/utils/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { triggerBackup } from "../../shared/services/backup-repository.service";
 import type { LocalBackupInfo, RestoreOutcome } from "../types/local-backup.type";
@@ -50,7 +51,7 @@ export async function collectServerSnapshot(
   const response = await fetch(backup.remoteUrl);
   if (!response.ok) {
     throw new Error(
-      `Gagal mengunduh snapshot server (HTTP ${response.status}).`,
+      t('backup.downloadSnapshotFailed', { status: String(response.status) }),
     );
   }
   return await response.text();

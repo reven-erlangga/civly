@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "$lib/utils/i18n";
 import { getAllLocalPreferences } from "@shared/utils/sync.util";
 
 /**
@@ -62,7 +63,7 @@ function documentHits(prefs: PrefMap, query: string, limit: number): ContentHit[
                 kind: "document",
                 id: `${projectId}::${name}`,
                 title: name,
-                subtitle: doc?.notes ? String(doc.notes) : projectId === "others" ? "Dokumen" : "Dokumen pengadaan",
+                subtitle: doc?.notes ? String(doc.notes) : projectId === "others" ? t('quickCreate.documents') : t('search.localDocumentsLabel'),
                 projectId: projectId === "others" ? undefined : projectId,
             });
         }

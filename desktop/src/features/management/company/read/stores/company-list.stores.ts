@@ -1,4 +1,5 @@
 import { derived, get, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import type { Company } from "../../shared/types/company.type";
 import { mapCompanyFullToCompany } from "../../shared/utils/company-mapper.util";
@@ -110,7 +111,7 @@ function createCompanyListStoreInternal() {
         ...s,
         loading: false,
         loadingMore: false,
-        error: e?.message || "Gagal memuat daftar perusahaan.",
+        error: e?.message || t('company.loadListFailed'),
       }));
     }
   }

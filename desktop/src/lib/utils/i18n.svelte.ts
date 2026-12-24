@@ -14,6 +14,11 @@ export function getCurrentLocale(): string {
   return _currentLocale;
 }
 
+/** BCP-47 tag untuk Intl (tanggal/angka) mengikuti locale aktif. */
+export function getLocaleTag(): string {
+  return _currentLocale === "en" ? "en-US" : "id-ID";
+}
+
 export function setLanguage(lang: string) {
   _currentLocale = lang;
   if (typeof window !== "undefined") {

@@ -52,7 +52,7 @@
     function handleSave() {
         const nameStr = (assetName ?? "").toString().trim();
         if (!nameStr) {
-            errors = { assetName: "Nama aset wajib diisi." };
+            errors = { assetName: t('procurement.assetNameRequired') };
             return;
         }
         const qtyRaw = (quantity ?? "").toString().trim();
@@ -128,7 +128,7 @@
             <div class={layout.modalFooterBordered}>
                 <Button variant="ghost" size="md" onclick={onClose} disabled={saving}>{t('common.cancel')}</Button>
                 <Button variant="primary" size="md" onclick={handleSave} disabled={!(assetName ?? "").toString().trim() || saving}>
-                    {asset ? "Simpan" : "Tambah"}
+                    {asset ? t('common.save') : "Tambah"}
                 </Button>
             </div>
         </div>

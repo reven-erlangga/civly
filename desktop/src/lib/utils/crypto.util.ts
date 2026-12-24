@@ -1,3 +1,4 @@
+import { t } from "$lib/utils/i18n";
 /**
  * Client-side encryption for file lock (offline-first).
  *
@@ -107,7 +108,7 @@ export async function encryptWithPin(pin: string, plaintext: string): Promise<st
 export async function decryptWithPin(pin: string, envelope: string): Promise<string> {
   const raw = fromB64Url(envelope);
   if (raw.length < SALT_BYTES + IV_BYTES + 16) {
-    throw new Error("Data terenkripsi tidak valid.");
+    throw new Error(t('crypto.invalidData'));
   }
   const salt = raw.slice(0, SALT_BYTES);
   const iv = raw.slice(SALT_BYTES, SALT_BYTES + IV_BYTES);

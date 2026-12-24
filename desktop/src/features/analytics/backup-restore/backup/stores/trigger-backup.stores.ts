@@ -1,4 +1,5 @@
 import { derived, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import { triggerBackupNow } from "../services/trigger-backup.service";
 import { createBackupStore } from "../../read/stores/backup.stores";
 
@@ -29,7 +30,7 @@ export async function createBackupSnapshot(): Promise<boolean> {
         state.set({ ...initialState });
         return true;
     } catch (e: any) {
-        state.set({ isCreating: false, error: e?.message || "Gagal membuat backup." });
+        state.set({ isCreating: false, error: e?.message || t('backup.createFailed') });
         return false;
     }
 }

@@ -1,4 +1,5 @@
 import { writable, get, derived } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type {
   Procurement,
   ProcurementFormState,
@@ -111,16 +112,16 @@ export function createProcurementFormStore() {
     const errs: Record<string, string> = {};
 
     if (current.step === 0) {
-      if (!current.data.name.trim()) errs["name"] = "Nama pengadaan wajib diisi.";
+      if (!current.data.name.trim()) errs["name"] = t('procurementForm.nameRequired');
     }
     if (current.step === 1) {
-      if (current.data.budget <= 0) errs["budget"] = "Budget wajib diisi.";
+      if (current.data.budget <= 0) errs["budget"] = t('procurementForm.budgetRequired');
     }
     if (current.step === 2) {
       if (!current.data.officerName.trim())
-        errs["officerName"] = "Nama pejabat wajib diisi.";
+        errs["officerName"] = t('procurementForm.officerNameRequired');
       if (!current.data.officerTitle.trim())
-        errs["officerTitle"] = "Jabatan wajib diisi.";
+        errs["officerTitle"] = t('procurementForm.titleRequired');
     }
 
     if (Object.keys(errs).length > 0) {
@@ -149,7 +150,7 @@ export function createProcurementFormStore() {
       state.update((curr) => ({
         ...curr,
         step: 0,
-        errors: { name: "Nama pengadaan wajib diisi." },
+        errors: { name: t('procurementForm.nameRequired') },
       }));
       return null;
     }
@@ -157,7 +158,7 @@ export function createProcurementFormStore() {
       state.update((curr) => ({
         ...curr,
         step: 1,
-        errors: { budget: "Budget wajib diisi." },
+        errors: { budget: t('procurementForm.budgetRequired') },
       }));
       return null;
     }
@@ -167,10 +168,10 @@ export function createProcurementFormStore() {
         step: 2,
         errors: {
           officerName: !current.data.officerName.trim()
-            ? "Nama pejabat wajib diisi."
+            ? t('procurementForm.officerNameRequired')
             : "",
           officerTitle: !current.data.officerTitle.trim()
-            ? "Jabatan wajib diisi."
+            ? t('procurementForm.titleRequired')
             : "",
         },
       }));
@@ -240,15 +241,15 @@ export function createProcurementFormStore() {
         ...curr,
         status: FormStatus.success,
         message: isEditing
-          ? "Pengadaan berhasil diperbarui!"
-          : "Pengadaan berhasil dibuat!",
+          ? t('procurementForm.updated')
+          : t('procurementForm.created'),
       }));
       return result;
     } catch (error: any) {
       state.update((curr) => ({
         ...curr,
         status: FormStatus.error,
-        message: error.message || "Gagal menyimpan pengadaan.",
+        message: error.message || t('procurementForm.saveFailed'),
       }));
       return null;
     }

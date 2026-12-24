@@ -1,4 +1,5 @@
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
+import { t } from "$lib/utils/i18n";
 import {
   formatGraphqlUrl,
   getDeviceHeaders,
@@ -54,7 +55,7 @@ export async function fetchBackups(serverUrl: string): Promise<Backup[]> {
 }
 
 export async function triggerBackup(serverUrl: string): Promise<Backup> {
-  if (!serverUrl) throw new Error("URL Server wajib diisi.");
+  if (!serverUrl) throw new Error(t('common.serverUrlRequired'));
   const endpoint = formatGraphqlUrl(serverUrl);
   const headers = await getDeviceHeaders();
   const client = getApolloClient(endpoint, headers);
@@ -67,7 +68,7 @@ export async function triggerBackup(serverUrl: string): Promise<Backup> {
 
     const data = result.data?.triggerBackup;
     if (!data) {
-      throw new Error("Gagal membuat backup.");
+      throw new Error(t('backup.createFailed'));
     }
     return data;
   } catch (error) {
@@ -80,7 +81,7 @@ export async function restoreBackup(
   id: string,
 ): Promise<boolean> {
   if (!serverUrl || !id)
-    throw new Error("URL Server dan ID backup wajib diisi.");
+    throw new Error(t('backup.serverAndIdRequired'));
   const endpoint = formatGraphqlUrl(serverUrl);
   const headers = await getDeviceHeaders();
   const client = getApolloClient(endpoint, headers);
@@ -97,7 +98,7 @@ export async function restoreBackup(
 
     const data = result.data?.restoreBackup;
     if (data === undefined || data === null) {
-      throw new Error("Gagal melakukan restore.");
+      throw new Error(t('backup.restoreFailed'));
     }
     return data;
   } catch (error) {
@@ -110,7 +111,7 @@ export async function deleteBackup(
   id: string,
 ): Promise<boolean> {
   if (!serverUrl || !id)
-    throw new Error("URL Server dan ID backup wajib diisi.");
+    throw new Error(t('backup.serverAndIdRequired'));
   const endpoint = formatGraphqlUrl(serverUrl);
   const headers = await getDeviceHeaders();
   const client = getApolloClient(endpoint, headers);
@@ -127,7 +128,7 @@ export async function deleteBackup(
 
     const data = result.data?.deleteBackup;
     if (data === undefined || data === null) {
-      throw new Error("Gagal menghapus backup.");
+      throw new Error(t('backup.deleteFailed'));
     }
     return data;
   } catch (error) {

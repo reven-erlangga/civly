@@ -1,3 +1,4 @@
+import { t } from "$lib/utils/i18n";
 export interface ConfirmOptions {
     title?: string;
     message: string;
@@ -20,7 +21,7 @@ class ConfirmState {
     title = $state("Konfirmasi");
     message = $state("");
     confirmLabel = $state("Ya, Lanjutkan");
-    cancelLabel = $state("Batal");
+    cancelLabel = $state(t('common.cancel'));
     danger = $state(true);
     private resolver: Resolver | null = null;
 
@@ -28,7 +29,7 @@ class ConfirmState {
         this.title = options.title ?? "Konfirmasi";
         this.message = options.message;
         this.confirmLabel = options.confirmLabel ?? "Ya, Lanjutkan";
-        this.cancelLabel = options.cancelLabel ?? "Batal";
+        this.cancelLabel = options.cancelLabel ?? t('common.cancel');
         this.danger = options.danger ?? true;
         this.visible = true;
         return new Promise((resolve) => {

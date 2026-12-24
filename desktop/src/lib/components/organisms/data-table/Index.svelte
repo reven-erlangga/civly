@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/utils/i18n";
     import { Card, Input } from "$lib/components/atoms";
     import type { TableColumn } from "./data-table.type";
     import { text } from "$lib/guidelines";
@@ -76,9 +77,7 @@
                     </tr>
                 {:else}
                     <tr>
-                        <td colspan={columns.length} class="text-center py-8 text-(--text-dim) font-bold">
-                            Tidak ada data yang ditemukan.
-                        </td>
+                        <td colspan={columns.length} class="text-center py-8 text-(--text-dim) font-bold">{t('dataTable.empty')}</td>
                     </tr>
                 {/each}
             </tbody>

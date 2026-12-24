@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { onMount } from "svelte";
     import { Button, DynamicIcon, Skeleton } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
@@ -145,7 +146,7 @@
 </script>
 
 {#if loadingDetail}
-    <div class="flex flex-col gap-5 p-6 w-full" aria-busy="true" aria-label="Memuat detail perusahaan">
+    <div class="flex flex-col gap-5 p-6 w-full" aria-busy="true" aria-label={t('company.loadingDetail')}>
         <div class="flex items-center gap-4">
             <Skeleton variant="circle" class="h-20 w-20 shrink-0" />
             <div class="flex flex-col gap-2 flex-1">
@@ -227,9 +228,7 @@
                 </div>
                 <div class="hero-actions">
                     <Button variant="ghost" size="md" onclick={handleDelete} class="flex items-center gap-1.5">
-                        <DynamicIcon name="m-trash" size={14} />
-                        Hapus
-                    </Button>
+                        <DynamicIcon name="m-trash" size={14} />{t('common.delete')}</Button>
                     <Button variant="primary" size="md" onclick={handleEdit} class="flex items-center gap-1.5">
                         <DynamicIcon name="m-edit" size={14} />
                         Edit
@@ -354,9 +353,9 @@
                         <span class="info-value">{company.foundedYear || "-"}</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label">Jumlah Karyawan</span>
+                        <span class="info-label">{t('company.employeeCount')}</span>
                         <span class="info-value">
-                            {company.employeesCount != null ? `${company.employeesCount.toLocaleString("id-ID")} orang` : "-"}
+                            {company.employeesCount != null ? `${company.employeesCount.toLocaleString(getLocaleTag())} orang` : "-"}
                         </span>
                     </div>
                     <div class="info-row">
@@ -422,8 +421,8 @@
         <div class="p-3.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent)]">
             <DynamicIcon name="m-alert-circle" size={28} />
         </div>
-        <h3 class="text-[calc(16px*var(--text-scale))] font-extrabold text-[var(--text-main)] m-0">Perusahaan tidak ditemukan</h3>
-        <p class="text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] m-0">Data perusahaan mungkin telah dihapus.</p>
+        <h3 class="text-[calc(16px*var(--text-scale))] font-extrabold text-[var(--text-main)] m-0">{t('company.notFound')}</h3>
+        <p class="text-[calc(12px*var(--text-scale))] text-[var(--text-dim)] m-0">{t('company.notFoundHint')}</p>
     </div>
 {/if}
 

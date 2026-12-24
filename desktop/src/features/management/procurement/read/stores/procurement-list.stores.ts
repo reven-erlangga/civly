@@ -1,4 +1,5 @@
 import { derived, get, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import type { Procurement } from "../../shared/types/procurement.type";
 import { pageProcurementsLocal } from "../../shared/services/local-procurement-store.util";
@@ -126,7 +127,7 @@ function createProcurementListStoreInternal() {
         ...s,
         loading: false,
         loadingMore: false,
-        error: e?.message || "Gagal memuat daftar pengadaan.",
+        error: e?.message || t('procurement.loadListFailed'),
       }));
     }
   }

@@ -1,4 +1,5 @@
 import { writable, get } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { fetchProcurements } from "../../features/management/procurement/shared/services/procurement-repository.service";
 import { fetchDocuments, type ProcurementDocumentResult } from "../../features/management/procurement/shared/services/document.service";
@@ -108,7 +109,7 @@ export async function load() {
         // its loading skeleton forever.
         await withTimeout(loadAll(), 20_000, "loadDocuments");
     } catch (err: any) {
-        error.set(err?.message || "Gagal memuat dokumen.");
+        error.set(err?.message || t('files.loadFailed'));
     } finally {
         loading.set(false);
     }

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/utils/i18n";
     import { DynamicIcon } from "$lib/components/atoms";
     import { animations, forms } from "$lib/guidelines";
     import { uiState } from "$lib/stores/ui/ui.svelte";
@@ -52,7 +53,7 @@
                 if (url) onChange(url);
             }
         } catch {
-            error = "Gagal membaca file gambar.";
+            error = t('company.readImageFailed');
         } finally {
             busy = false;
         }
@@ -69,9 +70,7 @@
 </script>
 
 <div class="flex flex-col gap-2">
-    <label for="company-logo-input" class="{forms.label} flex items-center gap-1">
-        Logo Perusahaan
-    </label>
+    <label for="company-logo-input" class="{forms.label} flex items-center gap-1">{t('company.logo')}</label>
 
     <div class="flex items-center gap-4">
         <!-- Preview -->
@@ -84,7 +83,7 @@
             {#if value}
                 <img
                     src={value}
-                    alt="Logo perusahaan"
+                    alt={t('company.logoAlt')}
                     class="w-full h-full object-contain p-1.5"
                 />
             {:else}
@@ -107,7 +106,7 @@
                         <span>Mengunggah...</span>
                     {:else}
                         <DynamicIcon name="upload" size={14} />
-                        <span>Unggah Logo</span>
+                        <span>{t('company.uploadLogo')}</span>
                     {/if}
                 </button>
                 {#if value}
@@ -116,9 +115,7 @@
                         onclick={() => { onChange(""); error = ""; }}
                         disabled={busy}
                         class="h-9 px-3 rounded-xl text-(--color-danger) text-[calc(12px*var(--text-scale))] font-bold cursor-pointer transition-all hover:bg-(--color-danger)/10 disabled:opacity-50"
-                    >
-                        Hapus
-                    </button>
+                    >{t('common.delete')}</button>
                 {/if}
             </div>
             <span class="text-[calc(11px*var(--text-scale))] text-[var(--text-dim)]">

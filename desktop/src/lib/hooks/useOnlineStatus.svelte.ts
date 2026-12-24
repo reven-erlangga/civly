@@ -1,3 +1,4 @@
+import { getLocaleTag } from "$lib/utils/i18n";
 import { onMount } from "svelte";
 
 /**
@@ -12,7 +13,7 @@ export function useOnlineStatus() {
 
     function formatTime(date: Date): string {
         return date
-            .toLocaleDateString("id-ID", {
+            .toLocaleDateString(getLocaleTag(), {
                 year: "numeric",
                 month: "2-digit",
                 day: "2-digit",

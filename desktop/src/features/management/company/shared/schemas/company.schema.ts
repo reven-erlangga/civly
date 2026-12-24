@@ -1,46 +1,47 @@
 import { z } from "zod";
+import { t } from "$lib/utils/i18n";
 
 export const companyFormSchema = z.object({
   id: z.string().optional(),
   code: z
     .string()
-    .max(20, "Kode perusahaan maksimal 20 karakter.")
+    .max(20, t('companySchema.codeMax'))
     .optional()
     .or(z.literal("")),
   name: z
     .string()
-    .min(2, "Nama perusahaan minimal 2 karakter.")
-    .max(150, "Nama perusahaan maksimal 150 karakter."),
+    .min(2, t('companySchema.nameMin'))
+    .max(150, t('companySchema.nameMax')),
   fullAddress: z
     // Optional: empty stays empty (no weird 1-4 character rejection zone).
     .string()
-    .max(500, "Alamat maksimal 500 karakter.")
+    .max(500, t('companySchema.addressMax'))
     .refine((v) => v.length === 0 || v.length >= 5, {
-      message: "Alamat lengkap minimal 5 karakter, atau kosongkan.",
+      message: t('companySchema.addressMin'),
     })
     .optional()
     .or(z.literal("")),
   email: z
     .string()
-    .email("Format email tidak valid.")
+    .email(t('companySchema.emailInvalid'))
     .optional()
     .or(z.literal("")),
   phone: z
     .string()
     .regex(
       /^[\d\s+\-()]*$/,
-      "Nomor telepon hanya boleh berisi angka, +, -, (, ), dan spasi.",
+      t('companySchema.phoneInvalid'),
     )
-    .max(30, "Nomor telepon maksimal 30 karakter.")
+    .max(30, t('companySchema.phoneMax'))
     .optional()
     .or(z.literal("")),
   fax: z
     .string()
     .regex(
       /^[\d\s+\-()]*$/,
-      "Nomor fax hanya boleh berisi angka, +, -, (, ), dan spasi.",
+      t('companySchema.faxInvalid'),
     )
-    .max(30, "Nomor fax maksimal 30 karakter.")
+    .max(30, t('companySchema.faxMax'))
     .optional()
     .or(z.literal("")),
   website: z.preprocess(
@@ -58,29 +59,29 @@ export const companyFormSchema = z.object({
     z
       .string()
       .url(
-        "Format website URL tidak valid (harus diawali http:// atau https://).",
+        t('company.websiteInvalid'),
       )
       .optional()
       .or(z.literal("")),
   ),
   industry: z.string().optional().or(z.literal("")),
-  city: z.string().max(150, "Kota maksimal 150 karakter.").optional().or(z.literal("")),
-  province: z.string().max(150, "Provinsi maksimal 150 karakter.").optional().or(z.literal("")),
-  country: z.string().max(150, "Negara maksimal 150 karakter.").optional().or(z.literal("")),
+  city: z.string().max(150, t('companySchema.cityMax')).optional().or(z.literal("")),
+  province: z.string().max(150, t('companySchema.provinceMax')).optional().or(z.literal("")),
+  country: z.string().max(150, t('companySchema.countryMax')).optional().or(z.literal("")),
   postalCode: z
     .string()
-    .regex(/^[\d\s-]*$/, "Kode pos hanya boleh berisi angka, spasi, dan tanda strip.")
-    .max(20, "Kode pos maksimal 20 karakter.")
+    .regex(/^[\d\s-]*$/, t('companySchema.postalInvalid'))
+    .max(20, t('companySchema.postalMax'))
     .optional()
     .or(z.literal("")),
-  legalEntity: z.string().max(50, "Bentuk usaha maksimal 50 karakter.").optional().or(z.literal("")),
+  legalEntity: z.string().max(50, t('companySchema.legalEntityMax')).optional().or(z.literal("")),
   foundedYear: z.preprocess(
     (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
-    z.number().int("Tahun berdiri harus bilangan bulat.").min(1800, "Tahun berdiri minimal 1800.").max(2100, "Tahun berdiri maksimal 2100.").optional(),
+    z.number().int(t('companySchema.foundedYearInt')).min(1800, t('companySchema.foundedYearMin')).max(2100, t('companySchema.foundedYearMax')).optional(),
   ),
   employeesCount: z.preprocess(
     (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
-    z.number().int("Jumlah karyawan harus bilangan bulat.").min(0, "Jumlah karyawan tidak boleh negatif.").max(1000000, "Jumlah karyawan terlalu besar.").optional(),
+    z.number().int(t('companySchema.employeesInt')).min(0, t('companySchema.employeesMin')).max(1000000, t('companySchema.employeesMax')).optional(),
   ),
   status: z.string().optional().or(z.literal("")),
   description: z.string().max(1000, "Deskripsi maksimal 1000 karakter.").optional().or(z.literal("")),

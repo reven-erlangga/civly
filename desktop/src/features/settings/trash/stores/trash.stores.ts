@@ -39,7 +39,7 @@ function createTrashStore() {
                 const items = await fetchTrashItems(resolveServerUrl());
                 update((s) => ({ ...s, items }));
             } catch (e: any) {
-                update((s) => ({ ...s, error: e?.message || "Gagal memuat item trash." }));
+                update((s) => ({ ...s, error: e?.message || t('trash.loadFailed') }));
             } finally {
                 update((s) => ({ ...s, isLoading: false }));
             }
@@ -51,7 +51,7 @@ function createTrashStore() {
                 await restoreItem(resolveServerUrl(), id);
                 update((s) => ({ ...s, items: s.items.filter((i) => i.id !== id) }));
             } catch (e: any) {
-                update((s) => ({ ...s, error: e?.message || "Gagal memulihkan item." }));
+                update((s) => ({ ...s, error: e?.message || t('trash.restoreFailed') }));
             } finally {
                 update((s) => ({ ...s, isBusy: false }));
             }
@@ -64,7 +64,7 @@ function createTrashStore() {
                 await permanentDelete(resolveServerUrl(), id);
                 update((s) => ({ ...s, items: s.items.filter((i) => i.id !== id) }));
             } catch (e: any) {
-                update((s) => ({ ...s, error: e?.message || "Gagal menghapus item." }));
+                update((s) => ({ ...s, error: e?.message || t('trash.deleteFailed') }));
             } finally {
                 update((s) => ({ ...s, isBusy: false }));
             }

@@ -4,7 +4,7 @@
     import { fade, fly } from "svelte/transition";
     import { DynamicIcon, Button, Modal, Textarea, Skeleton } from "$lib/components/atoms";
     import { animations } from "$lib/guidelines";
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import type { ProjectFile } from "$lib/stores/projects/projects.svelte";
     import { openPage } from "$lib/navigation/open-page";
@@ -128,7 +128,7 @@
             size: previewDoc.fileSize ? `${(previewDoc.fileSize / 1024).toFixed(1)} KB` : "",
             type: fileExt(fileName),
             uploadedAt: previewDoc.createdAt
-                ? new Date(previewDoc.createdAt).toLocaleDateString("id-ID")
+                ? new Date(previewDoc.createdAt).toLocaleDateString(getLocaleTag())
                 : "",
             url: source || undefined,
             content: source || undefined,
@@ -178,7 +178,7 @@
             selectedFile = null;
             docNotes = "";
         } catch (err: any) {
-            uploadError = err?.message || "Gagal mengunggah dokumen.";
+            uploadError = err?.message || t('files.uploadFailed');
         } finally {
             isUploading = false;
         }
@@ -229,8 +229,8 @@
 {:else if previewDoc && !previewFile}
     <div class="flex flex-col flex-1 items-center justify-center gap-3 text-(--text-dim)">
         <DynamicIcon name="m-alert" size={28} />
-        <span class="text-[calc(13px*var(--text-scale))] font-bold">Preview tidak dapat dimuat.</span>
-        <Button variant="secondary" size="sm" onclick={closePreview}>Kembali</Button>
+        <span class="text-[calc(13px*var(--text-scale))] font-bold">{t('files.previewFailed')}</span>
+        <Button variant="secondary" size="sm" onclick={closePreview}>{t('common.back')}</Button>
     </div>
 {:else}
     <div class="flex flex-col h-full w-full p-6 animate-up overflow-auto" in:fade>
@@ -350,7 +350,7 @@
                                 <DynamicIcon name="m-file" size={28} />
                             </div>
                             <span class="text-[calc(14px*var(--text-scale))] font-extrabold text-(--text-main)">{t('files.emptyFolder')}</span>
-                            <span class="text-[calc(12px*var(--text-scale))] font-medium text-(--text-dim) max-w-xs">Unggah berkas atau dokumen baru untuk melihatnya di folder ini.</span>
+                            <span class="text-[calc(12px*var(--text-scale))] font-medium text-(--text-dim) max-w-xs">{t('files.uploadHint')}</span>
                             <Button
                                 variant="secondary"
                                 size="sm"
@@ -380,7 +380,7 @@
                                                 {(doc.fileSize / 1024).toFixed(1)} KB
                                             {/if}
                                             {#if doc.createdAt}
-                                                · {new Date(doc.createdAt).toLocaleDateString("id-ID")}
+                                                · {new Date(doc.createdAt).toLocaleDateString(getLocaleTag())}
                                             {/if}
                                         </span>
                                         {#if doc.notes}
@@ -439,7 +439,7 @@
                     <span class="text-[calc(13px*var(--text-scale))] font-bold text-[var(--accent)] truncate max-w-full">
                         {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
                     </span>
-                    <span class="text-[calc(11px*var(--text-scale))] text-[var(--text-dim)]">Klik untuk mengganti berkas</span>
+                    <span class="text-[calc(11px*var(--text-scale))] text-[var(--text-dim)]">{t('files.clickToReplace')}</span>
                 {:else}
                     <span class="text-[calc(13px*var(--text-scale))] font-bold text-[var(--text-main)]">
                         {t('files.selectFile')}
@@ -469,7 +469,7 @@
                 disabled={isUploading}
                 onclick={() => { showUploadModal = false; }}
             >
-                {t('common.cancel') || 'Batal'}
+                {t('common.cancel') || t('common.cancel')}
             </Button>
             <Button
                 variant="primary"

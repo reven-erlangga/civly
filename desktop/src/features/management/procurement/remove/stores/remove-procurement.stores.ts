@@ -1,4 +1,5 @@
 import { derived, get, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { Procurement } from "../../shared/types/procurement.type";
 import { deleteProcurementRemote } from "../services/remove-procurement.service";
 
@@ -48,7 +49,7 @@ export async function confirmDelete(): Promise<boolean> {
         state.update((s) => ({
             ...s,
             deleting: false,
-            error: error?.message || "Gagal menghapus pengadaan.",
+            error: error?.message || t('procurement.deleteFailed'),
         }));
         return false;
     }

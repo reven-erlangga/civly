@@ -1,4 +1,5 @@
 import type { BaseResponse } from "@shared/type/response.type";
+import { t, getLocaleTag } from "$lib/utils/i18n";
 
 export interface AudioRecordRequest {
     language?: string;
@@ -21,7 +22,7 @@ export interface CommentPlaybackData {
 export class AudioListenerStore {
     // ---- Config / Request State ---- //
     request = $state<AudioRecordRequest>({
-        language: "id-ID"
+        language: getLocaleTag()
     });
 
     // ---- Audio Draft Response (Standard BaseResponse) ---- //
@@ -141,7 +142,7 @@ export class AudioListenerStore {
             this.speechRecognition = new SR();
             this.speechRecognition.continuous = true;
             this.speechRecognition.interimResults = true;
-            this.speechRecognition.lang = this.request.language || "id-ID";
+            this.speechRecognition.lang = this.request.language || getLocaleTag();
             let finalText = "";
             this.speechRecognition.onresult = (e: any) => {
                 let interim = "";
@@ -228,7 +229,7 @@ export class AudioListenerStore {
                 data: {
                     audioUrl: null,
                     duration: dur,
-                    transcript: this.response.data?.transcript || "(Transkrip tidak tersedia)"
+                    transcript: this.response.data?.transcript || t('docViewer.transcriptUnavailable')
                 },
                 meta: { loading: false, status: "warning", message: "Microphone tidak tersedia. Rekaman tidak dapat disimpan." },
                 errors: [{ field: "microphone", message: "Microphone tidak tersedia atau akses ditolak." }]

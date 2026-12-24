@@ -1,3 +1,4 @@
+import { t } from "$lib/utils/i18n";
 import type {
   CreateProcurementInput,
   Procurement,
@@ -59,7 +60,7 @@ function newCode(id: string): string {
   return `PROJ-${id.slice(0, 6).toUpperCase()}`;
 }
 
-/** Resolve the owning company (the app's "Perusahaan") for display. */
+/** Resolve the owning company (the app's t('quickCreate.company')) for display. */
 function resolveCompany(clientId?: string): { id: string; name: string } | null {
   if (!clientId) return null;
   try {

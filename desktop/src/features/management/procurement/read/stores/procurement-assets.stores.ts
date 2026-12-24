@@ -1,4 +1,5 @@
 import { projectsState } from "$lib/stores/projects/projects.svelte";
+import { t } from "$lib/utils/i18n";
 import type { ProcurementAsset } from "../../shared/types/procurement.type";
 import { saveAssets, saveLocalExtras } from "./procurement-detail.stores";
 
@@ -47,8 +48,10 @@ export async function upsertAssetLocal(
     if (projectId) {
         projectsState.addActivity(
             projectId,
-            editingId ? "Aset Diubah" : "Aset Baru Ditambahkan",
-            `Aset "${data.assetName}" ${editingId ? "telah diubah" : "telah ditambahkan"} ke pengadaan.`,
+            editingId ? t('procurement.assetChangedTitle') : t('procurement.assetAdded'),
+            editingId
+                ? t('procurement.assetChangedNamed', { name: data.assetName })
+                : t('procurement.assetAddedNamed', { name: data.assetName }),
             "User",
             "info"
         );
@@ -67,8 +70,8 @@ export async function deleteAssetLocal(
     if (projectId) {
         projectsState.addActivity(
             projectId,
-            "Aset Dihapus",
-            `Aset "${removed?.assetName || assetId}" telah dihapus.`,
+            t('procurement.assetDeleted'),
+            t('procurement.assetDeletedNamed', { name: removed?.assetName || assetId }),
             "User",
             "warning"
         );

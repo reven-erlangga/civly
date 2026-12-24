@@ -1,4 +1,5 @@
 import { derived, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import type { Company, CompanyState } from "../../shared/types/company.type";
 import {
@@ -191,7 +192,7 @@ function createCompanyStoreInternal() {
         meta: {
           loading: false,
           status: FormStatus.error,
-          message: error.message || "Gagal memuat detail perusahaan.",
+          message: error.message || t('company.loadDetailFailed'),
         },
       }));
     }
@@ -229,7 +230,7 @@ function createCompanyStoreInternal() {
     } catch (error: any) {
       state.update((curr) => ({
         ...curr,
-        meta: { loading: false, status: FormStatus.error, message: error.message || "Gagal menghapus perusahaan." },
+        meta: { loading: false, status: FormStatus.error, message: error.message || t('company.deleteFailed') },
       }));
       return false;
     }
@@ -294,7 +295,7 @@ function createCompanyStoreInternal() {
         meta: {
           loading: false,
           status: FormStatus.error,
-          message: error.message || "Gagal memuat daftar perusahaan.",
+          message: error.message || t('company.loadListFailed'),
         },
       }));
     }

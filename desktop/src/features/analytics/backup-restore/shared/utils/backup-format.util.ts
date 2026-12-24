@@ -1,3 +1,4 @@
+import { getLocaleTag } from "$lib/utils/i18n";
 /** Pure view formatters for the backup history (no state). */
 
 export function getStatusClass(status: string): string {
@@ -12,7 +13,7 @@ export function getStatusClass(status: string): string {
 export function formatDate(dateStr: string | null): string {
     if (!dateStr) return "-";
     const d = new Date(dateStr);
-    return d.toLocaleDateString("id-ID", {
+    return d.toLocaleDateString(getLocaleTag(), {
         year: "numeric",
         month: "2-digit",
         day: "2-digit",

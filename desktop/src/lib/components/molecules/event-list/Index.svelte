@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { Button, Card, DynamicIcon, EmptyState } from "$lib/components/atoms";
     import type { CalendarEvent } from "./event-list.type";
     import { text } from "$lib/guidelines";
@@ -22,7 +22,11 @@
         title?: string;
         addButtonLabel?: string;
     }>();
-    const monthsName = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    const monthsName = $derived.by(() =>
+        Array.from({ length: 12 }, (_, i) =>
+            new Intl.DateTimeFormat(getLocaleTag(), { month: "short" }).format(new Date(2024, i, 1)),
+        ),
+    );
 </script>
 
 <Card class="h-[360px] flex flex-col">

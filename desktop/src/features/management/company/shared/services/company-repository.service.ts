@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "$lib/utils/i18n";
 import { getApolloClient } from "@shared/graphql/apollo-client.graphql";
 import {
   formatGraphqlUrl,
@@ -178,7 +179,7 @@ export async function saveCompanyLocal(input: CreateCompanyInput): Promise<Compa
     // to hide everything from schema drift to storage failures.
     console.warn("saveCompanyLocal failed:", e);
     const reason = e instanceof Error ? e.message : String(e);
-    throw new Error(`Gagal menyimpan ke penyimpanan lokal: ${reason}`);
+    throw new Error(t('common.saveToLocalFailed', { reason }));
   }
 }
 
@@ -290,7 +291,7 @@ export async function fetchCompanyById(
   id: string,
 ): Promise<Company> {
   if (!serverUrl || !id)
-    throw new Error("URL Server dan ID Perusahaan wajib diisi.");
+    throw new Error(t('company.serverAndIdRequired'));
   const endpoint = formatGraphqlUrl(serverUrl);
   const headers = await getDeviceHeaders();
   const client = getApolloClient(endpoint, headers);
@@ -307,7 +308,7 @@ export async function fetchCompanyById(
     });
 
     if (!result.data?.company) {
-      throw new Error("Perusahaan tidak ditemukan.");
+      throw new Error(t('company.notFoundPeriod'));
     }
 
     return result.data.company;
@@ -325,7 +326,7 @@ export async function createCompany(
   // that includes the underlying cause.
   const localCompany = await saveCompanyLocal(input);
   if (!localCompany) {
-    throw new Error("Gagal menyimpan perusahaan ke penyimpanan lokal: hasil penyimpanan kosong.");
+    throw new Error(t('company.saveLocalFailed'));
   }
 
   // 2. Queue sync to backend (fire-and-forget)
@@ -460,7 +461,7 @@ export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error || new Error("Gagal membaca file."));
+    reader.onerror = () => reject(reader.error || new Error(t('company.readFileFailed')));
     reader.readAsDataURL(file);
   });
 }

@@ -206,7 +206,7 @@
                     results.push({
                         id: `document-${hit.id}`,
                         name: hit.title,
-                        category: t("files.title") || "Dokumen",
+                        category: t("files.title") || t('quickCreate.documents'),
                         icon: "file",
                         action: () => {
                             openPage("files", {

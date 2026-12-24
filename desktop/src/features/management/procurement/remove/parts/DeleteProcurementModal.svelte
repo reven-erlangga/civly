@@ -50,11 +50,11 @@
                 </h3>
             </div>
             <p class="{text.subtitle} m-0">
-                Apakah Anda yakin ingin menghapus pengadaan "
+                {t('procurement.deleteConfirmPrefix')} "
                 <span class="font-bold text-[var(--text-main)]">
                     {$removeTarget?.name || ''}
                 </span>
-                "? Tindakan ini tidak bisa dibatalkan.
+                "? {t('common.cannotBeUndone')}
             </p>
             {#if $removeError}
                 <p class="{text.dangerMessage} m-0">

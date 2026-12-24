@@ -1,4 +1,5 @@
 import { projectsState } from "$lib/stores/projects/projects.svelte";
+import { t } from "$lib/utils/i18n";
 import { getLocalProject, saveLocalExtras } from "./procurement-detail.stores";
 
 /** Local (offline-first) task/milestone mutations for one procurement. */
@@ -20,8 +21,10 @@ export async function toggleTaskLocal(projectId: string | null, taskId: string):
     projectsState.projects = [...projectsState.projects];
     projectsState.addActivity(
         projectId,
-        task.completed ? "Tugas Selesai" : "Tugas Dibuka Kembali",
-        `Tugas "${task.name}" ditandai sebagai ${task.completed ? 'selesai' : 'belum selesai'}.`,
+        task.completed ? t('procurement.taskDone') : t('procurement.taskReopened'),
+        task.completed
+            ? t('procurement.taskMarkedDoneNamed', { name: task.name })
+            : t('procurement.taskMarkedNotDoneNamed', { name: task.name }),
         "User",
         task.completed ? "success" : "info"
     );
@@ -39,8 +42,8 @@ export async function deleteTaskLocal(projectId: string | null, taskId: string):
     projectsState.projects = [...projectsState.projects];
     projectsState.addActivity(
         projectId,
-        "Tugas Dihapus",
-        `Tugas "${task.name}" telah dihapus secara lokal.`,
+        t('procurement.taskDeleted'),
+        t('procurement.taskDeletedNamed', { name: task.name }),
         "User",
         "warning"
     );
@@ -76,8 +79,8 @@ export async function upsertMilestoneLocal(
         projectsState.projects = [...projectsState.projects];
         projectsState.addActivity(
             projectId,
-            "Tugas Baru Ditambahkan",
-            `Tugas "${data.name}" telah ditambahkan ke pengadaan.`,
+            t('procurement.taskAddedTitle'),
+            t('procurement.taskAddedNamed', { name: data.name }),
             "User",
             "info"
         );

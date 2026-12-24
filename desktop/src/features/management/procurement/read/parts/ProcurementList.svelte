@@ -14,7 +14,7 @@
     import { createProcurementListStore } from "../stores/procurement-list.stores";
     import RemoveProcurement from "../../remove/Index.svelte";
     import { openConfirmDelete } from "../../remove/stores/remove-procurement.stores";
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
 
     let { tab } = $props<{ tab: { path: string } }>();
     const fetchStore = createProcurementFetchStore();
@@ -68,7 +68,7 @@
                     name: project.name,
                     status: project.status,
                     priority: project.priority,
-                    budget: `Rp ${Number(project.budget).toLocaleString("id-ID")}`,
+                    budget: `Rp ${Number(project.budget).toLocaleString(getLocaleTag())}`,
                     deadline: project.deadline,
                     officer: { name: project.officer?.name }
                 }),
@@ -128,9 +128,7 @@
             >
                 Procurement
             </h2>
-            <p class="text-[calc(13px*var(--text-scale))] font-bold text-(--text-dim) m-0">
-                Daftar pengadaan.
-            </p>
+            <p class="text-[calc(13px*var(--text-scale))] font-bold text-(--text-dim) m-0">{t('procurement.listHeading')}</p>
         </div>
         <Button
             variant="primary"

@@ -1,4 +1,5 @@
 import { derived, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { Activity, ActivityState } from "../types/activity.type";
 import { fetchActivities } from "../services/activity-repository.service";
 import { uiState } from "$lib/stores/ui/ui.svelte";
@@ -67,7 +68,7 @@ function createActivityStoreInternal() {
                 meta: {
                     loading: false,
                     status: FormStatus.error,
-                    message: error.message || "Gagal memuat riwayat aktivitas.",
+                    message: error.message || t('activity.loadFailed'),
                 },
             }));
         }

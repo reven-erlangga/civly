@@ -5,7 +5,7 @@
 import { ArrowLeft } from "@lucide/svelte";
     import { TaskList, EventList, DateTimePicker } from "$lib/components/molecules";
     import { DynamicIcon, SocialButton, Modal, Input, Textarea, Button, Toast } from "$lib/components/atoms";
-    import { t } from "$lib/utils/i18n";
+    import { t, getLocaleTag } from "$lib/utils/i18n";
     import { tabsState } from "$lib/stores/tabs/tabs.svelte";
     import { openPage } from "$lib/navigation/open-page";
     import { uiState } from "$lib/stores/ui/ui.svelte";
@@ -155,7 +155,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                     name: project.name,
                     status: project.status,
                     priority: project.priority,
-                    budget: `${project.currency || "IDR"} ${Number(project.budget).toLocaleString("id-ID")}`,
+                    budget: `${project.currency || "IDR"} ${Number(project.budget).toLocaleString(getLocaleTag())}`,
                     deadline: project.deadline || "",
                     startDate: project.startDate || "",
                     location: project.location || "",
@@ -217,7 +217,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             }
             showToast(`Status diubah ke ${next}`, "success");
         } catch (e: any) {
-            showToast(e?.message || "Gagal mengubah status.", "error");
+            showToast(e?.message || t('procurement.statusChangeFailed'), "error");
         } finally {
             statusBusy = false;
         }
@@ -259,7 +259,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
         activities.length > 0
             ? activities.map(a => ({
                   id: a.id,
-                  date: a.createdAt ? new Date(a.createdAt).toLocaleDateString("id-ID") : "",
+                  date: a.createdAt ? new Date(a.createdAt).toLocaleDateString(getLocaleTag()) : "",
                   title: a.action,
                   description: a.description,
                   user: "System",
@@ -379,7 +379,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             },
             { label: "divider" },
             {
-                label: "Hapus Event",
+                label: t('procurement.deleteEventLabel'),
                 danger: true,
                 icon: "m-trash",
                 action: () => handleDeleteEvent(eventItem)
@@ -389,7 +389,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
 
     async function handleDeleteEvent(eventItem: any) {
         if (!matchedProject) return;
-        if (await askConfirm(`Hapus event "${eventItem.title}"?`)) {
+        if (await askConfirm(t('procurement.deleteEventConfirm', { name: eventItem.title }))) {
             await deleteEventLocal(projectId, eventItem.id);
         }
     }
@@ -420,7 +420,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
     }
 
     async function handleDeleteTask(taskItem: any) {
-        if (await askConfirm(`Hapus tugas "${taskItem.name}"?`)) {
+        if (await askConfirm(t('procurement.deleteTaskConfirm', { name: taskItem.name }))) {
             if (!uiState.isBackendConnected) {
                 await deleteTaskLocal(projectId, taskItem.id);
                 return;
@@ -498,7 +498,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
     }
 
     async function handleDeleteAsset(asset: ProcurementAsset) {
-        if (await askConfirm(`Hapus aset "${asset.assetName}"?`)) {
+        if (await askConfirm(t('procurement.deleteAssetConfirm', { name: asset.assetName }))) {
             assets = await deleteAssetLocal(projectId, assets, asset.id);
             if (uiState.isBackendConnected && project) {
                 try {
@@ -644,7 +644,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
     // Confirm the PIN: open (decrypt for viewing), lock (set a PIN) or unpin.
     async function confirmLock() {
         if (!projectId || !matchedProject || !lockTargetName) return;
-        if (!isValidPin(lockPin)) { lockError = "PIN harus 6 digit."; return; }
+        if (!isValidPin(lockPin)) { lockError = t('procurement.pinMust6'); return; }
         const target = matchedProject.files.find(f => f.name === lockTargetName);
         if (!target) return;
         const mode = lockMode;
@@ -670,7 +670,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             showLockPinModal = false;
             lockTargetName = null;
             lockPin = "";
-            showToast(mode === "unpin" ? "Pin berkas dilepas" : mode === "lock" ? "Berkas dikunci dengan PIN" : "Berkas dibuka", "success");
+            showToast(mode === "unpin" ? t('docViewer.pinUnlinkShort') : mode === "lock" ? t('docViewer.pinLocked') : t('docViewer.pinUnlocked'), "success");
             if (pendingOpenFile) {
                 const next = pendingOpenFile;
                 pendingOpenFile = null;
@@ -678,8 +678,8 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             }
         } catch (e) {
             lockError = mode === "lock"
-                ? "Gagal mengunci berkas."
-                : "PIN salah. Gagal membuka/mengubah pin berkas.";
+                ? t('procurement.lockFileFailed')
+                : t('procurement.pinWrong');
             lockPin = "";
         } finally {
             lockBusy = false;
@@ -827,7 +827,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
             `Perusahaan Pelaksana: ${project.client?.name || "-"}`,
             `Pemberi Tugas: ${project.serviceProvider || "-"}`,
             `Status: ${project.status} (${project.progress ?? 0}%)`,
-            `Budget: ${project.currency || "IDR"} ${Number(project.budget || 0).toLocaleString("id-ID")}`,
+            `${t('procurement.budget')}: ${project.currency || "IDR"} ${Number(project.budget || 0).toLocaleString(getLocaleTag())}`,
             `Deadline: ${project.deadline || "-"}`,
             `Pejabat: ${project.officer?.name || "-"}${officerEmail ? ` (${officerEmail})` : ""}`,
         ].join("\n");
@@ -901,7 +901,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 {/if}
                 <div class="bg-(--bg-card) p-3 rounded-[12px]">
                     <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase block">{t('procurement.budgetLabel')}</span>
-                    <span class="text-[calc(14px*var(--text-scale))] font-extrabold text-(--text-main) mt-1 block">{project.currency || "IDR"} {Number(project.budget).toLocaleString("id-ID")}</span>
+                    <span class="text-[calc(14px*var(--text-scale))] font-extrabold text-(--text-main) mt-1 block">{project.currency || "IDR"} {Number(project.budget).toLocaleString(getLocaleTag())}</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase tracking-[0.06em]">{t('procurement.startDate')}</span>
@@ -919,7 +919,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 {/if}
                 {#if project.notes}
                     <div class="bg-(--bg-card) p-3 rounded-[12px] flex flex-col gap-1">
-                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase">Catatan</span>
+                        <span class="text-[calc(10px*var(--text-scale))] font-extrabold text-(--text-dim) uppercase">{t('procurement.notes')}</span>
                         <span class="text-[calc(12.5px*var(--text-scale))] font-semibold text-(--text-main) leading-relaxed">{project.notes}</span>
                     </div>
                 {/if}
@@ -952,7 +952,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                         {#if project.officer.phone?.censored}
                             <SocialButton
                                 href="tel:{project.officer.phone.censored}"
-                                title="Telepon {project.officer.name}"
+                                title={t('procurement.officerPhoneTitle', { name: project.officer.name })}
                             >
                                 <Phone size="18" />
                             </SocialButton>
@@ -960,7 +960,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                         {#if project.officer.email?.censored}
                             <SocialButton
                                 href="mailto:{project.officer.email.censored}"
-                                title="Email {project.officer.name}"
+                                title={t('procurement.officerEmailTitle', { name: project.officer.name })}
                             >
                                 <Mail size="18" />
                             </SocialButton>
@@ -975,7 +975,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                     class="flex items-center justify-between mt-2 pt-2 border-t border-(--glass-border) w-full"
                 >
                     <span class="text-[calc(11px*var(--text-scale))] font-bold text-(--text-dim)"
-                        >Perusahaan Pelaksana</span
+                        >{t('procurement.implementingCompany')}</span
                     >
                     <span
                         class="text-[calc(12px*var(--text-scale))] font-extrabold text-(--text-main)"
@@ -1051,7 +1051,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 <td>{project.priority}</td>
             </tr>
             <tr>
-                <th>Perusahaan Pelaksana</th>
+                <th>{t('procurement.implementingCompany')}</th>
                 <td>{project.client?.name || "-"}</td>
                 <th>{t('procurement.officerTitle')}</th>
                 <td>{project.officer?.name || "-"}{project.officer?.title ? ` — ${project.officer.title}` : ""}</td>
@@ -1060,7 +1060,7 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 <th>Pemberi Tugas</th>
                 <td>{project.serviceProvider || "-"}</td>
                 <th>{t('procurement.budgetLabel')}</th>
-                <td>{project.currency || "IDR"} {Number(project.budget || 0).toLocaleString("id-ID")}</td>
+                <td>{project.currency || "IDR"} {Number(project.budget || 0).toLocaleString(getLocaleTag())}</td>
             </tr>
             <tr>
                 <th>{t('procurement.startDate')}</th>
@@ -1185,13 +1185,13 @@ import { uploadFilesLocal, deleteFileLocal } from "../stores/procurement-documen
                 {#each ["1","2","3","4","5","6","7","8","9"] as d}
                     <button onclick={() => { if (lockPin.length < 6) lockPin += d; lockError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[calc(18px*var(--text-scale))] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">{d}</button>
                 {/each}
-                <button onclick={() => lockPin = lockPin.slice(0, -1)} aria-label="Hapus angka" title="Hapus" class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-dim) font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors flex items-center justify-center">
+                <button onclick={() => lockPin = lockPin.slice(0, -1)} aria-label={t('procurement.clearNumber')} title={t('common.delete')} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-dim) font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors flex items-center justify-center">
                     <Delete size={16} stroke-width={2.5} />
                 </button>
                 <button onclick={() => { if (lockPin.length < 6) lockPin += "0"; lockError = ""; }} class="p-3 rounded-[12px] bg-(--bg-card) text-(--text-main) text-[calc(18px*var(--text-scale))] font-extrabold border-none cursor-pointer hover:bg-(--accent)/10 transition-colors">0</button>
                 <button onclick={confirmLock} disabled={lockPin.length !== 6 || lockBusy} class="p-3 rounded-[12px] border-none bg-(--accent) text-white text-[calc(14px*var(--text-scale))] font-extrabold cursor-pointer disabled:opacity-30 hover:opacity-90 transition-opacity">{lockBusy ? "..." : 'OK'}</button>
             </div>
-            <button class="text-[calc(12px*var(--text-scale))] font-bold text-(--text-dim) cursor-pointer bg-none border-none" onclick={() => { showLockPinModal = false; lockTargetName = null; lockPin = ""; lockError = ""; }}>Batal</button>
+            <button class="text-[calc(12px*var(--text-scale))] font-bold text-(--text-dim) cursor-pointer bg-none border-none" onclick={() => { showLockPinModal = false; lockTargetName = null; lockPin = ""; lockError = ""; }}>{t('common.cancel')}</button>
         </div>
     {/snippet}
 </Modal>

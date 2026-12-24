@@ -1,4 +1,5 @@
 import type * as XLSXType from "xlsx";
+import { t } from "$lib/utils/i18n";
 
 /** Pure helpers for the document viewer pages (no state). */
 
@@ -14,7 +15,7 @@ export async function generateDefaultWorkbook(): Promise<XLSXType.WorkBook> {
     // Loaded on demand so `xlsx` (~860 KB) stays out of the startup bundle.
     const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
-    const rabData = [["No","Uraian Pekerjaan","Satuan","Volume","Harga Satuan (Rp)","Jumlah Total (Rp)"],[1,"Pekerjaan Persiapan & Mobilisasi","Ls",1,150000000,150000000],[2,"Galian Tanah Keras","M3",1240,45000,55800000],[3,"Beton Mutu Tinggi K-350","M3",850,1450000,1232500000],[4,"Baja Tulangan U-40","Kg",45000,14800,666000000],["","Sub Total","","","",2104300000]];
+    const rabData = [["No","Uraian Pekerjaan","Satuan","Volume","Harga Satuan (Rp)",t('docViewer.totalAmount')],[1,"Pekerjaan Persiapan & Mobilisasi","Ls",1,150000000,150000000],[2,"Galian Tanah Keras","M3",1240,45000,55800000],[3,"Beton Mutu Tinggi K-350","M3",850,1450000,1232500000],[4,"Baja Tulangan U-40","Kg",45000,14800,666000000],["","Sub Total","","","",2104300000]];
     const ws1 = XLSX.utils.aoa_to_sheet(rabData); XLSX.utils.book_append_sheet(wb, ws1, "RAB Utama");
     const hargaData = [["No","Bahan/Upah","Satuan","Harga Dasar (Rp)","Keterangan"],[1,"Semen Portland","Zak",72000,"SNI"],[2,"Pasir Beton","M3",280000,"Lokal"],[3,"Batu Pecah 2/3","M3",310000,"Penyedia A"],[4,"Baja Tulangan","Kg",13500,"Pabrikan"],[5,"Pekerja","Org/Hari",120000,"Uang Harian"],[6,"Tukang Besi","Org/Hari",150000,"Sertifikasi"]];
     const ws2 = XLSX.utils.aoa_to_sheet(hargaData); XLSX.utils.book_append_sheet(wb, ws2, "Harga Satuan");

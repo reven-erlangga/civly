@@ -1,1 +1,1 @@
-export { getCurrentLocale, setLanguage, t } from "./i18n.svelte";
+export { getCurrentLocale, getLocaleTag, setLanguage, t } from "./i18n.svelte";

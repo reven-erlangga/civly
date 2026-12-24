@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "$lib/utils/i18n";
 import { getDeviceHeaders } from "./fingerprint.util";
 import { formatGraphqlUrl } from "./format.util";
 import { lookupSyncMutation } from "./registry.util";
@@ -219,7 +220,7 @@ async function uploadQueuedAttachment(
     headers: Record<string, string>,
 ): Promise<void> {
     const { fileName, localPath, procurementId } = JSON.parse(item.payload);
-    if (!procurementId) throw new Error("Lampiran antrean tanpa procurementId — tidak ada target /api/upload");
+    if (!procurementId) throw new Error(t('sync.queuedAttachmentNoTarget'));
     const base64 = await invoke<string>("read_attachment_local", { path: localPath });
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const form = new FormData();
@@ -231,7 +232,7 @@ async function uploadQueuedAttachment(
         body: form,
         headers: { ...headers, "Idempotency-Key": item.idempotency_key || generateIdempotencyKey() },
     });
-    if (!resp.ok) throw new Error(`Upload lampiran gagal: HTTP ${resp.status} ${await resp.text().catch(() => "")}`);
+    if (!resp.ok) throw new Error(`${t('sync.uploadFailedHttp', { status: String(resp.status) })} ${await resp.text().catch(() => "")}`);
 }
 
 async function markEntityStored(entityType: string, variables: Record<string, any>) {

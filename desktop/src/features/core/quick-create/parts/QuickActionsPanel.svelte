@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { t } from "$lib/utils/i18n";
     import { uiState } from "$lib/stores/ui/ui.svelte";
     import { openPage } from "$lib/navigation/open-page";
     import type { PageId } from "$lib/navigation/pages.meta";
@@ -26,8 +27,8 @@
                         <Plus size="24" />
                     </div>
                     <div class="meta">
-                        <span class="label">Buat Pengadaan</span>
-                        <span class="sub">Buka daftar pengadaan</span>
+                        <span class="label">{t('quickCreate.createProcurement')}</span>
+                        <span class="sub">{t('quickCreate.openProcurementList')}</span>
                     </div>
                 </button>
 
@@ -36,8 +37,8 @@
                         <Briefcase size="24" />
                     </div>
                     <div class="meta">
-                        <span class="label">Perusahaan</span>
-                        <span class="sub">Kelola data perusahaan</span>
+                        <span class="label">{t('quickCreate.company')}</span>
+                        <span class="sub">{t('quickCreate.manageCompanies')}</span>
                     </div>
                 </button>
 
@@ -46,8 +47,8 @@
                         <FileText size="24" />
                     </div>
                     <div class="meta">
-                        <span class="label">Dokumen</span>
-                        <span class="sub">Unggah dan cari dokumen</span>
+                        <span class="label">{t('quickCreate.documents')}</span>
+                        <span class="sub">{t('quickCreate.uploadSearchDocuments')}</span>
                     </div>
                 </button>
 

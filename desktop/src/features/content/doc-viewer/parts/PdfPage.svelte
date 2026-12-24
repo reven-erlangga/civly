@@ -131,7 +131,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                         variant="ghost"
                         size="sm"
                         onclick={() => documentActionStore.downloadFile(file)}
-                        title="Unduh Dokumen"
+                        title={t('docViewer.downloadDocument')}
                     >
                         <DynamicIcon name="m-download" size={14} />
                     </Button>
@@ -139,7 +139,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                         variant="ghost"
                         size="sm"
                         onclick={() => documentActionStore.printDocument(file)}
-                        title="Cetak Dokumen"
+                        title={t('docViewer.printDocument')}
                     >
                         <DynamicIcon name="m-print" size={14} />
                     </Button>
@@ -147,7 +147,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                         variant="ghost"
                         size="sm"
                         onclick={() => shareDocumentWithFeedback(file)}
-                        title="Bagikan Dokumen"
+                        title={t('docViewer.shareDocument')}
                     >
                         <DynamicIcon name="m-share" size={14} />
                     </Button>
@@ -159,7 +159,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                     ></div>
                     <Button variant="primary" size="sm" onclick={onBack}>
                         <DynamicIcon name="m-arrow-left" size={14} />
-                        <span>Kembali</span>
+                        <span>{t('common.back')}</span>
                     </Button>
                 {/if}
             {/snippet}
@@ -346,8 +346,8 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                                     >
                                     <button
                                         onclick={audioListenerStore.clearDraft}
-                                        aria-label="Hapus draf rekaman"
-                                        title="Hapus"
+                                        aria-label={t('docViewer.deleteRecordingDraft')}
+                                        title={t('common.delete')}
                                         class="p-1 rounded-[4px] border-none bg-transparent text-white/60 cursor-pointer hover:text-white"
                                     >
                                         <X size={10} stroke-width={2.5} />
@@ -373,7 +373,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                                             fileName,
                                         )}
                                     class="px-2 py-0.5 rounded-[4px] border-none bg-(--accent) text-white text-[calc(10px*var(--text-scale))] font-bold cursor-pointer"
-                                    >Simpan</button
+                                    >{t('common.save')}</button
                                 >
                                 <button
                                     onclick={() => {
@@ -381,7 +381,7 @@ import { MessageSquare, Mic, Pause, Play, X } from "@lucide/svelte";
                                         audioListenerStore.stopRecording();
                                     }}
                                     class="px-2 py-0.5 rounded-[4px] border border-white/20 bg-transparent text-white text-[calc(10px*var(--text-scale))] font-bold cursor-pointer"
-                                    >Batal</button
+                                    >{t('common.cancel')}</button
                                 >
                             </div>
                         </div>

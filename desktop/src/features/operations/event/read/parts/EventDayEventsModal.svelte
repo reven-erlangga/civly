@@ -22,7 +22,7 @@
 
 </script>
 
-<Modal open={open} title="Events" onClose={onClose} maxWidth="400px" panelPadding="24px" overlayBlur="8px">
+<Modal open={open} title={t('events.title')} onClose={onClose} maxWidth="400px" panelPadding="24px" overlayBlur="8px">
     {#snippet children()}
         <div class="list-shell">
             {#if selectedDate}

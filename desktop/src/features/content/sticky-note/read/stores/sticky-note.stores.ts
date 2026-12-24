@@ -1,4 +1,5 @@
 import { derived, writable } from "svelte/store";
+import { t } from "$lib/utils/i18n";
 import type { StickyNote, StickyNoteState } from "../../shared/types/sticky-note.type";
 import {
     fetchStickyNotes,
@@ -85,7 +86,7 @@ function createStickyNoteStoreInternal() {
                 meta: {
                     loading: false,
                     status: FormStatus.error,
-                    message: error.message || "Gagal memuat catatan tempel."
+                    message: error.message || t('sticky.loadFailed')
                 }
             }));
         }
