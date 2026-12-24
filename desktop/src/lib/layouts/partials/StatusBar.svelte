@@ -46,18 +46,18 @@
         <span class="text-[var(--text-dim)]">{t('statusBar.lastSynced')}: {lastSynced}</span>
     </div>
 
-    <!-- Center: banner -->
+    <!-- Center: update badge (jika ada) + banner -->
     <div class="flex items-center justify-center flex-1 min-w-0 h-full gap-3">
+        {#if UpdaterBadge}
+            <UpdaterBadge badgeOnly />
+        {/if}
         {#if BannerFeature}
             <BannerFeature />
         {/if}
     </div>
 
-    <!-- Right: update badge (jika ada) + version -->
-    <div class="flex items-center justify-end min-w-fit gap-2">
-        {#if UpdaterBadge}
-            <UpdaterBadge badgeOnly />
-        {/if}
+    <!-- Right: version -->
+    <div class="flex items-center justify-end min-w-fit">
         <span>{appVersion}</span>
     </div>
 </footer>
