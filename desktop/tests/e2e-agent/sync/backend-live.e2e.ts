@@ -2,7 +2,7 @@ import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { setupAgentTest } from "../helpers/agent-setup";
 
-const BACKEND_URL = process.env.E2E_BACKEND_URL || "http://127.0.0.1:8080";
+const BACKEND_URL = process.env.E2E_BACKEND_URL || "http://127.0.0.1:8090";
 
 test.describe("backend live connectivity & online sync e2e", () => {
     test("positive: verify backend connectivity check and online sync indicator when configured", async ({ app, agent, browser }) => {
@@ -16,7 +16,7 @@ test.describe("backend live connectivity & online sync e2e", () => {
         }
 
         await setupAgentTest(browser, {
-            serverUrl: isReachable ? BACKEND_URL : "http://localhost:8080",
+            serverUrl: isReachable ? BACKEND_URL : "http://localhost:8090",
             backendUp: isReachable,
         });
 

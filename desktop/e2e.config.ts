@@ -27,7 +27,7 @@ export default {
             },
         },
     ],
-    tests: ["tests/e2e/**/*.e2e.ts"],
+    tests: ["tests/e2e-agent/**/*.e2e.ts"],
     video: (process.env.VIDEO as any) || (process.env.RECORD_VIDEO ? "on" : "off"),
     agents: {
         default: {
