@@ -92,6 +92,9 @@ export default defineConfig(async ({ mode }) => {
   },
 
   build: {
+    // Runtime is Tauri WebView2 (evergreen Chromium) only — es2022 is safe
+    // and enables top-level await for lazy locale loading.
+    target: "es2022",
     rollupOptions: {
       output: {
         // Keep the GraphQL stack in one cacheable vendor chunk instead of

@@ -20,12 +20,12 @@ describe("event-format.util", () => {
         });
     });
 
-    it("formatEventTime renders a short time (en locale)", () => {
-        setLanguage("en");
+    it("formatEventTime renders a short time (en locale)", async () => {
+        await setLanguage("en");
         try {
             expect(formatEventTime("2026-08-29T10:00:00")).toMatch(/10:00/);
         } finally {
-            setLanguage("id");
+            await setLanguage("id");
         }
     });
 

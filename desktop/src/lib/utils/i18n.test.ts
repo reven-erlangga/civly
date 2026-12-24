@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 // Stub localStorage before importing module under test
 // vitest 4 handles hoisting of vi.stubGlobal
@@ -14,6 +14,13 @@ if (typeof localStorage === "undefined") {
 import { setLanguage, t } from "./i18n";
 
 describe("i18n", () => {
+  // English dict is lazy-loaded; preload once so later sync setLanguage("en")
+  // calls take effect immediately.
+  beforeAll(async () => {
+    await setLanguage("en");
+    await setLanguage("id");
+  });
+
   beforeEach(() => {
     setLanguage("id");
   });

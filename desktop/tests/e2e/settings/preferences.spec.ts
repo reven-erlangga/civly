@@ -88,8 +88,10 @@ test.describe("preferences", () => {
 
     test("switching language to English re-renders the panel", async ({ page }) => {
         await panel(page).getByRole("button", { name: /^English$/ }).first().click();
-        const text = await activeTabText(page);
-        expect(text).toMatch(/server configuration|personalization|preferences/i);
+        // EN dict is lazy-loaded — poll until the panel re-renders in English.
+        await expect
+            .poll(async () => activeTabText(page), { timeout: 10_000 })
+            .toMatch(/server configuration|personalization|preferences/i);
 
         // Switch back so the assertion is self-contained.
         await panel(page).getByRole("button", { name: /^Indonesia$/ }).first().click();
