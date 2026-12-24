@@ -34,6 +34,7 @@ class UIState {
     showPermissionGate = $state(false);
     showServerConfigGate = $state(false);
     serverUrl = $state("");
+    backendApiKey = $state("");
     blockingOverlayActive = $state(false);
     showSearch = $state(false);
     showQuickActions = $state(false);
@@ -86,6 +87,9 @@ class UIState {
 
             const savedServerUrl = localStorage.getItem("pref_server_url");
             this.serverUrl = savedServerUrl ?? "";
+
+            // API key mesin-ke-mesin (bukan login): ditempel admin instansi.
+            this.backendApiKey = localStorage.getItem("pref_backend_api_key") ?? "";
 
             // Server config is OPTIONAL & non-blocking. The app is usable offline
             // without a server; online features (sync, backup) simply
@@ -311,6 +315,20 @@ class UIState {
         // After server is configured, check if we need to show the permission gate
         if (this.notificationPermissionDecision === null || this.microphonePermissionDecision === null) {
             this.showPermissionGate = true;
+        }
+    }
+
+    saveBackendApiKey(key: string) {
+        this.backendApiKey = key;
+        if (typeof window !== "undefined") {
+            if (key) localStorage.setItem("pref_backend_api_key", key);
+            else localStorage.removeItem("pref_backend_api_key");
+        }
+        saveLocalOnly("pref_backend_api_key", key);
+        if (this.serverUrl) {
+            import("@shared/utils/sync.util").then(({ processSyncQueue }) => {
+                processSyncQueue(this.serverUrl).catch(() => {});
+            });
         }
     }
 

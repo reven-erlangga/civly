@@ -1,7 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync, existsSync } from "fs";
+import { join } from "path";
 import { prepareApp, waitForShell, openNav } from "./helpers";
 
 const BACKEND = process.env.PHP_BACKEND_URL || "http://127.0.0.1:8090";
+
+/** API key dari env CIVLY_API_KEY, fallback parse app-php/.env lokal. */
+function loadApiKey(): string {
+    if (process.env.CIVLY_API_KEY) return process.env.CIVLY_API_KEY;
+    const envPath = join(process.cwd(), "..", "app-php", ".env");
+    if (!existsSync(envPath)) return "";
+    const m = readFileSync(envPath, "utf8").match(/^CIVLY_API_KEY\s*=\s*(.+)$/m);
+    return m ? m[1].trim() : "";
+}
+const API_KEY = loadApiKey();
 
 /**
  * E2E: desktop (browser build) ↔ backend PHP betulan.
@@ -18,16 +30,17 @@ async function openCreateWizard(page: Page) {
 test.describe("desktop ↔ PHP backend", () => {
     test.beforeEach(async ({ page }) => {
         await prepareApp(page);
-        await page.addInitScript((backend: string) => {
+        await page.addInitScript(({ backend, apiKey }: { backend: string; apiKey: string }) => {
             localStorage.setItem("pref_wizard_done", "1");
             localStorage.setItem("pref_language", "id");
             localStorage.setItem("pref_license_tier", "subscription");
             localStorage.setItem("pref_server_url", backend);
+            if (apiKey) localStorage.setItem("pref_backend_api_key", apiKey);
             if (!localStorage.getItem("civly_local_companies_cleared_php")) {
                 localStorage.removeItem("civly_local_companies");
                 localStorage.setItem("civly_local_companies_cleared_php", "1");
             }
-        }, BACKEND);
+        }, { backend: BACKEND, apiKey: API_KEY });
         await waitForShell(page);
     });
 
@@ -56,7 +69,7 @@ test.describe("desktop ↔ PHP backend", () => {
         // …dan tersinkron ke backend PHP (query langsung, bypass UI).
         await expect(async () => {
             const res = await request.post(`${BACKEND}/graphql`, {
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "X-API-Key": API_KEY },
                 data: { query: `{ companiesSearch(query: "E2E PHP") { id name code } }` },
             });
             expect(res.ok()).toBe(true);
@@ -68,7 +81,7 @@ test.describe("desktop ↔ PHP backend", () => {
             const hit = (json.data?.companiesSearch ?? []).find((c: any) => c.name === name);
             if (hit) {
                 await request.post(`${BACKEND}/graphql`, {
-                    headers: { "Content-Type": "application/json" },
+                    headers: { "Content-Type": "application/json", "X-API-Key": API_KEY },
                     data: { query: `mutation($id: UUID!) { deleteCompany(id: $id) }`, variables: { id: hit.id } },
                 });
             }

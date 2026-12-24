@@ -60,7 +60,7 @@ abstract class ApiTestCase extends \CodeIgniter\Test\CIUnitTestCase
     /** @return array{data?: mixed, errors?: mixed} */
     protected function gql(string $query, array $variables = [], array $headers = []): array
     {
-        $headers = array_merge(['Content-Type' => 'application/json'], $headers);
+        $headers = array_merge(['Content-Type' => 'application/json'], $this->apiKeyHeader(), $headers);
         $res     = $this->withHeaders($headers)->withBody(json_encode([
             'query' => $query, 'variables' => $variables,
         ]))->post('/graphql');
@@ -81,7 +81,7 @@ abstract class ApiTestCase extends \CodeIgniter\Test\CIUnitTestCase
 
     protected function json(string $method, string $uri, mixed $body = null, array $headers = []): mixed
     {
-        $headers = array_merge(['Content-Type' => 'application/json'], $headers);
+        $headers = array_merge(['Content-Type' => 'application/json'], $this->apiKeyHeader(), $headers);
         $req     = $this->withHeaders($headers);
         if ($body !== null) {
             $req = $req->withBody(is_string($body) ? $body : json_encode($body));
@@ -110,6 +110,14 @@ abstract class ApiTestCase extends \CodeIgniter\Test\CIUnitTestCase
                 return $this->r->$m(...$a);
             }
         };
+    }
+
+    /** @return array<string,string> header X-API-Key bila env diset (filter aktif). */
+    protected function apiKeyHeader(): array
+    {
+        $key = trim((string) (getenv('CIVLY_API_KEY') ?: ''));
+
+        return $key === '' ? [] : ['X-API-Key' => $key];
     }
 
     protected function assertGqlOk(array $res, string $field): mixed

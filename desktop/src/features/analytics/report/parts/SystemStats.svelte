@@ -4,6 +4,7 @@
     import { t } from "$lib/utils/i18n";
     import { onMount } from "svelte";
     import { formatGraphqlUrl } from "@shared/utils/sync.util";
+    import { getApiKeyHeader } from "@shared/utils/sync/fingerprint.util";
 
     let backend = $state<"tauri" | "web" | "unsupported">("unsupported");
     let lastSynced = $state("Never");
@@ -42,7 +43,7 @@
                     // Real GraphQL round-trip against the configured server.
                     await fetch(endpoint, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: { "Content-Type": "application/json", ...getApiKeyHeader() },
                         body: JSON.stringify({ query: "{ __typename }" }),
                         signal: controller.signal,
                     });

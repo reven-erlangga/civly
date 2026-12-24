@@ -81,6 +81,7 @@ class Cors extends BaseConfig
             'X-MAC-Address',
             'X-IP',
             'X-App-Version',
+            'X-API-Key',
         ],
 
         /**

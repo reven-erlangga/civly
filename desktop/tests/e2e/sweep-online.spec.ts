@@ -1,11 +1,24 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync, existsSync } from "fs";
+import { join } from "path";
 import { prepareApp, waitForShell, openNav } from "./helpers";
 
 const BACKEND = process.env.PHP_BACKEND_URL || "http://127.0.0.1:8090";
+
+/** API key dari env CIVLY_API_KEY, fallback parse app-php/.env lokal. */
+function loadApiKey(): string {
+    if (process.env.CIVLY_API_KEY) return process.env.CIVLY_API_KEY;
+    const envPath = join(process.cwd(), "..", "app-php", ".env");
+    if (!existsSync(envPath)) return "";
+    const m = readFileSync(envPath, "utf8").match(/^CIVLY_API_KEY\s*=\s*(.+)$/m);
+    return m ? m[1].trim() : "";
+}
+const API_KEY = loadApiKey();
 // Header persis fallback desktop (fingerprint.util.ts): invoke Tauri gagal →
 // "web-machine-uuid:web-motherboard-uuid:web-cpu-id", sys default = parts[0].
 const FP_HEADERS = {
     "Content-Type": "application/json",
+    "X-API-Key": API_KEY,
     "X-Machine-UUID": "web-machine-uuid",
     "X-Motherboard-UUID": "web-motherboard-uuid",
     "X-CPU-ID": "web-cpu-id",
@@ -17,7 +30,7 @@ const FP_HEADERS = {
 async function gql(url: string, query: string, variables: any = {}, headers: any = {}) {
     const res = await fetch(`${url}/graphql`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
+        headers: { "Content-Type": "application/json", "X-API-Key": API_KEY, ...headers },
         body: JSON.stringify({ query, variables }),
     });
     return res.json();
@@ -35,10 +48,11 @@ test.describe("sweep online: desktop ↔ PHP", () => {
 
     test.beforeEach(async ({ page }) => {
         await prepareApp(page);
-        await page.addInitScript((backend: string) => {
+        await page.addInitScript(({ backend, apiKey }: { backend: string; apiKey: string }) => {
             localStorage.setItem("pref_license_tier", "subscription");
             localStorage.setItem("pref_server_url", backend);
-        }, BACKEND);
+            if (apiKey) localStorage.setItem("pref_backend_api_key", apiKey);
+        }, { backend: BACKEND, apiKey: API_KEY });
         await waitForShell(page);
     });
 

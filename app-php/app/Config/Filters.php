@@ -31,6 +31,7 @@ class Filters extends BaseFilters
         'invalidchars'  => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,
         'cors'          => Cors::class,
+        'apikey'        => \App\Filters\ApiKeyFilter::class,
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
@@ -108,5 +109,9 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        // Semua endpoint API wajib X-API-Key bila CIVLY_API_KEY diset
+        // (filter sendiri yang melewatkan /api/health + preflight).
+        'apikey' => ['before' => ['graphql', 'api/*']],
+    ];
 }

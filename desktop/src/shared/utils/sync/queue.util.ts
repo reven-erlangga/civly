@@ -229,7 +229,7 @@ async function uploadQueuedAttachment(
     const resp = await fetch(`${baseUrl}/api/upload`, {
         method: "POST",
         body: form,
-        headers: { "Idempotency-Key": item.idempotency_key || generateIdempotencyKey() },
+        headers: { ...headers, "Idempotency-Key": item.idempotency_key || generateIdempotencyKey() },
     });
     if (!resp.ok) throw new Error(`Upload lampiran gagal: HTTP ${resp.status} ${await resp.text().catch(() => "")}`);
 }

@@ -22,6 +22,7 @@
     let statusText = $state("");
     let pinStatus = $state("");
     let localServerUrl = $state(uiState.serverUrl);
+    let localBackendApiKey = $state(uiState.backendApiKey);
     let serverStatus = $state("");
     let CLIENT_VERSION = $state("…");
 
@@ -35,6 +36,7 @@
         try {
             new URL(trimmed);
             uiState.saveServerConfig(trimmed);
+            uiState.saveBackendApiKey(localBackendApiKey.trim());
             serverStatus = "URL Server berhasil disimpan.";
             setTimeout(() => (serverStatus = ""), 2500);
         } catch {
@@ -84,6 +86,7 @@
 
     onMount(async () => {
         localServerUrl = uiState.serverUrl;
+        localBackendApiKey = uiState.backendApiKey;
         CLIENT_VERSION = await loadAppVersion();
         await resolveNotificationBackend();
         await refreshStatuses();
@@ -247,6 +250,14 @@
                     <button class="primary-btn" onclick={saveServerUrl}
                         >{t('preferences.save')}</button
                     >
+                </div>
+                <div class="input-action-row" style="margin-top: 8px;">
+                    <input
+                        type="password"
+                        class="settings-input"
+                        placeholder="Backend API Key (opsional, dari admin instansi)"
+                        bind:value={localBackendApiKey}
+                    />
                 </div>
                 {#if serverStatus}
                     <div

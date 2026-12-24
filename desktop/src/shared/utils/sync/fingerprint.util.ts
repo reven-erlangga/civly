@@ -21,13 +21,24 @@ export async function getDeviceFingerprint(): Promise<string> {
     return fingerprintPromise;
 }
 
+/** Header API-key instansi bila admin sudah menempelkannya di Preferensi. */
+export function getApiKeyHeader(): Record<string, string> {
+    try {
+        const key = typeof localStorage !== "undefined" ? localStorage.getItem("pref_backend_api_key") : null;
+        return key ? { "X-API-Key": key } : {};
+    } catch {
+        return {};
+    }
+}
+
 export async function getDeviceHeaders(): Promise<Record<string, string>> {
     const rawFp = await getDeviceFingerprint();
     const parts = rawFp.split(":");
 
-    // Device fingerprint headers only — used for per-device scoping of
-    // functional features (sticky notes, banner view tracking). No auth.
+    // Device fingerprint headers — per-device scoping (sticky notes, banner
+    // views). Plus X-API-Key instansi bila dikonfigurasi (bukan login user).
     return {
+        ...getApiKeyHeader(),
         "X-Machine-UUID": parts[0] || "unknown-machine-uuid",
         "X-Motherboard-UUID": parts[1] || "unknown-motherboard-uuid",
         "X-CPU-ID": parts[2] || "unknown-cpu-id",

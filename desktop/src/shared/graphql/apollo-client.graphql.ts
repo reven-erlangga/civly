@@ -42,9 +42,14 @@ export function getApolloClient(graphqlUrl: string, headers?: Record<string, str
 
         const headerLink = new ApolloLink((operation, forward) => {
             const context = operation.getContext();
+            let apiKey: string | null = null;
+            try {
+                apiKey = typeof localStorage !== "undefined" ? localStorage.getItem("pref_backend_api_key") : null;
+            } catch { /* abaikan */ }
             operation.setContext({
                 headers: {
                     ...currentHeaders,
+                    ...(apiKey ? { "X-API-Key": apiKey } : {}),
                     ...(context.headers ?? {}),
                 },
             });
