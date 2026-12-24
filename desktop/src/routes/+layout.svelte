@@ -215,7 +215,7 @@
 >
     <!-- Global overlays -->
     {#if ServerConfigModalCmp}<ServerConfigModalCmp />{/if}
-    {#if UpdateCheckerCmp}<UpdateCheckerCmp />{/if}
+    {#if UpdateCheckerCmp}<UpdateCheckerCmp modalOnly />{/if}
     <SearchFeature />
     {#if DropZoneCmp}<DropZoneCmp />{/if}
     {#if DragOverlayCmp}<DragOverlayCmp />{/if}

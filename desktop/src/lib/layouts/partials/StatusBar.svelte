@@ -10,13 +10,16 @@
     }>();
 
     let BannerFeature = $state<any>(null);
+    let UpdaterBadge = $state<any>(null);
     let appVersion = $state("…");
     onMount(async () => {
-        const [{ default: Banner }, { loadAppVersion, formatAppVersion }] = await Promise.all([
+        const [{ default: Banner }, { loadAppVersion, formatAppVersion }, { default: Updater }] = await Promise.all([
             import("../../../features/content/banner/read/parts/BannerFooter.svelte"),
             import("$lib/utils/app-version"),
+            import("../../../features/core/updater/Index.svelte"),
         ]);
         BannerFeature = Banner;
+        UpdaterBadge = Updater;
         appVersion = formatAppVersion(await loadAppVersion());
     });
 </script>
@@ -50,8 +53,11 @@
         {/if}
     </div>
 
-    <!-- Right: version -->
-    <div class="flex items-center justify-end min-w-fit">
+    <!-- Right: update badge (jika ada) + version -->
+    <div class="flex items-center justify-end min-w-fit gap-2">
+        {#if UpdaterBadge}
+            <UpdaterBadge badgeOnly />
+        {/if}
         <span>{appVersion}</span>
     </div>
 </footer>

@@ -7,11 +7,13 @@
 
   const { current, checkForUpdates, downloadAndInstall, modalOpen, openModal, closeModal } = updaterStore;
 
-  // If true, render a compact inline indicator (for use in Preferences),
-  // otherwise render nothing until an update is available.
-  let { inline = false }: { inline?: boolean } = $props();
+  // inline: compact badge (Preferences card & status bar).
+  // badgeOnly: badge saja, tanpa modal & tanpa auto-check (status bar bawah).
+  // modalOnly: modal saja, tanpa badge (instance global di layout).
+  let { inline = false, badgeOnly = false, modalOnly = false }: { inline?: boolean; badgeOnly?: boolean; modalOnly?: boolean } = $props();
 
   onMount(() => {
+    if (badgeOnly) return;
     // Auto-check for updates shortly after app launch.
     const timer = setTimeout(() => {
       checkForUpdates();
@@ -35,10 +37,10 @@
   }
 </script>
 
-{#if $current.status === "available" && !$modalOpen}
+{#if $current.status === "available" && !$modalOpen && !modalOnly}
   <button
     class="update-badge"
-    class:update-badge-inline={inline}
+    class:update-badge-inline={inline || badgeOnly}
     onclick={open}
     title={t('updater.availableTitle')}
   >
@@ -47,7 +49,7 @@
   </button>
 {/if}
 
-{#if $modalOpen}
+{#if $modalOpen && !badgeOnly}
   <div
     class="overlay"
     transition:fade
