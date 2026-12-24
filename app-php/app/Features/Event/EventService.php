@@ -19,11 +19,18 @@ class EventService
     {
         $b = Db::conn()->table('events')
             ->select('id, title, description, event_date, project_id, created_at');
-        if ($month !== null) {
-            $b->where('MONTH(event_date)', $month);
-        }
-        if ($year !== null) {
-            $b->where('YEAR(event_date)', $year);
+        // Portabel MySQL+SQLite3: filter rentang tanggal, bukan MONTH()/YEAR().
+        if ($year !== null && $month !== null) {
+            $b->where('event_date >=', sprintf('%04d-%02d-01 00:00:00', $year, $month));
+            $b->where('event_date <', $month === 12
+                ? sprintf('%04d-01-01 00:00:00', $year + 1)
+                : sprintf('%04d-%02d-01 00:00:00', $year, $month + 1));
+        } elseif ($year !== null) {
+            $b->where('event_date >=', sprintf('%04d-01-01 00:00:00', $year));
+            $b->where('event_date <', sprintf('%04d-01-01 00:00:00', $year + 1));
+        } elseif ($month !== null) {
+            $isSqlite = (Db::conn()->DBDriver ?? '') === 'SQLite3';
+            $b->where($isSqlite ? "CAST(strftime('%m', event_date) AS INTEGER)" : 'MONTH(event_date)', $month);
         }
         $rows = $b->orderBy('event_date', 'ASC')->get()->getResultArray();
 

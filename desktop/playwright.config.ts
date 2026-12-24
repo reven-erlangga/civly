@@ -5,7 +5,8 @@ import { defineConfig } from "@playwright/test";
  *
  * These run against the SvelteKit/Vite dev server (NOT the Tauri shell) using
  * the Playwright browser. The app is offline-first, so most flows work without
- * a backend; a local backend (Rocket) is optional.
+ * a backend; the PHP backend (app-php, CI4) is optional except for the
+ * serial `php-integration` project below.
  */
 export default defineConfig({
     testDir: "./tests/e2e",
@@ -29,4 +30,18 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
     },
+    projects: [
+        {
+            // Spec integrasi desktop↔PHP berbagi SATU backend nyata (DB) —
+            // paralel = race/timeout wizard. Wajib serial, workers: 1.
+            name: "php-integration",
+            testMatch: ["**/php-backend.spec.ts", "**/sweep-online.spec.ts"],
+            workers: 1,
+        },
+        {
+            // Sisanya tetap paralel penuh (mock lokal, tanpa backend bersama).
+            name: "default",
+            testIgnore: ["**/php-backend.spec.ts", "**/sweep-online.spec.ts"],
+        },
+    ],
 });

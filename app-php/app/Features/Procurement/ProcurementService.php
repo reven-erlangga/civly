@@ -283,8 +283,8 @@ class ProcurementService
             $clientId = $input['clientId'] ?? null;
             if ($clientId !== null) {
                 $exists = $db->query(
-                    'SELECT COUNT(*) AS c FROM procurements WHERE client_id <=> ? AND name = ? AND deleted_at IS NULL',
-                    [$clientId, $input['name']]
+                    'SELECT COUNT(*) AS c FROM procurements WHERE (client_id = ? OR (client_id IS NULL AND ? IS NULL)) AND name = ? AND deleted_at IS NULL',
+                    [$clientId, $clientId, $input['name']]
                 )->getRowArray()['c'] ?? 0;
                 if ((int) $exists > 0) {
                     throw new \RuntimeException('Procurement with this name already exists for the client');
@@ -359,8 +359,8 @@ class ProcurementService
 
         if (array_key_exists('name', $input) && $input['name'] !== null && $input['name'] !== $old['name']) {
             $exists = $db->query(
-                'SELECT COUNT(*) AS c FROM procurements WHERE id <> ? AND ((client_id <=> ?) ) AND name = ? AND deleted_at IS NULL',
-                [$id, $old['client_id'], $input['name']]
+                'SELECT COUNT(*) AS c FROM procurements WHERE id <> ? AND (client_id = ? OR (client_id IS NULL AND ? IS NULL)) AND name = ? AND deleted_at IS NULL',
+                [$id, $old['client_id'], $old['client_id'], $input['name']]
             )->getRowArray()['c'] ?? 0;
             if ((int) $exists > 0) {
                 throw new \RuntimeException('Procurement with this name already exists for the client');

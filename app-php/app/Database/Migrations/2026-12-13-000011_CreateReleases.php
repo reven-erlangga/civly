@@ -21,9 +21,8 @@ class CreateReleases extends Migration
                 signature TEXT NOT NULL,
                 is_active TINYINT(1) NOT NULL DEFAULT 1,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX releases_platform_version_idx (platform, version)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
+            )
         ");
     }
 

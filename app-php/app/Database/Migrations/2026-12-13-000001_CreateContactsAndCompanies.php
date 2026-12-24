@@ -20,7 +20,7 @@ class CreateContactsAndCompanies extends Migration
                 encrypted TEXT NULL,
                 type VARCHAR(20) NOT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -53,7 +53,7 @@ class CreateContactsAndCompanies extends Migration
                     REFERENCES contacts (id) ON DELETE SET NULL,
                 CONSTRAINT fk_companies_fax FOREIGN KEY (fax_contact_id)
                     REFERENCES contacts (id) ON DELETE SET NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
     }
 

@@ -27,7 +27,7 @@ class CreateAssetsEventsDocuments extends Migration
                     REFERENCES clients (id) ON DELETE CASCADE,
                 CONSTRAINT fk_assets_project FOREIGN KEY (project_id)
                     REFERENCES procurements (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -43,7 +43,7 @@ class CreateAssetsEventsDocuments extends Migration
                     REFERENCES clients (id) ON DELETE CASCADE,
                 CONSTRAINT fk_events_project FOREIGN KEY (project_id)
                     REFERENCES procurements (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -63,7 +63,7 @@ class CreateAssetsEventsDocuments extends Migration
                     REFERENCES clients (id) ON DELETE CASCADE,
                 CONSTRAINT fk_documents_project FOREIGN KEY (project_id)
                     REFERENCES procurements (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
     }
 

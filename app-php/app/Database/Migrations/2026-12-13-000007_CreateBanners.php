@@ -24,7 +24,7 @@ class CreateBanners extends Migration
                 deleted_at TIMESTAMP NULL DEFAULT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -33,11 +33,10 @@ class CreateBanners extends Migration
                 banner_id CHAR(36) NOT NULL,
                 device_fingerprint VARCHAR(255) NOT NULL,
                 viewed_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE KEY uq_banner_fp (banner_id, device_fingerprint),
-                INDEX banner_views_banner_fp_idx (banner_id, device_fingerprint),
+                UNIQUE (banner_id, device_fingerprint),
                 CONSTRAINT fk_banner_views_banner FOREIGN KEY (banner_id)
                     REFERENCES banners (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
     }
 

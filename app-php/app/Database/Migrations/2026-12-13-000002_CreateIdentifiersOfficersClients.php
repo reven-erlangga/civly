@@ -20,7 +20,7 @@ class CreateIdentifiersOfficersClients extends Migration
                 encrypted TEXT NULL,
                 type VARCHAR(50) NOT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -29,7 +29,7 @@ class CreateIdentifiersOfficersClients extends Migration
                 name VARCHAR(255) NOT NULL UNIQUE,
                 description TEXT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -40,7 +40,7 @@ class CreateIdentifiersOfficersClients extends Migration
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 CONSTRAINT fk_clients_type FOREIGN KEY (client_type_id)
                     REFERENCES client_types (id) ON DELETE SET NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -59,7 +59,7 @@ class CreateIdentifiersOfficersClients extends Migration
                     REFERENCES contacts (id) ON DELETE SET NULL,
                 CONSTRAINT fk_officers_nip FOREIGN KEY (nip_identifier_id)
                     REFERENCES identifiers (id) ON DELETE SET NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -71,7 +71,7 @@ class CreateIdentifiersOfficersClients extends Migration
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 CONSTRAINT fk_admin_users_client FOREIGN KEY (client_id)
                     REFERENCES clients (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
     }
 

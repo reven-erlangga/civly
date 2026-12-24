@@ -48,6 +48,17 @@ class Idempotency
                 }
             } catch (\Throwable) {
             }
+        } else {
+            try {
+                $hit = \Config\Services::cache()->get(self::cacheKey($rkey));
+                if (is_string($hit) && $hit !== '') {
+                    $decoded = json_decode($hit, true);
+                    if (is_array($decoded)) {
+                        return $decoded;
+                    }
+                }
+            } catch (\Throwable) {
+            }
         }
 
         $result = $fn();
@@ -57,8 +68,19 @@ class Idempotency
                 $redis->setex($rkey, self::TTL, json_encode($result));
             } catch (\Throwable) {
             }
+        } else {
+            // Shared-hosting tanpa Redis: fallback CI4 cache (file), TTL sama.
+            try {
+                \Config\Services::cache()->save(self::cacheKey($rkey), json_encode($result), self::TTL);
+            } catch (\Throwable) {
+            }
         }
 
         return $result;
+    }
+
+    private static function cacheKey(string $rkey): string
+    {
+        return 'idem_' . sha1($rkey);
     }
 }

@@ -19,9 +19,8 @@ class CreateStickyNotes extends Migration
                 content TEXT NOT NULL,
                 color VARCHAR(50) NULL,
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX sticky_notes_fp_idx (pc_fingerprint)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
         ");
     }
 

@@ -25,20 +25,16 @@ class CreateTickets extends Migration
                 ticket_number VARCHAR(50) NULL UNIQUE,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX idx_tickets_status (status),
-                INDEX idx_tickets_priority (priority),
-                INDEX idx_tickets_created_at (created_at DESC),
-                INDEX idx_tickets_ticket_number (ticket_number),
                 CONSTRAINT fk_tickets_company FOREIGN KEY (company_id)
                     REFERENCES companies (id) ON DELETE SET NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
             CREATE TABLE IF NOT EXISTS ticket_number_seq (
                 date_key DATE NOT NULL PRIMARY KEY,
                 last_number INT NOT NULL DEFAULT 0
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
     }
 

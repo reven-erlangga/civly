@@ -13,6 +13,10 @@ class CivlySeeder extends Seeder
     public function run(): void
     {
         $db = $this->db;
+        // MySQL: INSERT IGNORE; SQLite3: INSERT OR IGNORE (+ CURRENT_TIMESTAMP, bukan NOW()).
+        $isSqlite = ($db->DBDriver ?? '') === 'SQLite3';
+        $ignore   = $isSqlite ? 'INSERT OR IGNORE' : 'INSERT IGNORE';
+        $now      = $isSqlite ? 'CURRENT_TIMESTAMP' : 'NOW()';
 
         // ── contacts (8) ──────────────────────────────────────────────
         $contacts = [
@@ -27,21 +31,21 @@ class CivlySeeder extends Seeder
         ];
         foreach ($contacts as [$id, $censored, $encrypted, $type]) {
             $db->query(
-                'INSERT IGNORE INTO contacts (id, censored, encrypted, type) VALUES (?, ?, ?, ?)',
+                $ignore . ' INTO contacts (id, censored, encrypted, type) VALUES (?, ?, ?, ?)',
                 [$id, $censored, $encrypted, $type]
             );
         }
 
         // ── companies (3 + 1 seed) ────────────────────────────────────
         $db->query(
-            "INSERT IGNORE INTO companies (id, code, name, full_address, email_contact_id, phone_contact_id, fax_contact_id, website) VALUES
+            "{$ignore} INTO companies (id, code, name, full_address, email_contact_id, phone_contact_id, fax_contact_id, website) VALUES
             ('a0000000-0000-0000-0000-000000000001', 'CMP-A', 'PT Citra Mekar Perkasa', 'Jl. Industri No. 45, Kawasan Industri Modernland, Cikarang, Bekasi, Jawa Barat 17530', 'b0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000003', 'https://citramekar.co.id'),
             ('a0000000-0000-0000-0000-000000000002', 'CMP-B', 'CV Sumber Makmur Jaya', 'Jl. Raya Narogong Km 18, Cibinong, Bogor, Jawa Barat 16915', 'b0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000006', 'b0000000-0000-0000-0000-000000000007', NULL),
             ('a0000000-0000-0000-0000-000000000003', NULL, 'PT Nusantara Infrastruktur Digital', 'Menara Lt. 12, Jl. Jend. Sudirman Kav 52-53, Jakarta Selatan 12190', 'b0000000-0000-0000-0000-000000000008', 'b0000000-0000-0000-0000-000000000009', NULL, 'https://nusantara-digital.id')"
         );
         $db->query(
-            "INSERT IGNORE INTO companies (id, code, name, full_address, industry, city, country, status, description, tax_id, website, created_at, updated_at) VALUES
-            ('a0000000-0000-0000-0000-000000000099', 'CMP-SEED-2026', 'PT Mitra Konstruksi Nusantara', 'Jl. Gatot Subroto Kav 20, Jakarta Selatan', 'Konstruksi & Infrastruktur', 'Jakarta Selatan', 'Indonesia', 'active', 'Perusahaan kontraktor dan penyedia jasa konstruksi.', '02.333.444.5-667.000', 'https://mitrakonstruksi.co.id', NOW(), NOW())"
+            "{$ignore} INTO companies (id, code, name, full_address, industry, city, country, status, description, tax_id, website, created_at, updated_at) VALUES
+            ('a0000000-0000-0000-0000-000000000099', 'CMP-SEED-2026', 'PT Mitra Konstruksi Nusantara', 'Jl. Gatot Subroto Kav 20, Jakarta Selatan', 'Konstruksi & Infrastruktur', 'Jakarta Selatan', 'Indonesia', 'active', 'Perusahaan kontraktor dan penyedia jasa konstruksi.', '02.333.444.5-667.000', 'https://mitrakonstruksi.co.id', {$now}, {$now})"
         );
 
         // ── backfill companies (20260805000000) ───────────────────────
@@ -58,7 +62,7 @@ class CivlySeeder extends Seeder
 
         // ── procurement seed (20260805000000) ─────────────────────────
         $db->query(
-            "INSERT IGNORE INTO procurements (id, code, service_provider, name, description, budget, deadline, status, materials, upcoming_event_ids, administration_document_ids, milestones, priority, start_date, category, currency, location, progress, settings) VALUES
+            "{$ignore} INTO procurements (id, code, service_provider, name, description, budget, deadline, status, materials, upcoming_event_ids, administration_document_ids, milestones, priority, start_date, category, currency, location, progress, settings) VALUES
             ('c0000000-0000-0000-0000-000000000001', 'PROJ-2026-001', 'PT Citra Mekar Perkasa', 'Pengadaan Server Rack & Networking', 'Pengadaan perangkat server dan jaringan untuk data center kantor pusat.', 250000000.00, '2026-12-31', 'active', '[]', '[]', '[]', '[]', 'high', '2026-03-01', 'Infrastruktur IT', 'IDR', 'Jakarta Pusat', 35, '{}')"
         );
 
@@ -77,7 +81,7 @@ class CivlySeeder extends Seeder
         ];
         foreach ($tickets as [$id, $title, $desc, $status, $priority, $companyId, $by]) {
             $db->query(
-                'INSERT IGNORE INTO tickets (id, title, description, attachment_asset_ids, status, priority, company_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                $ignore . ' INTO tickets (id, title, description, attachment_asset_ids, status, priority, company_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, $title, $desc, '[]', $status, $priority, $companyId, $by]
             );
         }
@@ -98,7 +102,9 @@ class CivlySeeder extends Seeder
         )->getResultArray();
         foreach ($seq as $row) {
             $db->query(
-                'INSERT INTO ticket_number_seq (date_key, last_number) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_number = GREATEST(last_number, VALUES(last_number))',
+                $isSqlite
+                    ? 'INSERT INTO ticket_number_seq (date_key, last_number) VALUES (?, ?) ON CONFLICT(date_key) DO UPDATE SET last_number = MAX(ticket_number_seq.last_number, excluded.last_number)'
+                    : 'INSERT INTO ticket_number_seq (date_key, last_number) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_number = GREATEST(last_number, VALUES(last_number))',
                 [$row['d'], $row['c']]
             );
         }

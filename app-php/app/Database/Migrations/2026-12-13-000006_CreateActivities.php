@@ -20,12 +20,8 @@ class CreateActivities extends Migration
                 action VARCHAR(50) NOT NULL DEFAULT '',
                 description TEXT NOT NULL,
                 procurement_id CHAR(36) NULL,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX activities_entity_id_idx (entity_id),
-                INDEX activities_entity_type_idx (entity_type),
-                INDEX activities_procurement_id_idx (procurement_id),
-                INDEX activities_created_at_idx (created_at DESC)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
         ");
     }
 

@@ -52,9 +52,8 @@ class CreateProcurements extends Migration
                 CONSTRAINT fk_proc_type FOREIGN KEY (procurement_type_id)
                     REFERENCES procurement_types (id) ON DELETE SET NULL,
                 CONSTRAINT fk_proc_form FOREIGN KEY (procurement_form_id)
-                    REFERENCES procurement_forms (id) ON DELETE SET NULL,
-                INDEX idx_proc_client_name (client_id, name)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                    REFERENCES procurement_forms (id) ON DELETE SET NULL
+            )
         ");
     }
 

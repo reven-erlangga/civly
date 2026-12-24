@@ -104,9 +104,13 @@ class BackupService
             throw new \RuntimeException('Invalid backup file schema');
         }
 
+        // MySQL: SET FOREIGN_KEY_CHECKS; SQLite3: PRAGMA (harus di luar transaksi!).
+        $isSqlite = ($db->DBDriver ?? '') === 'SQLite3';
+        $fkOff    = $isSqlite ? 'PRAGMA foreign_keys = OFF' : 'SET FOREIGN_KEY_CHECKS = 0';
+        $fkOn     = $isSqlite ? 'PRAGMA foreign_keys = ON' : 'SET FOREIGN_KEY_CHECKS = 1';
+        $db->query($fkOff);
         $db->transStart();
         try {
-            $db->query('SET FOREIGN_KEY_CHECKS = 0');
             foreach (array_reverse(self::TABLES) as $t) {
                 $db->table($t)->emptyTable();
             }
@@ -120,14 +124,14 @@ class BackupService
             $db->table('backups')->where('id', $id)->update([
                 'restored_at' => Db::now(), 'status' => 'restored',
             ]);
-            $db->query('SET FOREIGN_KEY_CHECKS = 1');
             $db->transComplete();
+            $db->query($fkOn);
         } catch (\Throwable $e) {
+            $db->transComplete();
             try {
-                $db->query('SET FOREIGN_KEY_CHECKS = 1');
+                $db->query($fkOn);
             } catch (\Throwable) {
             }
-            $db->transComplete();
             throw new \RuntimeException('Restore failed: ' . $e->getMessage());
         }
 

@@ -26,6 +26,10 @@ abstract class ApiTestCase extends \CodeIgniter\Test\CIUnitTestCase
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
+        // SQLite3 test DB: file dibuat CI4 otomatis, tidak perlu CREATE DATABASE via mysqli.
+        if ((getenv('database.tests.DBDriver') ?: '') === 'SQLite3' || ! class_exists('mysqli')) {
+            return;
+        }
         $host = getenv('database.default.hostname') ?: 'localhost';
         $port = (int) (getenv('database.default.port') ?: 3306);
         $user = getenv('database.default.username') ?: 'root';

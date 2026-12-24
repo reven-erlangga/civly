@@ -111,3 +111,6 @@ vendor/
 
 # Visual Studio Code
 .vscode/
+
+# Local SQLite database (dev/test tanpa MySQL)
+*.sqlite

@@ -24,12 +24,9 @@ class CreateProcurementSubTables extends Migration
                 share_token VARCHAR(64) NULL,
                 updated_at TIMESTAMP NULL DEFAULT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX idx_procurement_documents_procurement (procurement_id),
-                INDEX idx_procurement_documents_pinned (procurement_id, is_pinned),
-                INDEX idx_procurement_documents_share (share_token),
                 CONSTRAINT fk_pdoc_proc FOREIGN KEY (procurement_id)
                     REFERENCES procurements (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -44,10 +41,9 @@ class CreateProcurementSubTables extends Migration
                 status VARCHAR(50) NULL DEFAULT 'pending',
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX idx_procurement_milestones_procurement (procurement_id),
                 CONSTRAINT fk_pms_proc FOREIGN KEY (procurement_id)
                     REFERENCES procurements (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
 
         $this->db->query("
@@ -60,10 +56,9 @@ class CreateProcurementSubTables extends Migration
                 unit VARCHAR(50) NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX idx_procurement_assets_procurement (procurement_id),
                 CONSTRAINT fk_pa_proc FOREIGN KEY (procurement_id)
                     REFERENCES procurements (id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            )
         ");
     }
 
